@@ -27,7 +27,7 @@ uv run ontyra-ingest plugins                      # parsers, identity finders, p
 
 Every setting is also an option (`--help`). Runs are safe to repeat: the model's answers per chunk
 and the proposals already accepted are kept in `~/.local/state/ontyra-ingest/`, so an interrupted
-run resumes and a finished one costs nothing. Statements that fail the quote check are logged in
+run resumes and a finished one costs nothing (see "A document that changes" below). Statements that fail the quote check are logged in
 `rejected/` there, never sent.
 
 ## What happens to a document
@@ -42,8 +42,29 @@ run resumes and a finished one costs nothing. Statements that fail the quote che
 6. **Propose**: one `add` op per statement, evidence = the source (uri, locator, quote, title,
    content hash), then the overview. Concepts for subjects are resolved first (below).
 
-When a file whose URI was ingested before has a different hash, the client reports the old source
-as `changed` (`/v1/sources/check`), so the facts cited from the old reading get review tasks.
+## A document that changes
+
+The client keeps its notes per **source** (the URI), not per file, so a new version of a document
+costs only what changed.
+
+- **Unchanged chunks are not asked again.** A chunk's saved answer is found by its section and
+  words, not by position or page, so an edit, or pages added ahead of it, redoes only the chunks
+  whose text changed. A new extraction prompt, model or `--min-usefulness` redoes only what it
+  affects: a reworded `datasets` prompt re-reads for datasets and leaves the claims alone. A parser
+  fix changes the text and is picked up the same way.
+- **Statements already sent are not sent again.** New ones are proposed with the new content hash.
+- **Only statements the document no longer makes go to review.** The client reports the source as
+  `changed` (`/v1/sources/check`) naming exactly those statements (`texts`), so each gets one
+  `review_source` task (retract, revise or keep) and the statements that still hold get none. It is
+  raised once.
+- **A moved file is the same source.** The URI follows the content: a file read before, found
+  under another name or folder, keeps its source (`sources.json` records hash, URI and path). A DOI
+  or arXiv id (`--identity basic`) is independent of the path altogether.
+- **A file that moved and was edited** matches nothing, so it would start a new source. Name the
+  old one: `ontyra-ingest run new/path.pdf --as file:///old/path.pdf` (the URI is in `sources.json`).
+
+Where an old reading's results are not found in the new one (for example after a parser fix), the
+old statements come up for review the same way.
 
 ## Reference material, and a pointer to it
 

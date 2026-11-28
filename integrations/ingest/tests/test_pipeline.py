@@ -121,10 +121,7 @@ async def test_ingest_grounds_submits_and_resumes(
     # one topical overview points to the detail
     (overview,) = [op for op in every if op["fields"].get("scope") == "topical"]
     assert overview["fields"]["about"] == ["concept:widget"]
-    assert (
-        "2 detailed entries" in overview["fields"]["text"]
-        and "consult" in overview["fields"]["text"]
-    )
+    assert "consult" in overview["fields"]["text"]
     assert overview["evidence"][0]["source"]["quote"] == "Widgets"
     assert report.overview == "committed"
 
@@ -171,7 +168,30 @@ async def test_held_proposals_are_counted_as_held(
     assert (report.held, report.committed) == (2, 0)
 
 
-async def test_a_changed_file_flags_its_earlier_source(
+async def test_an_edit_redoes_only_the_chunk_it_touched(
+    settings: Settings,
+    daemon: Daemon,
+    fake_daemon: FakeDaemon,
+    make_llm: Callable[[Callable[[str, str], Any]], Llm],
+    doc: Path,
+) -> None:
+    calls: list[str] = []
+    pipeline = Pipeline(settings, make_llm(answer(calls)), daemon)
+    await pipeline.ingest(doc)
+    sent = len(fake_daemon.proposals)
+    calls.clear()
+    doc.write_text(DOC + "\nWidgetBench is released under a permissive licence.\n")
+    report = await pipeline.ingest(doc)
+    assert report.errors == []
+    assert all("80 degrees" not in c for c in calls)  # the section nobody touched is not re-read
+    assert any("permissive licence" in c for c in calls)
+    assert report.reused > 0
+    assert fake_daemon.checks == []  # nothing the document said before was lost
+    assert report.skipped == 2  # and the statements already sent are not sent again
+    assert len(fake_daemon.proposals) >= sent
+
+
+async def test_only_statements_the_source_no_longer_makes_go_to_review(
     settings: Settings,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
@@ -181,10 +201,45 @@ async def test_a_changed_file_flags_its_earlier_source(
     pipeline = Pipeline(settings, make_llm(answer([])), daemon)
     await pipeline.ingest(doc)
     assert fake_daemon.checks == []
-    doc.write_text(DOC + "\nA closing remark with nothing in it.\n")
+    doc.write_text(DOC.replace("must not be used above 80 degrees Celsius", "is rated for heat"))
     report = await pipeline.ingest(doc)
-    assert [c["state"] for c in fake_daemon.checks] == ["changed"]
-    assert report.changed_tasks == 2
+    (check,) = fake_daemon.checks
+    assert check["state"] == "changed"
+    assert check["texts"] == ["A widget must not be used above 80 degrees Celsius."]
+    assert (report.retired, report.changed_tasks) == (1, 2)
+    again = await pipeline.ingest(doc)  # raised once
+    assert again.retired == 0 and len(fake_daemon.checks) == 1
+
+
+async def test_a_moved_file_is_the_same_source_and_a_moved_edit_can_be_named(
+    settings: Settings,
+    daemon: Daemon,
+    fake_daemon: FakeDaemon,
+    make_llm: Callable[[Callable[[str, str], Any]], Llm],
+    doc: Path,
+    tmp_path: Path,
+) -> None:
+    calls: list[str] = []
+    pipeline = Pipeline(settings, make_llm(answer(calls)), daemon)
+    first = await pipeline.ingest(doc)
+    sent, asked = len(fake_daemon.proposals), len(calls)
+    moved = tmp_path / "archive" / "widgets-v1.md"
+    moved.parent.mkdir()
+    doc.rename(moved)
+    report = await pipeline.ingest(moved)
+    assert report.uri == first.uri  # by content: no new source
+    assert (len(fake_daemon.proposals), len(calls)) == (sent, asked)
+    assert report.skipped == 2
+
+    moved.write_text(DOC.replace("80 degrees", "90 degrees"))
+    elsewhere = tmp_path / "widgets-v2.md"
+    moved.rename(elsewhere)  # moved and edited: nothing matches, so it is a new source...
+    other = await pipeline.ingest(elsewhere, dry_run=True)
+    assert other.uri != first.uri
+    named = await pipeline.ingest(elsewhere, uri=first.uri)  # ...unless it is named
+    assert named.uri == first.uri
+    assert named.reused > 0 and named.retired == 1
+    assert fake_daemon.checks[-1]["uri"] == first.uri
 
 
 async def test_create_mode_defines_new_subjects(

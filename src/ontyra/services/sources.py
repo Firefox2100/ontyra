@@ -77,9 +77,12 @@ class SourceService:
         opened = 0
         if request.state != "ok":
             revisions = await self.store.get_many([d.rev for d in docs])
+            named = set(request.texts) if request.texts is not None else None
             for d in docs:
                 rev = revisions.get(d.rev)
                 if not isinstance(rev, RevisionBase):
+                    continue
+                if named is not None and rev.text not in named:
                     continue
                 key = f"source:{d.rev}"
                 if await self.store.select("task", {"dedupe_key": key}, limit=1):

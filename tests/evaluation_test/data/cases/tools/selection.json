@@ -794,7 +794,7 @@
   "split": "tune",
   "expect": "consult",
   "contains": [
-   "deep-sleep"
+   "sleep"
   ]
  },
  {

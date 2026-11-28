@@ -75,6 +75,14 @@ def run(
     chunk_chars: Annotated[int | None, typer.Option(min=500)] = None,
     min_usefulness: Annotated[int | None, typer.Option(min=0, max=5)] = None,
     state_dir: Annotated[Path | None, typer.Option(help="Where progress is kept.")] = None,
+    uri: Annotated[
+        str | None,
+        typer.Option(
+            "--as",
+            help="The source this file is, for one that moved and changed (the URI it was "
+            "ingested as before, see sources.json).",
+        ),
+    ] = None,
     dry_run: Annotated[bool, typer.Option(help="Extract and check only; write nothing.")] = False,
     as_json: Annotated[bool, typer.Option("--json", help="One JSON report per document.")] = False,
 ) -> None:
@@ -89,7 +97,10 @@ def run(
     if not files:
         typer.echo("nothing to ingest", err=True)
         raise typer.Exit(1)
-    reports = asyncio.run(_run(settings, files, dry_run))
+    if uri and len(files) != 1:
+        typer.echo("--as names one source: give exactly one file", err=True)
+        raise typer.Exit(1)
+    reports = asyncio.run(_run(settings, files, dry_run, uri))
     for report in reports:
         typer.echo(json.dumps(asdict(report)) if as_json else report.line())
         for error in dict.fromkeys(report.errors):
@@ -98,7 +109,9 @@ def run(
         raise typer.Exit(2)
 
 
-async def _run(settings: Settings, files: list[Path], dry_run: bool) -> list[Report]:
+async def _run(
+    settings: Settings, files: list[Path], dry_run: bool, uri: str | None
+) -> list[Report]:
     llm = Llm(settings)
     daemon = None if dry_run else Daemon(settings)
     try:
@@ -109,7 +122,7 @@ async def _run(settings: Settings, files: list[Path], dry_run: bool) -> list[Rep
                 typer.echo(f"daemon: {exc}", err=True)
                 raise typer.Exit(2) from exc
         pipeline = Pipeline(settings, llm, daemon)
-        return [await pipeline.ingest(f, dry_run=dry_run) for f in files]
+        return [await pipeline.ingest(f, dry_run=dry_run, uri=uri) for f in files]
     finally:
         await llm.close()
         if daemon:

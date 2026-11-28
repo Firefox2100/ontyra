@@ -54,6 +54,7 @@ class Grounded(BaseModel):
     quote: str  # the words as they occur in the chunk
     chunk: int
     locator: str
+    profile: str = ""  # which profile found it
 
 
 class Rejected(BaseModel):

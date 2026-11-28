@@ -326,13 +326,14 @@ export const TOOLS = [
     name: 'ontyra_consult',
     title: 'Consult reference material',
     description:
-      'Look something up in documentation and notes taken from sources (datasheets, manuals, '
-      + 'papers). Recall never delivers these by itself: when a memory says there is material on a '
-      + 'topic and you need details, call this with a specific `query` and the `topic`. Every hit '
-      + 'names its source and quote.',
+      'Look up what a datasheet, manual, paper or notes say (a spec, limit, value, procedure). '
+      + 'Use this, not `recall`, for such questions: recall never delivers this material. '
+      + "One specific `query` per thing, in the document's own words; two things are two lookups. "
+      + '`topic` is an optional hint (an unknown one is ignored). Every hit names its source and '
+      + 'quote; if nothing says it, the answer is not stated.',
     parameters: {
       query: { type: 'string', required: true, description: 'What to look up, specific' },
-      topic: { type: 'string', description: 'A concept (label, alias or id); else what the context ties to' },
+      topic: { type: 'string', description: 'Optional hint: a concept (label, alias or id); unknown ones are ignored' },
       limit: { type: 'integer', description: 'Most hits to return (default 8)' },
       context: { type: 'json', description: 'Where the agent is working; omit to use the observed environment' },
     },

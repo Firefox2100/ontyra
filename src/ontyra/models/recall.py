@@ -240,7 +240,8 @@ class ConsultRequest(Model):
     which recall never delivers by itself."""
 
     query: Annotated[str, Field(max_length=2000)]
-    topic: str | None = None  # a concept (label, alias or id); else what the context ties to
+    # a hint: a concept (label, alias or id), ignored if unknown; else what the context ties to
+    topic: str | None = None
     context: RecallContext = RecallContext()
     limit: Annotated[int, Field(ge=1, le=50)] = 8
 

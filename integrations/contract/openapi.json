@@ -5628,6 +5628,22 @@
             "title": "State",
             "type": "string"
           },
+          "texts": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texts"
+          },
           "uri": {
             "maxLength": 2000,
             "minLength": 3,

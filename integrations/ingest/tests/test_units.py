@@ -212,16 +212,24 @@ def test_a_markdown_table_becomes_one_line_per_row() -> None:
 
 
 def test_a_chunks_saved_result_follows_its_text_not_its_position() -> None:
+    from ontyra_ingest.config import Settings
     from ontyra_ingest.models import Chunk
     from ontyra_ingest.pipeline import chunk_key
     from ontyra_ingest.profiles import all_profiles
 
+    s = Settings()
     profile = all_profiles()["claims"]
     a = Chunk(index=3, text="Flash up to 16 MB", section=["Overview"], page=1)
-    moved = a.model_copy(update={"index": 4})  # new content ahead of it shifted the index
+    moved = a.model_copy(update={"index": 4, "page": 2})  # new pages ahead of it shifted both
     edited = a.model_copy(update={"text": "Flash up to 16 MB, PSRAM up to 8 MB"})
-    assert chunk_key(profile, a) == chunk_key(profile, moved)
-    assert chunk_key(profile, a) != chunk_key(profile, edited)
+    assert chunk_key(profile, a, s) == chunk_key(profile, moved, s)
+    assert chunk_key(profile, a, s) != chunk_key(profile, edited, s)
+    # a new prompt, model or usefulness cut asks again; another profile's results are its own
+    reworded = profile.__class__(profile.name, profile.system + " Be brief.", profile.read)
+    assert chunk_key(reworded, a, s) != chunk_key(profile, a, s)
+    assert chunk_key(profile, a, s.model_copy(update={"llm_model": "other"})) != chunk_key(
+        profile, a, s
+    )
 
 
 def test_a_parser_fix_does_not_reuse_results_saved_with_the_old_reading() -> None:

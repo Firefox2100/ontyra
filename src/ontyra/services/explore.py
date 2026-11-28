@@ -136,8 +136,14 @@ class ExplorationService:
     async def consult(self, caller: Caller, request: ConsultRequest) -> ConsultResult:
         """Look something up in the reference material, optionally limited to a topic."""
         ctx = await self.recall.resolve_context(request.context)
+        notes: list[str] = []
         if request.topic:
-            seeds = [await self.ontology.resolve(request.topic)]
+            try:
+                seeds = [await self.ontology.resolve(request.topic)]
+            except (errors.NotFoundError, errors.InvalidRequestError) as exc:
+                # a hint that names no single concept must not fail the lookup (a model guesses)
+                seeds = []
+                notes.append(f"topic ignored, all reference material searched: {exc}")
         else:
             seeds = [o.concept for o in ctx.observations]
         allowed: set[RecordId] = set()
@@ -187,6 +193,7 @@ class ExplorationService:
             ),
             hits=hits,
         )
+        out.affordances += notes
         if len(ranked) > len(hits):
             out.affordances.append(f"{len(ranked) - len(hits)} more: make the query more specific")
         if not hits:

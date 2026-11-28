@@ -15,6 +15,7 @@ scripted model (`uv run pytest tests/evaluation_test`: 5 live tests skip, the re
 | agent decides to recall | the hook injects recall for the literal message; the model sees it and may call `recall` itself, as the skill asks. Scored on both packs merged, plus how often it recalls on messages that need history and on those that do not | `test_agent_recall.py` |
 | end-to-end scenarios | the same user task in four arms: no memory, injected context (what the hooks do), the lite tools with the shipped skill, and both. Graded by patterns on the answer and by which tools were called; scenarios cover replaced values, retracted errors, rules, a standing preference, tasks that need no memory, and writing. The result keeps whole transcripts so graders can be fixed and runs re-scored offline (`regrade`) | `test_scenarios.py` |
 | agent-written queries | when the model writes the `recall` query from the conversation, how does recall compare with the heuristics of the dialogue suite? | `test_agent_recall.py` |
+| looking things up in ingested documents | given only `consult`, does a model retrieve the answer (all groups of a question, over all its calls), say "not stated" when the document does not, and how many lookups does it spend? Needs a daemon with the datasheet (`BENCH_KNOWLEDGE_URL`) | `test_knowledge_agent.py` |
 
 ## Run it
 

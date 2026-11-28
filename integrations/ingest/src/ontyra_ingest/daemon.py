@@ -84,11 +84,23 @@ class Daemon:
         status = {201: "committed", 202: "held", 422: "rejected"}[response.status_code]
         return Outcome(status, data.get("proposal"), data.get("findings") or [])
 
-    async def check_source(self, uri: str, state: str, content_hash: str | None) -> int:
-        """Report what was found at a source; returns the number of review tasks opened."""
+    async def check_source(
+        self,
+        uri: str,
+        state: str,
+        content_hash: str | None,
+        texts: list[str] | None = None,
+        note: str | None = None,
+    ) -> int:
+        """Report what was found at a source; returns the number of review tasks opened. `texts`
+        limits it to the statements that no longer hold (else every one citing the source)."""
         body: dict[str, Any] = {"uri": uri, "state": state}
         if content_hash:
             body["content_hash"] = content_hash
+        if texts is not None:
+            body["texts"] = texts
+        if note:
+            body["note"] = note
         response = await self._call("POST", "/v1/sources/check", json=body)
         _ok(response)
         return int(response.json().get("tasks", 0))

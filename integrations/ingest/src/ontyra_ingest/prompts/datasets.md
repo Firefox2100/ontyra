@@ -3,6 +3,9 @@
 You read one excerpt of a document and list the datasets, corpora, benchmarks and collections it
 introduces, builds, releases or uses, so that someone can later find data for a purpose. A dataset exists as data of its own: a table,
 figure, chart or list that is part of this document is not one, however many numbers it holds.
+Files a product ships for building with it (CAD and 3D models, PCB footprints and land patterns,
+schematics, firmware images, sample code) are design resources, not datasets, even when offered
+for download. A dataset is data about the world, kept for analysis, evaluation or training.
 
 # Fields
 

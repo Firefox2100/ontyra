@@ -189,6 +189,20 @@ async def test_a_changed_source_opens_one_review_per_memory_and_recall_says_so(
     assert cited["check"]["state"] == "missing" and len(cited["memories"]) == 2
 
 
+async def test_a_report_can_name_the_statements_that_no_longer_hold(
+    app: Application, agent: Caller, human: Caller
+) -> None:
+    gone = (await knowledge(app, agent)).created["m"]
+    await knowledge(app, agent, text="Gene X is expressed in tissue Q")
+    await app.indexer.backfill()
+    named = await app.sources.check(
+        agent, SourceCheckRequest(uri=PAPER, state="changed", texts=[TEXT])
+    )
+    assert (named.memories, named.tasks) == (2, 1)
+    tasks = await app.tasks.list(human, kinds=["review_source"])
+    assert [str(t.target) for t in tasks] == [str(gone)]
+
+
 async def test_source_reports_are_isolated_by_owner_and_global_reports_need_permission(
     app: Application,
 ) -> None:

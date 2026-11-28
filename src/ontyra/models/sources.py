@@ -76,6 +76,10 @@ class SourceCheckRequest(Model):
     state: CheckState
     content_hash: str | None = Field(default=None, max_length=200)
     note: str | None = Field(default=None, max_length=1000)
+    texts: list[Annotated[str, Field(max_length=2000)]] | None = Field(default=None, max_length=500)
+    """Only the memories whose text is exactly one of these are affected. A client that re-read a
+    source and knows which statements no longer hold names them, so the ones that still hold get
+    no review task. Unset: every memory that cites the source."""
     space: Literal["own", "global"] = "own"
 
 

@@ -384,10 +384,11 @@ def create_mcp(
     @mcp.tool(
         title="Consult reference material",
         annotations=READ,
-        description="Look something up in documentation and notes taken from sources (datasheets, "
-        "manuals, papers). Recall never delivers these by itself: when a memory says there is "
-        "material on a topic and you need details, call this with a specific `query` and the "
-        "`topic`. Every hit names its source and quote.",
+        description="Look up what a datasheet, manual, paper or notes say (a spec, limit, value, "
+        "procedure). Use this, not `recall`, for such questions: recall never delivers this "
+        "material. One specific `query` per thing, in the document's own words; two things are "
+        "two lookups. `topic` is an optional hint (an unknown one is ignored). Every hit names "
+        "its source and quote; if nothing says it, the answer is not stated.",
     )
     async def consult(request: ConsultRequest) -> ConsultResult:
         return await run(lambda s, c: s.explore.consult(c, request))

@@ -10,7 +10,7 @@ import os
 import httpx
 import pytest
 
-from evaluation_test.framework.knowledge import first_rank
+from evaluation_test.framework.knowledge import first_rank, missing_groups
 from evaluation_test.framework.models import load_knowledge_cases
 
 URL = os.environ.get("BENCH_KNOWLEDGE_URL", "")
@@ -53,3 +53,44 @@ async def test_consult_finds_the_answer(settings, recorder, capsys) -> None:
             for k in LIMITS
         )
         print(f"\nknowledge consult: {line}  -> {path}")
+
+
+@pytest.mark.skipif(
+    not URL, reason="set BENCH_KNOWLEDGE_URL to a daemon with the datasheet ingested"
+)
+async def test_consult_in_parts(settings, recorder, capsys) -> None:
+    """The same questions asked as a loop would: one `consult` per sub-question, the entries pooled.
+    The sub-questions are written by hand, so this is what a multi-round agent can reach at best.
+    The budget is the one-call budget (8 entries) shared between the parts."""
+    token = os.environ.get("BENCH_KNOWLEDGE_TOKEN", "")
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    cases = [c for c in load_knowledge_cases() if c.parts]
+    cases = [c for c in cases if not settings.only or settings.only in c.id]
+    rows: list[dict] = []
+    async with httpx.AsyncClient(base_url=URL, headers=headers, timeout=60) as client:
+        for case in cases:
+            each = max(1, 8 // len(case.parts))
+            texts: list[str] = []
+            for part in case.parts:
+                r = await client.post("/v1/consult", json={"query": part, "limit": each})
+                r.raise_for_status()
+                texts += [
+                    h["text"] + " " + " ".join(s.get("quote") or "" for s in h["sources"])
+                    for h in r.json()["hits"]
+                ]
+            rows.append(
+                {
+                    "variant": "parts",
+                    "id": case.id,
+                    "tags": [case.kind],
+                    "split": case.split,
+                    "passed": not missing_groups(case, texts),
+                    "rank": None,
+                    "hits": texts,
+                }
+            )
+    path = recorder("knowledge-parts", rows)
+    with capsys.disabled():
+        passed = sum(1 for r in rows if r["passed"])
+        failed = [r["id"] for r in rows if not r["passed"]]
+        print(f"\nknowledge parts: {passed}/{len(rows)} {failed} -> {path}")

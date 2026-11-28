@@ -123,6 +123,7 @@ class KnowledgeCase(Strict):
     answer: str
     must: list[list[str]]
     absent: bool = False
+    parts: list[str] = []  # sub-questions asked one at a time (oracle decomposition)
     page: int | None = None
     split: Literal["tune", "holdout"] = "tune"
 

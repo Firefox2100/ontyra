@@ -117,6 +117,12 @@ async def test_consult_finds_it_with_its_source_and_search_includes_it(
     assert hit.sources[0].uri.endswith("/docs/frob-datasheet.pdf")
     assert hit.sources[0].locator == "p. 4"
     assert result.topics == ["Frob module"]
+    # a topic that names no concept does not fail the lookup: everything is searched, and it says so
+    guessed = await world.explore.consult(
+        human, ConsultRequest(query="light sleep current", topic="operating voltage")
+    )
+    assert {h.memory for h in guessed.hits} == {ref, other}
+    assert guessed.topics == [] and any("topic ignored" in a for a in guessed.affordances)
     # no topic: what the context ties to
     tied = await world.explore.consult(
         human,
