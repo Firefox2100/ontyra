@@ -211,6 +211,27 @@ class RecallPack(Model):
         ]
 
 
+class DeliveryView(Model):
+    """One owner-scoped entry in the no-repeat delivery ledger."""
+
+    id: RecordId
+    session: str
+    workspace: str | None = None
+    memory: RecordId
+    revision: RecordId
+    delivered_at: datetime
+    notified: bool
+
+
+class DeliveryLedger(Model):
+    deliveries: list[DeliveryView]
+    count: int
+
+
+class ClearDeliveriesResult(Model):
+    cleared: int
+
+
 class CheckResult(Model):
     verdict: Literal["clear", "caution"]
     summary: str
@@ -293,7 +314,7 @@ class AskRequest(Model):
     memory: RecordId | None = None
     topic: Annotated[str | None, Field(max_length=500)] = None
     since: datetime | None = None
-    at: datetime | None = None  # as_of: the moment to look at
+    at: datetime | None = None  # as_of: valid time in the world, not record/transaction time
     trace: RecordId | None = None
     context: RecallContext = RecallContext()
 

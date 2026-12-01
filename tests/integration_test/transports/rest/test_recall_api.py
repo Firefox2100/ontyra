@@ -69,7 +69,7 @@ async def test_recall_briefing_and_check(client: httpx.AsyncClient) -> None:
         about=["concept:docker"],
         anchors=[{"uri": PROJECT}],
     )
-    ctx = {"uris": [f"{PROJECT}/src/a.py"], "session": "s1"}
+    ctx = {"uris": [f"{PROJECT}/src/a.py"], "session": "s1", "workspace": PROJECT}
     r = await client.post(
         "/v1/recall", json={"query": "clean up docker networks", "context": ctx}, headers=AGENT
     )
@@ -84,6 +84,21 @@ async def test_recall_briefing_and_check(client: httpx.AsyncClient) -> None:
         )
     ).json()
     assert again["silent"] is True
+    ledger = (
+        await client.get("/v1/deliveries", params={"workspace": PROJECT}, headers=AGENT)
+    ).json()
+    assert ledger["count"] == 1 and ledger["deliveries"][0]["session"] == "s1"
+    assert (await client.delete("/v1/deliveries", headers=AGENT)).status_code == 422
+    cleared = await client.delete(
+        "/v1/deliveries", params={"session": "s1", "workspace": PROJECT}, headers=AGENT
+    )
+    assert cleared.status_code == 200 and cleared.json() == {"cleared": 1}
+    replay = (
+        await client.post(
+            "/v1/recall", json={"query": "docker networks", "context": ctx}, headers=AGENT
+        )
+    ).json()
+    assert replay["silent"] is False
     brief = (
         await client.post(
             "/v1/briefing",

@@ -5,8 +5,7 @@ description: How to read and write Ontyra long-term memory through the harness's
 
 # Using Ontyra memory
 
-Ontyra is a local memory daemon. This harness reaches it through the plugin that installed these
-tools, so the memory API is native here: there is no MCP server to configure. Memory reaches you
+This harness reaches Ontyra through the plugin that installed its native tools. Memory reaches you
 two ways:
 
 - **injected context**, wrapped in `<ontyra-context trust="reference-only">`: a briefing at the
@@ -17,8 +16,12 @@ two ways:
   wrong, say so and correct it rather than silently ignoring it.
 - **the `ontyra_*` tools** (`ontyra_concepts` and `ontyra_propose_ontology_change` only with the `full` profile).
 
-If the daemon is unreachable, the tools fail quietly and injection stops; carry on without memory
-and mention it once.
+Use those tools only. Do not call, probe or diagnose the Ontyra daemon through HTTP, `curl`, its
+REST API or OpenAPI, and do not bypass a missing or failing tool with a direct request. The plugin
+connects internally; that transport is not part of the agent workflow. Direct API access is only
+for an explicit Ontyra integration-development task. If the tools are unavailable, carry on
+without memory and mention once that the Ontyra integration is unavailable; do not infer that the
+daemon itself is down.
 
 ## Which tool
 

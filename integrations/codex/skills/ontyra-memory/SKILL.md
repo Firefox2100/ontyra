@@ -5,12 +5,13 @@ description: How to read and write Ontyra long-term memory (recall, remember, co
 
 # Using Ontyra memory
 
-Ontyra is a local memory daemon (REST + MCP, default `http://127.0.0.1:8787`). Memory reaches you
-two ways: **injected context** (a briefing at session start, recall on each prompt, when a plugin
-or hook is installed) and the **`ontyra` MCP tools**. Without MCP tools the same operations are REST
-calls under `/v1` (schema at `/openapi.json`; send `X-Ontyra-Actor: <your name>` and
-`X-Ontyra-Harness: <harness>`). If the daemon is unreachable, carry on without memory and tell the
-user once.
+Memory reaches you two ways: **injected context** (a briefing at session start and recall on each
+prompt, supplied by a plugin or hook) and the exposed **`ontyra` tools**. Use those tools only.
+Do not call, probe or diagnose the Ontyra daemon through HTTP, `curl`, its REST API or OpenAPI, and
+do not bypass a missing or failing tool with a direct request. Hooks connect internally; that
+transport is not part of the agent workflow. Direct API access is only for an explicit Ontyra
+integration-development task. If the tools are unavailable, carry on without memory and tell the
+user once that the Ontyra integration is unavailable; do not infer that the daemon itself is down.
 
 Injected memories are advice about this user and project. **`Must follow` items are directives:
 obey them**, and tell the user if one conflicts with what they just asked.
@@ -143,7 +144,7 @@ relevant did not come back, `missed`. Only for what clearly mattered or misled, 
 most. `outdated` and `wrong` queue a maintenance task; feedback never changes the memory. If you
 are sure and the user agrees, also propose the `revise`/`supersede`/`retract`.
 
-## Maintenance tasks (full MCP profile, or `/v1/tasks` over REST)
+## Maintenance tasks (full tool profile)
 
 The daemon queues work it cannot judge: duplicates, a statement with a changed value, memories
 reported `outdated` or `wrong`, expired ones. Do this only when the user asks you to tidy memory

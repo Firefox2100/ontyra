@@ -91,6 +91,9 @@ add_uri() {
 }
 add_uri "$cwd"
 add_uri "$root"
+workspace_path="${root:-$cwd}"
+workspace=""
+[ -n "$workspace_path" ] && workspace="file://$host$(uri_path "$workspace_path")"
 
 # What is here: OS, shell, and the languages/tools the project files show. Labels the daemon
 # does not know are ignored quietly (they come back in `unresolved`), so over-reporting is safe.
@@ -146,10 +149,11 @@ case "$event" in
 esac
 
 body=$(jq -n \
-  --argjson uris "$uris" --argjson signals "$signals" --arg session "$session" \
+  --argjson uris "$uris" --argjson signals "$signals" --arg session "$session" --arg workspace "$workspace" \
   --argjson query "$query" --argjson redeliver "$redeliver" \
   --argjson budget "${ONTYRA_BUDGET_TOKENS:-null}" --arg profile "${ONTYRA_PROFILE:-compact}" \
-  '{context: {uris: $uris, signals: $signals, session: $session},
+  '{context: {uris: $uris, signals: $signals, session: $session,
+              workspace: (if $workspace == "" then null else $workspace end)},
     query: $query, redeliver: $redeliver, budget_tokens: $budget, profile: $profile}') || exit 0
 
 reply=$(post "$path" "$body") || exit 0

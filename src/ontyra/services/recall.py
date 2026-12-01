@@ -21,6 +21,9 @@ from ontyra.models.kinds import DirectiveRev, EventRev, RevisionBase, TaskRev
 from ontyra.models.recall import (
     Caution,
     CheckResult,
+    ClearDeliveriesResult,
+    DeliveryLedger,
+    DeliveryView,
     Notice,
     RecallContext,
     RecallItem,
@@ -34,6 +37,7 @@ from ontyra.models.sources import SourceCheck, source_check_id
 from ontyra.ports import Create, Delete, Embedder, Hit, Reranker, Store, Update, Upsert
 from ontyra.services.anchors import AnchorService, Chain
 from ontyra.services.context import Caller
+from ontyra.services.errors import InvalidRequestError
 from ontyra.services.indexing import doc_id
 from ontyra.services.knowledge import corroboration, read_age_days, source_factor
 from ontyra.services.ontology import OntologyService
@@ -204,6 +208,61 @@ class RecallService:
         self.reranker = reranker
         self.rerank_top_n = rerank_top_n
         self._last_prune: datetime | None = None
+
+    async def deliveries(
+        self,
+        caller: Caller,
+        *,
+        session: str | None = None,
+        workspace: str | None = None,
+        limit: int = 200,
+    ) -> DeliveryLedger:
+        """Inspect this owner's ledger, optionally narrowed to one reader or working copy."""
+        where: dict[str, Any] = {"owner": caller.owner}
+        if session is not None:
+            where["session"] = session
+        if workspace is not None:
+            where["workspace"] = workspace
+        rows = await self.store.select(
+            "delivery", where, limit=limit, order_by="delivered_at", descending=True
+        )
+        deliveries: list[DeliveryView] = []
+        for row in rows:
+            if not isinstance(row, Delivery) or row.id is None:
+                continue
+            deliveries.append(
+                DeliveryView(
+                    id=row.id,
+                    session=row.session,
+                    workspace=row.workspace,
+                    memory=row.memory,
+                    revision=row.rev,
+                    delivered_at=row.delivered_at,
+                    notified=row.notified,
+                )
+            )
+        return DeliveryLedger(deliveries=deliveries, count=len(deliveries))
+
+    async def clear_deliveries(
+        self,
+        caller: Caller,
+        *,
+        session: str | None = None,
+        workspace: str | None = None,
+    ) -> ClearDeliveriesResult:
+        """Reset a bounded part of this owner's ledger; an unscoped wipe is deliberately refused."""
+        if session is None and workspace is None:
+            raise InvalidRequestError("clearing deliveries needs a session or workspace")
+        where: dict[str, Any] = {"owner": caller.owner}
+        if session is not None:
+            where["session"] = session
+        if workspace is not None:
+            where["workspace"] = workspace
+        rows = await self.store.select("delivery", where, limit=100_000)
+        ids = [row.id for row in rows if isinstance(row, Delivery) and row.id is not None]
+        if ids:
+            await self.store.apply([Delete(id) for id in ids])
+        return ClearDeliveriesResult(cleared=len(ids))
 
     def calibration_note(self) -> str | None:
         """A sentence for the operator when the fusion thresholds were tuned for another embedder

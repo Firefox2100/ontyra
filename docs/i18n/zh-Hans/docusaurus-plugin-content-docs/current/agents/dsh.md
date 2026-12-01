@@ -41,10 +41,11 @@ plugin_manager install_bundle target=/path/to/ontyra/integrations/dsh
 
 ## 检查安装
 
-在仓库根目录运行：
+开发时不要使用日常 DSH 配置档。仓库中的包装脚本默认把 `DSH_HOME` 设为
+`~/workspace/dsh-dev-home`，并拒绝使用 `~/.dsh`。在仓库根目录运行：
 
 ```bash
-node integrations/dsh/scripts/doctor.mjs
+integrations/dsh/scripts/with-dev-home.sh node integrations/dsh/scripts/doctor.mjs
 ```
 
 doctor 会检查 Ontyra 的健康状态、一次空查询、DSH 已加载的模块图，以及浏览器端设置模块。如果 GUI 或 Ontyra 使用了其他地址，请通过 `--gui` 和 `--daemon` 指定。
@@ -52,8 +53,7 @@ doctor 会检查 Ontyra 的健康状态、一次空查询、DSH 已加载的模�
 运行包级别的测试：
 
 ```bash
-cd integrations/dsh
-node --test test/*.test.js
+integrations/dsh/scripts/with-dev-home.sh node --test integrations/dsh/test/*.test.js
 ```
 
 插件自己的 [README](https://github.com/Firefox2100/ontyra/tree/main/integrations/dsh) 有完整的设置、故障排查说明和包结构。

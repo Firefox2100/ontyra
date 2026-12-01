@@ -49,10 +49,12 @@ tools. Every write still passes through Ontyra's validation and review policy.
 
 ## Check the installation
 
-From the repository root, run:
+Keep development separate from the profile used for normal DSH work. The repository wrapper sets
+`DSH_HOME` to `~/workspace/dsh-dev-home` by default and refuses `~/.dsh`. From the repository root,
+run:
 
 ```bash
-node integrations/dsh/scripts/doctor.mjs
+integrations/dsh/scripts/with-dev-home.sh node integrations/dsh/scripts/doctor.mjs
 ```
 
 The doctor checks daemon health, an empty recall, DSH's loaded module graph and the browser-side
@@ -61,8 +63,7 @@ settings module. Use `--gui` and `--daemon` when either service runs at a differ
 For package-level tests:
 
 ```bash
-cd integrations/dsh
-node --test test/*.test.js
+integrations/dsh/scripts/with-dev-home.sh node --test integrations/dsh/test/*.test.js
 ```
 
 The plugin's own [README](https://github.com/Firefox2100/ontyra/tree/main/integrations/dsh) has the

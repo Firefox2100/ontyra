@@ -460,6 +460,28 @@ async def test_the_ledger_prevents_repeats_and_redelivers_on_request(
     assert len(other_session.items()) == 1
 
 
+async def test_the_ledger_can_be_inspected_and_reset_by_session_or_workspace(
+    app: Application, agent: Caller, remember, concepts
+) -> None:
+    await remember("fact", "the api listens on port 8080")
+    ctx = RecallContext(session="s1", workspace=PROJECT)
+    first = await recall(app, agent, "which port does the api use", ctx)
+    ledger = await app.recall.deliveries(agent, workspace=PROJECT)
+    assert ledger.count == 1
+    assert ledger.deliveries[0].revision == first.delivered[0]
+    assert ledger.deliveries[0].session == "s1"
+
+    cleared = await app.recall.clear_deliveries(agent, session="s1", workspace=PROJECT)
+    assert cleared.cleared == 1
+    assert (await app.recall.deliveries(agent, session="s1")).count == 0
+    assert len((await recall(app, agent, "which port does the api use", ctx)).items()) == 1
+
+    other = await app.actors.caller(
+        kind="agent", name="other", owner=await app.actors.ensure_owner("user", "alice")
+    )
+    assert (await app.recall.deliveries(other, workspace=PROJECT)).count == 0
+
+
 async def test_a_correction_notice_follows_a_delivered_item_that_changed(
     app: Application, agent: Caller, remember, concepts
 ) -> None:

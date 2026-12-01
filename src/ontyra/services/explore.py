@@ -448,9 +448,11 @@ class ExplorationService:
         )
 
     async def _as_of(self, caller: Caller, request: AskRequest) -> AskResult:
-        """The memories as they stood at `at`: each memory's revision that was in force then
-        (committed, valid, not yet superseded, retracted or expired), optionally narrowed to a
-        `topic` by word overlap. It reads the revision history, not the search index."""
+        """Each revision valid in the world at `at`, optionally narrowed by topic.
+
+        This is valid-time history, not a reconstruction of what the store knew at its record
+        (transaction) time. It reads revision history rather than the current search index.
+        """
         if request.at is None:
             raise errors.InvalidRequestError("as_of needs `at`")
         at = request.at
@@ -489,9 +491,14 @@ class ExplorationService:
         changed = sum(not r["current_now"] for r in rows)
         return AskResult(
             question="as_of",
-            answer={"as_of": at.isoformat(), "memories": rows},
+            answer={
+                "as_of": at.isoformat(),
+                "valid_at": at.isoformat(),
+                "time_semantics": "valid_time",
+                "memories": rows,
+            },
             summary=(
-                f"{len(rows)} memory(ies) in force at {at.isoformat()}"
+                f"{len(rows)} memory(ies) valid at {at.isoformat()}"
                 + (
                     f"; {changed} of them have since been revised, superseded or retracted"
                     if changed

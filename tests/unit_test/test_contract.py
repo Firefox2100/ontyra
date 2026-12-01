@@ -38,6 +38,18 @@ def test_the_plugin_skill_is_the_shared_skill() -> None:
     assert shared == plugin, "copy integrations/skills/ontyra-memory/SKILL.md into the plugin"
 
 
+def test_skills_keep_the_daemon_transport_hidden_from_agents() -> None:
+    shared = (ROOT / "integrations/skills/ontyra-memory/SKILL.md").read_text(encoding="utf-8")
+    dsh = (ROOT / "integrations/dsh/skills/ontyra-memory/SKILL.md").read_text(encoding="utf-8")
+    for skill in (shared, dsh):
+        words = " ".join(skill.split())
+        assert "Use those tools only." in words
+        assert "do not bypass a missing or failing tool with a direct request" in words
+        assert "do not infer that the daemon itself is down" in words
+    assert "Without MCP tools the same operations are REST" not in shared
+    assert "full MCP profile, or `/v1/tasks` over REST" not in shared
+
+
 def test_the_codex_plugin_carries_the_shared_files() -> None:
     for shared, copy in [
         (
@@ -52,6 +64,12 @@ def test_the_codex_plugin_carries_the_shared_files() -> None:
         assert (ROOT / shared).read_bytes() == (ROOT / copy).read_bytes(), (
             f"copy {shared} to {copy}"
         )
+
+
+def test_shell_harnesses_send_a_stable_workspace() -> None:
+    hook = (ROOT / "integrations/claude-code/hooks/ontyra-hook.sh").read_text(encoding="utf-8")
+    assert 'workspace_path="${root:-$cwd}"' in hook
+    assert 'workspace: (if $workspace == "" then null else $workspace end)' in hook
 
 
 def test_the_configuration_reference_is_current() -> None:

@@ -65,7 +65,10 @@ for automatic approval. See [The ontology](../guides/ontology.md).
   trimmed to a token budget. If the best match is not close enough, nothing is returned.
 - Check: before an action with side effects, what must be known first.
 - A **session ledger** stops the same memory being delivered twice in a session, and sends a
-  one-time correction if a delivered memory was later revised or retracted.
+  one-time correction if a delivered memory was later revised or retracted. A workspace can share
+  recent deliveries across harnesses in the same working copy. Operators can inspect the current
+  owner's entries with `GET /v1/deliveries` and reset a bounded session or workspace with
+  `DELETE /v1/deliveries`; an unfiltered reset is refused.
 
 ## Optional model services
 

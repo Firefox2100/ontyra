@@ -6,6 +6,7 @@
  * Over-reporting is safe: a concept the ontology does not know comes back in `unresolved`.
  */
 
+import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { hostname, platform } from 'node:os'
 import { join } from 'node:path'
@@ -121,6 +122,24 @@ export function projectSignals(dir) {
 }
 
 /**
+ * The stable working-copy root shared with the shell harnesses. Git is an observation, not a
+ * requirement: outside a repository (or without git) the current directory is the workspace.
+ * @param {string} cwd - the host session's working directory.
+ * @returns {string} repository root or cwd.
+ */
+export function workspaceRoot(cwd) {
+  try {
+    const root = execFileSync('git', ['-C', cwd, 'rev-parse', '--show-toplevel'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+    return root === '' ? cwd : root
+  } catch {
+    return cwd
+  }
+}
+
+/**
  * The context a recall or briefing is asked for: where the agent works, what it works on, which
  * session it is, and which working copy — two harnesses in one repository are one reader.
  * @param {{ cwd?: string, session?: string | null, workspace?: string | null }} where - the
@@ -137,11 +156,13 @@ export function recallContext({ cwd, session, workspace }) {
       workspace: shared,
     }
   }
+  const root = workspaceRoot(cwd)
+  const uris = root === cwd ? [fileUri(cwd)] : [fileUri(cwd), fileUri(root)]
   return {
-    uris: [fileUri(cwd)],
-    signals: projectSignals(cwd),
+    uris,
+    signals: projectSignals(root),
     session: session ?? null,
-    workspace: shared ?? fileUri(cwd),
+    workspace: shared ?? fileUri(root),
   }
 }
 

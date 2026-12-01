@@ -224,11 +224,13 @@ async def test_ask_as_of_shows_what_was_in_force_then(
         ),
     )
     then = await app.explore.ask(agent, AskRequest(question="as_of", at=before_change))
+    assert then.answer["time_semantics"] == "valid_time"
+    assert then.answer["valid_at"] == before_change.isoformat()
     texts = {m["memory"]: m for m in then.answer["memories"]}
     assert {str(old), str(gone)} <= set(texts)
     assert "tuesday" in texts[str(old)]["text"]
     assert texts[str(old)]["current_now"] is False and texts[str(gone)]["current_now"] is False
-    assert "since been revised" in then.summary
+    assert "valid at" in then.summary and "since been revised" in then.summary
     now = await app.explore.ask(agent, AskRequest(question="as_of", at=clock()))
     assert str(gone) not in {m["memory"] for m in now.answer["memories"]}
     narrowed = await app.explore.ask(

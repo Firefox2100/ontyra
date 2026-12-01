@@ -161,6 +161,18 @@ test/                 node --test suites for the contract, injection, skill, car
 
 ## Checking an install
 
+Development and smoke tests use a profile separate from normal DSH usage. On this development
+machine the wrapper defaults to `~/workspace/dsh-dev-home`, refuses `~/.dsh` (and anything below
+it), exports it as `DSH_HOME`, and then runs the requested command:
+
+```
+integrations/dsh/scripts/with-dev-home.sh dsh --gui
+integrations/dsh/scripts/with-dev-home.sh node integrations/dsh/scripts/doctor.mjs --gui http://127.0.0.1:<port>
+```
+
+Set `DSH_DEV_HOME` to choose another isolated development profile. Do not point it at the normal
+DSH home.
+
 `node integrations/dsh/scripts/doctor.mjs --gui http://127.0.0.1:<port>` answers "is this actually
 working here?" without opening the UI. It asks the daemon for `/health` and an empty recall, reads
 the Host's client module graph from `/plugins/events`, and fetches the browser half the Host reports.
@@ -184,7 +196,7 @@ but not enabled, or the profile was not restarted after `package.json` last chan
 ## Tests
 
 ```
-node --test integrations/dsh/test/*.test.js
+integrations/dsh/scripts/with-dev-home.sh node --test integrations/dsh/test/*.test.js
 ```
 
 The contract suite compares every tool description against
@@ -227,8 +239,8 @@ injection rules and the settings card, and need no browser and no daemon.
 
 ## Two agents in one workspace
 
-A briefing is delivered once. `context.workspace` (the working copy, which the plugin sends as the
-cwd's `file:` URI) extends that ledger to the *other* harnesses in the same repository for
+A briefing is delivered once. `context.workspace` (the Git root, or cwd outside a repository,
+sent as a `file:` URI) extends that ledger to the *other* harnesses in the same working copy for
 `ONTYRA_RECALL__WORKSPACE_WINDOW` seconds (default 1800): a second agent opening the same checkout
 right away is handed what it has not seen, not the whole pack again. A session a day later is a new
 reader. Set the window to `0` to keep the ledger per session only.

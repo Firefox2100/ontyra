@@ -41,6 +41,8 @@ SWEPT = {
         ("POST", "/recall"),
         ("POST", "/briefing"),
         ("POST", "/check"),
+        ("GET", "/deliveries"),
+        ("DELETE", "/deliveries"),
         ("POST", "/search"),
         ("POST", "/ask"),
         ("POST", "/overview"),
@@ -188,6 +190,8 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("GET", "/v1/feedback", None),
             ("GET", "/v1/feedback/summary", None),
             ("GET", "/v1/reranker", None),
+            ("GET", "/v1/deliveries?session=s1", None),
+            ("DELETE", "/v1/deliveries?session=s1", None),
             ("GET", "/v1/ontology/changes", None),
             ("POST", "/v1/recall", {"query": SECRET, **context}),
             ("POST", "/v1/recall", {"query": f"always use {SECRET}", "redeliver": True, **context}),
@@ -271,4 +275,6 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
         # alice's data is intact and still hers
         still = await c.get(f"/v1/memories/{bare(memory)}", headers=alice)
         assert still.status_code == 200 and SECRET in still.text
+        alice_ledger = await c.get("/v1/deliveries", params={"session": "s1"}, headers=alice)
+        assert alice_ledger.status_code == 200 and alice_ledger.json()["count"] == 1
         assert ids and re.search(SECRET, still.text)

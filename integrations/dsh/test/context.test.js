@@ -8,9 +8,20 @@
  */
 
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, mkdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 
-import { fileUri, hostOf, qualifyFileUri, qualifyOps, recallContext } from '../lib/context.js'
+import {
+  fileUri,
+  hostOf,
+  qualifyFileUri,
+  qualifyOps,
+  recallContext,
+  workspaceRoot,
+} from '../lib/context.js'
 
 const HOST = hostOf()
 
@@ -60,6 +71,33 @@ test('the recall context carries the qualified cwd', () => {
   const context = recallContext({ cwd: 'D:\\GitHub\\ontyra', session: 's1' })
   assert.deepEqual(context.uris, [`file://${HOST}/D:/GitHub/ontyra`])
   assert.equal(context.session, 's1')
+  assert.equal(context.workspace, `file://${HOST}/D:/GitHub/ontyra`)
+})
+
+test('the workspace is the git root across repository subdirectories', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ontyra-dsh-context-'))
+  try {
+    execFileSync('git', ['init', '-q', root])
+    const nested = join(root, 'src', 'nested')
+    mkdirSync(nested, { recursive: true })
+    assert.equal(workspaceRoot(nested), root)
+    const context = recallContext({ cwd: nested, session: 's1' })
+    assert.equal(context.workspace, fileUri(root))
+    assert.deepEqual(context.uris, [fileUri(nested), fileUri(root)])
+    assert.ok(context.signals.some((signal) => signal.concept === 'git'))
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('outside git the workspace falls back to cwd', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ontyra-dsh-no-git-'))
+  try {
+    assert.equal(workspaceRoot(dir), dir)
+    assert.equal(recallContext({ cwd: dir, session: 's1' }).workspace, fileUri(dir))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('anchors a model wrote are qualified, and the argument is not mutated', () => {
