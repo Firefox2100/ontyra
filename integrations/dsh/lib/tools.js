@@ -522,6 +522,29 @@ export const TOOLS = [
 export const FULL_ONLY = new Set(['ontyra_concepts', 'ontyra_propose_ontology_change'])
 
 /**
+ * The tools whose call records something. A read that fails is an error to show, not work to
+ * replay: queueing `ontyra_recall` would later send a question nobody is waiting for an answer to.
+ */
+export const WRITE_TOOLS = new Set([
+  'ontyra_remember',
+  'ontyra_correct',
+  'ontyra_forget',
+  'ontyra_amend',
+  'ontyra_feedback',
+  'ontyra_check_source',
+  'ontyra_propose_ontology_change',
+])
+
+/**
+ * Whether a tool call is a write worth keeping while the daemon is unreachable.
+ * @param {string} name - the tool name.
+ * @returns {boolean} true when the call records something.
+ */
+export function isWrite(name) {
+  return WRITE_TOOLS.has(name)
+}
+
+/**
  * The tools only this harness has, because they exist to use a seam the others do not: an approval
  * needs a person, and only DSH can put a card in front of one. They have no daemon counterpart, so
  * they stay out of `TOOLS` — the contract mirror and its tests describe the daemon's surface.

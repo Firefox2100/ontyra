@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { hostname, platform } from 'node:os'
-import { join } from 'node:path'
+import { join, normalize } from 'node:path'
 
 /**
  * This machine's name as a URI host.
@@ -133,7 +133,9 @@ export function workspaceRoot(cwd) {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim()
-    return root === '' ? cwd : root
+    // git prints forward slashes even on Windows; compare in the host's own separators so the
+    // root equals the cwd it came from (otherwise one checkout would count as two workspaces).
+    return root === '' ? cwd : normalize(root)
   } catch {
     return cwd
   }

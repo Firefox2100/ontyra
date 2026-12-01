@@ -26,7 +26,7 @@ import { createOutbox } from './outbox.js'
 import { reviewPending } from './review.js'
 import { DEFAULTS, settingsOf } from './settings.js'
 import { parseSkill } from './skill.js'
-import { TOOLS, toolVisible } from './tools.js'
+import { isWrite, TOOLS, toolVisible } from './tools.js'
 
 /** The Loader entry id; also the settings namespace the plugin's card edits. */
 export const name = 'ontyra'
@@ -114,12 +114,14 @@ function registerTools(ctx, settingsNow, client, cwdOf, outbox) {
           return await client.call(call, exec.signal, settingsNow().toolTimeoutMs)
         } catch (error) {
           // Only a transport failure is worth keeping: the daemon never decided anything, so
-          // trying again cannot duplicate a write.
+          // trying again cannot duplicate a write. A read is not queued at all — replaying a
+          // question later would send it to nobody.
           if (
             outbox === undefined
             || !(error instanceof OntyraError)
             || error.status !== 0
             || call.method !== 'POST'
+            || !isWrite(tool.name)
           ) {
             throw error
           }

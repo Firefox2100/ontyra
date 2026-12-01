@@ -14,6 +14,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
+pytestmark = pytest.mark.skipif(
+    os.name == "nt",
+    reason="runs the POSIX sh hooks and the bash dev-home wrapper; the Linux CI job covers them",
+)
+
 
 def _fake_curl(tmp_path: Path) -> tuple[Path, Path]:
     bindir = tmp_path / "bin"

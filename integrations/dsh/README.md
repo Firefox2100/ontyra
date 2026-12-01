@@ -247,11 +247,14 @@ reader. Set the window to `0` to keep the ledger per session only.
 
 ## When the daemon is unreachable
 
-A write (`ontyra_remember`, `ontyra_correct`, `ontyra_forget`) that cannot reach the daemon is not
-lost and not failed: the Host half keeps it in `$DSH_HOME/ontyra-outbox.json` (at most 20), tells
-the model it is queued, and replays it — with the same `idempotency_key` — before the next tool
-call. An answer from the daemon, even an error, drops the queued item: waiting would not change a
-4xx, and replaying it forever would hide the finding.
+A call that records something — `ontyra_remember`, `ontyra_correct`, `ontyra_forget`,
+`ontyra_amend`, `ontyra_feedback`, `ontyra_check_source`, `ontyra_propose_ontology_change` — is not
+lost and not failed when it cannot reach the daemon: the Host half keeps it in
+`$DSH_HOME/ontyra-outbox.json` (at most 20), tells the model it is queued, and replays it — with
+the same `idempotency_key` — before the next tool call. A read (recall, briefing, check, ask, get)
+is never queued: replaying a question later would send it to nobody. An answer from the daemon,
+even an error, drops the queued item: waiting would not change a 4xx, and replaying it forever
+would hide the finding.
 
 ## Credentials the patterns miss
 

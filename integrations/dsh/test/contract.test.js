@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
-import { contextArg, TOOLS, toolVisible, toolsFor } from '../lib/tools.js'
+import { contextArg, isWrite, TOOLS, toolVisible, toolsFor } from '../lib/tools.js'
 
 const contract = JSON.parse(
   readFileSync(new URL('../../contract/mcp-tools-lite.json', import.meta.url), 'utf8'),
@@ -162,6 +162,25 @@ test('every tool calls a route the daemon serves', () => {
     if (typeof path === 'string') assert.equal(call.path, path, `${tool.name} path drifted`)
     else assert.match(call.path, path, `${tool.name} path drifted`)
   }
+})
+
+test('only a write is kept when the daemon is unreachable', () => {
+  // The outbox replays calls nobody is waiting for; a replayed recall would ask a question
+  // again days later. So every tool the queue accepts must be a POST, and the reads must not be
+  // in the set at all.
+  for (const tool of TOOLS) {
+    if (!isWrite(tool.name)) continue
+    const [method] = ROUTES[tool.name]
+    assert.equal(method, 'POST', `${tool.name} is queued but does not post`)
+  }
+  assert.equal(isWrite('ontyra_recall'), false)
+  assert.equal(isWrite('ontyra_briefing'), false)
+  assert.equal(isWrite('ontyra_check'), false)
+  assert.equal(isWrite('ontyra_get'), false)
+  assert.equal(isWrite('ontyra_pending_proposals'), false)
+  assert.equal(isWrite('ontyra_remember'), true)
+  assert.equal(isWrite('ontyra_correct'), true)
+  assert.equal(isWrite('ontyra_forget'), true)
 })
 
 test('feedback names the memory and the recall trace as records', () => {
