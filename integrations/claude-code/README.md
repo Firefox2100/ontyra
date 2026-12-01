@@ -8,6 +8,10 @@ A Claude Code plugin: memory without the agent having to ask.
   root, anchored as `file://<machine>/<path>` with the machine folding the same way the DeepSeek
   Harness plugin does (lowercased hostname): a memory written under one harness is therefore
   found by the others on that machine, and not on another one.
+- **Receipts**: when a recall's outcome changes the next step, the daemon says so
+  (`receipt.note`) and the hook shows it even when nothing else is injected: a message that refers
+  back ("yes, do it") and matched nothing sends the agent to a standalone `recall`; a question that
+  reference material (a datasheet, paper) covers sends it to `consult`. A normal recall has none.
 - **Episodes**: every prompt and the assistant's last message (Stop hook) are logged to
   `/v1/episodes`, the log that a memory's `quote` evidence is matched against; episodes no memory cites expire after
   14 days (`ONTYRA_LOG_EPISODES=0` to stop).

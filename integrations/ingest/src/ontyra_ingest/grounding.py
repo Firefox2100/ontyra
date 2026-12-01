@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 MIN_QUOTE = 12
 MAX_QUOTE = 600
 
@@ -36,3 +38,20 @@ def find_quote(quote: str, text: str) -> str | None:
     if not MIN_QUOTE <= len(found) <= MAX_QUOTE:
         return None
     return found
+
+
+_NUMBER = re.compile(r"(?<![\w.-])-?\d+(?:\.\d+)?(?!\d)")
+
+
+def numbers(text: str) -> set[str]:
+    """The standalone numbers of a text, sign dropped. A digit inside a name (`ESP32`, `WROOM-1`)
+    is part of the name, not a value."""
+    return {n.lstrip("-") for n in _NUMBER.findall(text.replace("\u2212", "-"))}
+
+
+def unsupported_numbers(claim: str, source: str) -> list[str]:
+    """Numbers the claim states that the excerpt it came from never contains: a value the model
+    invented or miscopied. The excerpt, not only the quote, is the reference, because a table row
+    quoted alone leans on its caption for the conditions ("at 3.3 V and 25 C"). It finds invented
+    values, not subtle misreadings."""
+    return sorted(numbers(claim) - numbers(source))

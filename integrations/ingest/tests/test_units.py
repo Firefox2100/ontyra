@@ -237,3 +237,93 @@ def test_a_parser_fix_does_not_reuse_results_saved_with_the_old_reading() -> Non
 
     assert MinerUParser("http://x", "basic", 1).version != MinerUParser("http://x", None, 1).version
     assert MinerUParser("http://x", "basic", 1).version.startswith(MinerUParser.reading + ":")
+
+
+def test_a_number_the_excerpt_never_contains_is_unsupported() -> None:
+    from ontyra_ingest.grounding import unsupported_numbers
+
+    excerpt = "Table 11: DC Characteristics (3.3 V, 25 C)\nVIL: Min -0.3; Max 0.25; Unit: V"
+    assert unsupported_numbers("At 3.3 V and 25 C, VIL has a minimum of -0.3 V.", excerpt) == []
+    assert unsupported_numbers("At 3.3 V, VIL has a maximum of 0.35 V.", excerpt) == ["0.35"]
+    # digits inside a name are not values; a minus sign (or the Unicode one) is not part of one
+    assert unsupported_numbers("The ESP32-S3-WROOM-1 module", "ESP32-S3-WROOM-1U") == []
+    assert unsupported_numbers("from \u22120.3 V", "min -0.3") == []
+
+
+def test_audit_finds_sources_that_moved_changed_or_went(tmp_path: Path) -> None:
+    from ontyra_ingest.audit import audit
+    from ontyra_ingest.state import Store, file_hash
+
+    store = Store(tmp_path / "state")
+    kept, edited, moved, gone = (
+        tmp_path / n for n in ("kept.md", "edited.md", "moved.md", "gone.md")
+    )
+    for path, text in ((kept, "one"), (edited, "two"), (moved, "three"), (gone, "four")):
+        path.write_text(text)
+        store.remember(path.as_uri(), file_hash(path), str(path))
+    edited.write_text("two, revised")
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    moved.rename(archive / "renamed.md")
+    gone.unlink()
+
+    states = {Path(f.path).name: f for f in audit(store, [archive], frozenset({".md"}))}
+    assert {n: f.state for n, f in states.items()} == {
+        "kept.md": "ok", "edited.md": "changed", "moved.md": "moved", "gone.md": "missing",
+    }  # fmt: skip
+    assert states["moved.md"].now == str((archive / "renamed.md").resolve())
+    # without a folder to look in, a moved file is simply missing
+    assert {f.state for f in audit(store) if f.path.endswith("moved.md")} == {"missing"}
+
+
+def test_a_table_is_a_chunk_of_its_own() -> None:
+    blocks = [
+        Block(text="Results", level=2),
+        Block(text="Hit rates are reported in Table 2.", page=7),
+        Block(text="Table 2: Hit rate and LLM calls.", page=7, table=True),
+        Block(text="Method: ToG; Hit: 82.6; Calls: 11.2", page=7, table=True),
+        Block(text="Method: Ours; Hit: 87.1; Calls: 4.5", page=7, table=True),
+        Block(text="The best method is ours.", page=7),
+    ]
+    chunks = chunk(blocks, max_chars=2000, overlap=40)
+    assert [c.text.count("Method:") for c in chunks] == [0, 2, 0]
+    assert "Table 2" in chunks[1].text and "Hit rates" not in chunks[1].text
+    assert "ToG" not in chunks[2].text  # no overlap carried from the table into the prose after it
+    assert {tuple(c.section) for c in chunks} == {("Results",)}
+
+
+def _grounded(text: str, quote: str, profile: str = "claims"):  # type: ignore[no-untyped-def]
+    from ontyra_ingest.models import Candidate, Grounded
+
+    candidate = Candidate(text=text, subject="Widget", predicate="p", object="o", quote=quote)
+    return Grounded(candidate=candidate, quote=quote, chunk=0, locator="", profile=profile)
+
+
+def test_a_claim_worded_again_keeps_its_memory_but_a_new_value_does_not(tmp_path: Path) -> None:
+    from ontyra_ingest.pipeline import claim_key, reconcile
+    from ontyra_ingest.state import DocState
+
+    uri = "file:///w.md"
+    quote = "must not be used above 80 degrees Celsius"
+    sent = _grounded("A widget must not be used above 80 degrees Celsius.", quote)
+    run = DocState(tmp_path / "doc.json")
+    run.claims[claim_key(uri, sent)] = {
+        "proposal": "proposal:1", "text": sent.candidate.text, "quote": quote, "profile": "claims",
+    }  # fmt: skip
+
+    again = _grounded("The widget must not be used above 80 degrees Celsius.", quote)
+    assert reconcile(run, uri, [again]) == 1
+    assert list(run.claims) == [claim_key(uri, again)]  # the memory follows the new wording's key
+    assert run.claims[claim_key(uri, again)]["proposal"] == "proposal:1"
+    assert run.claims[claim_key(uri, again)]["text"] == sent.candidate.text  # what was stored
+
+    other = DocState(tmp_path / "other.json")
+    other.claims[claim_key(uri, sent)] = dict(run.claims[claim_key(uri, again)])
+    changed = _grounded("A widget must not be used above 90 degrees Celsius.", quote)
+    elsewhere = _grounded(
+        "The widget must not be used above 80 degrees Celsius.", "another passage"
+    )
+    datasets = _grounded("The widget must not be used above 80 degrees Celsius.", quote, "datasets")
+    unrelated = _grounded("Widgets are blue and round and shiny.", quote)
+    for g in (changed, elsewhere, datasets, unrelated):
+        assert reconcile(other, uri, [g]) == 0, g.candidate.text

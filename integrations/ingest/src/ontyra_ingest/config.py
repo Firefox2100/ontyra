@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     mineru_url: str | None = None
     mineru_tier: str | None = None  # flash | basic | standard | advanced; unset: the service picks
     mineru_timeout: float = 900.0
+    grobid_url: str | None = None  # a GROBID service, for scholarly papers: --parser grobid
+    grobid_timeout: float = 300.0
+    # Consolidation looks the header up at Crossref (an outside service). Off: nothing leaves.
+    grobid_consolidate: bool = False
     identity: str = "none"
 
     # Chunking.

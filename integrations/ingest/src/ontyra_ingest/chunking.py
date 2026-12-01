@@ -1,5 +1,7 @@
 """Section-aware chunking: a chunk never crosses a top-level section boundary, carries the heading
-chain, and starts with a short overlap from the chunk before it in the same section."""
+chain, and starts with a short overlap from the chunk before it in the same section. A table (its
+caption and rows) is a chunk of its own: next to prose the model reads the rows as citations and
+skips them, alone it makes a claim of each row."""
 
 from __future__ import annotations
 
@@ -40,6 +42,7 @@ def chunk(blocks: list[Block], *, max_chars: int, overlap: int) -> list[Chunk]:
     page: int | None = None
     section: list[str] = []
     tail = ""
+    in_table = False
 
     def flush() -> None:
         nonlocal tail
@@ -52,9 +55,14 @@ def chunk(blocks: list[Block], *, max_chars: int, overlap: int) -> list[Chunk]:
         tail = text[-overlap:] if overlap > 0 else ""
 
     for block in blocks:
+        if block.level == 0 and block.table != in_table:
+            flush()
+            tail = ""  # nothing carries over between prose and a table
+            in_table = block.table
         if block.level > 0:
             flush()
             tail = ""
+            in_table = False
             while path and path[-1][0] >= block.level:
                 path.pop()
             path.append((block.level, block.text))

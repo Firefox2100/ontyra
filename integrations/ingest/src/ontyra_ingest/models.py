@@ -11,6 +11,7 @@ class Block(BaseModel):
     text: str
     level: int = 0
     page: int | None = None
+    table: bool = False  # a table's caption or one of its rows
 
 
 class ParsedDocument(BaseModel):

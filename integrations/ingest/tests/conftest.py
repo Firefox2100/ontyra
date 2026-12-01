@@ -23,6 +23,7 @@ class FakeDaemon:
         self.decision = 201
         self.reject_containing: str | None = None
         self.aliases: dict[str, list[str]] = {}
+        self.unnameable: set[str] = set()  # labels the daemon cannot derive a concept id from
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         path, method = request.url.path, request.method
@@ -35,6 +36,10 @@ class FakeDaemon:
         if path == "/v1/concepts" and method == "POST":
             body = json.loads(request.content)
             label = body["label"]
+            if label in self.unnameable:
+                return httpx.Response(
+                    422, json={"detail": f"cannot derive a concept id from {label!r}"}
+                )
             cid = "concept:" + "_".join(label.casefold().split())
             self.aliases[cid] = body.get("aliases", [])
             for alias in body.get("aliases", []):

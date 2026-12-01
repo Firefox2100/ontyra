@@ -4356,6 +4356,16 @@
             "title": "Path",
             "type": "string"
           },
+          "receipt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Receipt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rendered": {
             "default": "",
             "title": "Rendered",
@@ -4498,6 +4508,39 @@
           }
         },
         "title": "RecallRequest",
+        "type": "object"
+      },
+      "Receipt": {
+        "additionalProperties": false,
+        "description": "Why a recall's outcome should change the agent's next step; set only then, never to narrate\na normal success. `note` is one line a harness shows the agent.",
+        "properties": {
+          "next": {
+            "enum": [
+              "standalone_recall",
+              "consult"
+            ],
+            "title": "Next",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "follow_up",
+              "reference_available"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "next",
+          "note"
+        ],
+        "title": "Receipt",
         "type": "object"
       },
       "RejectBody": {

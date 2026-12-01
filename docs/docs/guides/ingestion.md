@@ -30,15 +30,41 @@ and the proposals already accepted are kept in `~/.local/state/ontyra-ingest/`, 
 run resumes and a finished one costs nothing (see "A document that changes" below). Statements that fail the quote check are logged in
 `rejected/` there, never sent.
 
+## Papers: GROBID
+
+For scholarly papers, `--parser grobid` reads a PDF through [GROBID](https://github.com/kermitt2/grobid),
+which segments it the way a reader would: title, abstract, numbered sections, paragraphs, formulas,
+figure and table captions, footnotes and the appendix, with the bibliography, acknowledgements and
+funding set apart so they are never ingested as content. The paper's DOI or arXiv id comes from its
+header, so with `--identity basic` the source is `arxiv:2507.04127` (or `doi:...`) whatever the file
+is called and whichever version of the paper it is. Run it on CPU with the CRF-only image:
+
+```bash
+docker run -d --name grobid -p 127.0.0.1:8070:8070 grobid/grobid:0.8.2-crf
+uv run ontyra-ingest run paper.pdf --parser grobid --grobid-url http://127.0.0.1:8070 \
+    --identity basic
+```
+
+GROBID gets a page number for each block, and the client re-files figures and tables at the end of
+their own page (GROBID lists them after the text). Its table reading is weaker than MinerU's, so for
+a table-heavy document use MinerU; the numbers a paper's text states are still extracted. A
+camera-ready PDF often prints no arXiv id; name it with `--as arxiv:2507.04127` to keep it with the
+arXiv version. Header consolidation (`ONTYRA_INGEST_GROBID_CONSOLIDATE`) asks Crossref about the
+paper and is off by default, so nothing leaves the machine.
+
 ## What happens to a document
 
 1. **Parse** with the chosen parser into blocks with headings and pages.
 2. **Identify**: the source URI is the file, or a DOI or arXiv id found in its first page with
    `--identity basic`.
-3. **Chunk** along sections (`--chunk-chars`), each chunk keeping its heading chain.
+3. **Chunk** along sections (`--chunk-chars`), each chunk keeping its heading chain. A table (its
+   caption and rows) is a chunk of its own: next to prose the model skips the rows, alone it makes a
+   claim of each row.
 4. **Extract** per chunk and profile. The model must give a quote copied from the chunk.
 5. **Ground**: the quote must occur in the chunk, word for word (whitespace aside). A statement
    that fails gets one rework round, then is dropped. The stored quote is the document's own text.
+   A statement that states a number its excerpt never contains (a value the model invented or
+   miscopied) is dropped too, and logged in `rejected/`; this also applies to results saved earlier.
 6. **Propose**: one `add` op per statement, evidence = the source (uri, locator, quote, title,
    content hash), then the overview. Concepts for subjects are resolved first (below).
 
@@ -53,6 +79,11 @@ costs only what changed.
   affects: a reworded `datasets` prompt re-reads for datasets and leaves the claims alone. A parser
   fix changes the text and is picked up the same way.
 - **Statements already sent are not sent again.** New ones are proposed with the new content hash.
+  A chunk read again is worded again by the model; a claim with the same quote, the same numbers and
+  nearly the same words as one already sent is that statement and keeps its memory (it is not
+  retired and sent a second time). A changed number or a different passage is a different statement.
+  Chunk boundaries move when text is added ahead of them, so about a third of a paper's chunks are
+  read again for a new version.
 - **Only statements the document no longer makes go to review.** The client reports the source as
   `changed` (`/v1/sources/check`) naming exactly those statements (`texts`), so each gets one
   `review_source` task (retract, revise or keep) and the statements that still hold get none. It is
@@ -62,6 +93,11 @@ costs only what changed.
   or arXiv id (`--identity basic`) is independent of the path altogether.
 - **A file that moved and was edited** matches nothing, so it would start a new source. Name the
   old one: `ontyra-ingest run new/path.pdf --as file:///old/path.pdf` (the URI is in `sources.json`).
+
+`ontyra-ingest check` shows where every source read so far is now: `ok`, `changed` (same path,
+other content: run the ingest again), `moved` or `missing`. With `--search DIR` (repeatable) a file
+that is gone from its path but found there by content is re-linked. With `--report`, sources that
+are gone are reported to the daemon as `missing`, which opens a review for each memory citing them.
 
 Where an old reading's results are not found in the new one (for example after a parser fix), the
 old statements come up for review the same way.
@@ -101,7 +137,7 @@ recallable by their text again, which is rarely what you want for documentation.
 
 | Choice | Options |
 |---|---|
-| Parser (`--parser`) | `builtin` (txt, md, html, text-layer PDF; no service), `mineru` (layout-aware PDF through the API of MinerU 4.1 or later, `--mineru-url`; `ONTYRA_INGEST_MINERU_TIER` picks flash, basic, standard or advanced), `auto` (MinerU for PDFs when configured). More register through the `ontyra_ingest.parsers` entry-point group. |
+| Parser (`--parser`) | `builtin` (txt, md, html, text-layer PDF; no service), `mineru` (layout-aware PDF through the API of MinerU 4.1 or later, `--mineru-url`; `ONTYRA_INGEST_MINERU_TIER` picks flash, basic, standard or advanced), `grobid` (scholarly papers through a GROBID service, `--grobid-url`; see below), `auto` (MinerU for PDFs when configured). More register through the `ontyra_ingest.parsers` entry-point group. |
 | Profiles (`-p`) | `claims` (self-contained statements), `datasets` (datasets a document introduces or uses, scored 0-5 for reuse, `--min-usefulness`) |
 | Identity (`--identity`) | `file`, `basic` (DOI / arXiv from the text); more via the `ontyra_ingest.identity` group |
 | Concepts (`--concepts`) | `existing` (reuse a concept the ontology already has, else the document's own concept) or `create` (define new subjects). Datasets always get a concept of their own, under `dataset`. |

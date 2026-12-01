@@ -163,6 +163,14 @@ if [ "$event" = UserPromptSubmit ] && [ -n "$rendered" ]; then
   [ -n "$trace" ] && rendered="$rendered"$'\n'"(recall trace: $trace)"
 fi
 
+# A receipt is the daemon saying the outcome changes the next step (a follow-up that matched
+# nothing: recall again, standalone; reference material covers it: consult). It is shown even when
+# nothing else is injected, and a normal success has none.
+receipt=""
+if [ "$event" = UserPromptSubmit ]; then
+  receipt=$(jq -r '.receipt.note // empty' <<<"$reply" 2>/dev/null) || receipt=""
+fi
+
 # At the start of a session: say when a reviewer sent proposals back with comments.
 note=""
 if [ "$event" = SessionStart ]; then
@@ -174,6 +182,7 @@ if [ "$event" = SessionStart ]; then
 fi
 text="$rendered"
 [ -n "$note" ] && text="${text:+$text$'\n\n'}$note"
+[ -n "$receipt" ] && text="${text:+$text$'\n\n'}$receipt"
 [ -n "${capture_note:-}" ] && text="${text:+$text$'\n\n'}$capture_note"
 [ -n "$text" ] || exit 0
 

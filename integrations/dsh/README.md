@@ -8,7 +8,8 @@ What the model gets:
 - a **briefing** injected at the start of a session and again after context compaction — what
   applies at this location, at this time;
 - **recall** injected once per turn, on the first prompt that turn carries, when something clears
-  the relevance bar;
+  the relevance bar; with a one-line **receipt** when the outcome changes the next step (a
+  follow-up that matched nothing: recall again, standalone; reference material covers it: consult);
 - the **memory tools** (`ontyra_recall`, `ontyra_check`, `ontyra_briefing`, `ontyra_ask`,
   `ontyra_get`, `ontyra_remember`, `ontyra_correct`, `ontyra_forget`, `ontyra_feedback`,
   `ontyra_consult`, `ontyra_check_source`,

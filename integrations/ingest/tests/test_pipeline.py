@@ -242,6 +242,39 @@ async def test_a_moved_file_is_the_same_source_and_a_moved_edit_can_be_named(
     assert fake_daemon.checks[-1]["uri"] == first.uri
 
 
+async def test_a_value_the_excerpt_does_not_contain_is_not_sent(
+    settings: Settings,
+    daemon: Daemon,
+    fake_daemon: FakeDaemon,
+    make_llm: Callable[[Callable[[str, str], Any]], Llm],
+    doc: Path,
+) -> None:
+    def respond(system: str, user: str) -> Any:
+        if '"summary"' in system:
+            return {"summary": "Widgets."}
+        if '"topic"' in system:
+            return {"topic": "Widget", "aliases": []}
+        if '"claims"' in system and "80 degrees" in user:
+            return {
+                "claims": [
+                    {
+                        "subject": "Widget",
+                        "predicate": "must not be used above",
+                        "object": "90 degrees Celsius",
+                        "text": "A widget must not be used above 90 degrees Celsius.",
+                        "quote": "must not be used above 80 degrees Celsius",
+                    }
+                ]
+            }
+        return {"claims": [], "datasets": []}
+
+    report = await Pipeline(settings, make_llm(respond), daemon).ingest(doc)
+    assert (report.grounded, report.rejected) == (0, 1)
+    assert not any(
+        "90 degrees" in op["fields"]["text"] for p in fake_daemon.proposals for op in p["ops"]
+    )
+
+
 async def test_create_mode_defines_new_subjects(
     settings: Settings,
     daemon: Daemon,
@@ -298,3 +331,63 @@ async def test_the_topic_is_defined_once_with_its_aliases_and_can_be_given(
     assert claim["fields"]["about"] == ["concept:gizmo"]
     assert claim["fields"]["scope"] == "contextual"  # an explicit choice is passed on
     assert fake_daemon.aliases["concept:gizmo"] == ["GZ-9"]
+
+
+async def test_a_subject_that_cannot_be_a_concept_falls_back_to_the_topic(
+    settings: Settings,
+    daemon: Daemon,
+    fake_daemon: FakeDaemon,
+    make_llm: Callable[[Callable[[str, str], Any]], Llm],
+    doc: Path,
+) -> None:
+    fake_daemon.unnameable.add("\u03b1")
+
+    def respond(system: str, user: str) -> Any:
+        if '"summary"' in system:
+            return {"summary": "Widgets."}
+        if '"topic"' in system:
+            return {"topic": "Widget", "aliases": []}
+        if '"claims"' in system and "80 degrees" in user:
+            return {
+                "claims": [
+                    {
+                        "subject": "\u03b1",
+                        "predicate": "must not be used above",
+                        "object": "80 degrees Celsius",
+                        "text": "A widget must not be used above 80 degrees Celsius.",
+                        "quote": "must not be used above 80 degrees Celsius",
+                    }
+                ]
+            }
+        return {"claims": [], "datasets": []}
+
+    create = settings.model_copy(update={"concepts": "create"})
+    report = await Pipeline(create, make_llm(respond), daemon).ingest(doc)
+    assert report.errors == [] and report.committed >= 1
+    ops = [op for p in fake_daemon.proposals for op in p["ops"]]
+    claim = next(op for op in ops if "80 degrees" in op["fields"]["text"])
+    assert claim["fields"]["subject"] == "concept:widget"
+
+
+async def test_a_chunk_read_again_in_other_words_does_not_retire_what_was_sent(
+    settings: Settings,
+    daemon: Daemon,
+    fake_daemon: FakeDaemon,
+    make_llm: Callable[[Callable[[str, str], Any]], Llm],
+    doc: Path,
+) -> None:
+    await Pipeline(settings, make_llm(answer([])), daemon).ingest(doc)
+    sent = len(fake_daemon.proposals)
+
+    def reworded(system: str, user: str) -> Any:
+        found = answer([])(system, user)
+        for claim in found.get("claims", []):
+            claim["text"] = claim["text"].replace("A widget", "The widget")
+        return found
+
+    # another model reads every chunk again and words the claim differently
+    other = settings.model_copy(update={"llm_model": "another-model"})
+    report = await Pipeline(other, make_llm(reworded), daemon).ingest(doc)
+    assert report.reworded == 1 and report.retired == 0
+    assert fake_daemon.checks == []  # nothing the document said before is lost
+    assert len(fake_daemon.proposals) == sent  # nor sent again

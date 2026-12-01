@@ -57,5 +57,11 @@ class Concepts:
         if (found := await self._lookup(label)) is not None:
             return found
         if self._create or parents:
-            return await self.ensure(label, parents)
+            try:
+                return await self.ensure(label, parents)
+            except ApiError as exc:
+                if exc.status not in (409, 422):
+                    raise
+                # a label the daemon cannot make a concept of (a lone symbol, the mark of a
+                # table footnote): the statement is about the document's own concept
         return fallback

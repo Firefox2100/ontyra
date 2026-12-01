@@ -74,19 +74,20 @@ class Store:
     def keep_parsed(self, key: str, data: dict[str, Any]) -> None:
         _write(self.root / "parsed" / f"{key}.json", data)
 
-    def _sources(self) -> dict[str, dict[str, str]]:
+    def sources(self) -> dict[str, dict[str, str]]:
+        """Every source read so far: URI -> `hash` (of the content read) and `path` (where)."""
         path = self.root / "sources.json"
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
     def uri_of(self, content_hash: str) -> str | None:
         """The URI a file with this content was read as before, wherever it was."""
-        for uri, known in self._sources().items():
+        for uri, known in self.sources().items():
             if known.get("hash") == content_hash:
                 return uri
         return None
 
     def remember(self, uri: str, content_hash: str, path: str) -> None:
-        sources = self._sources()
+        sources = self.sources()
         sources[uri] = {"hash": content_hash, "path": path}
         _write(self.root / "sources.json", sources)
 

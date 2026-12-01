@@ -27,6 +27,7 @@ from ontyra.models.recall import (
     RecallPack,
     RecallRequest,
     RecallSettings,
+    Receipt,
 )
 from ontyra.models.search import Delivery, RecallTrace, SearchDoc
 from ontyra.models.sources import SourceCheck, source_check_id
@@ -39,7 +40,14 @@ from ontyra.services.ontology import OntologyService
 from ontyra.services.qualifiers import Observation, QualifierOutcome, apply_roles
 from ontyra.services.reasoner import Ontology
 from ontyra.services.recall_pack import build_pack, estimate_tokens, render_pack
-from ontyra.services.text import coverage
+from ontyra.services.receipt import (
+    REFERENCE_COVERAGE,
+    REFERENCE_MIN_WORDS,
+    follow_up_receipt,
+    is_follow_up,
+    reference_receipt,
+)
+from ontyra.services.text import content_tokens, coverage
 from ontyra.services.validation import rev_state_id, similarity
 
 DUPLICATE_TEXT = 0.9
@@ -724,6 +732,36 @@ class RecallService:
         except Exception:
             log.warning("recall trace retention sweep failed", exc_info=True)
 
+    async def _receipt(
+        self, caller: Caller, request: RecallRequest, pack: RecallPack
+    ) -> Receipt | None:
+        """A pointer to the next step, only when the outcome calls for one (services/receipt.py)."""
+        text = (request.query or "").strip()
+        if not text:
+            return None
+        if is_follow_up(text):
+            # what came back must rest on the message's own words: for "yes, do it" a large store
+            # still returns its nearest memories, and none of them answers anything
+            words = content_tokens(text)
+            if not any(words & content_tokens(i.text) for i in pack.items()):
+                return follow_up_receipt()
+        if await self._reference_covers(caller, text):
+            return reference_receipt()
+        return None
+
+    async def _reference_covers(self, caller: Caller, text: str) -> bool:
+        """Does one reference entry (cited material recall never delivers) contain most of the
+        question's content words? Lexical only: one cheap query, no embedding."""
+        if len(content_tokens(text)) < REFERENCE_MIN_WORDS:
+            return False
+        hits = await self.store.search_text(text, caller.visible_owners(), reference=True, limit=5)
+        if not hits:
+            return False
+        docs = await self.store.get_many([RecordId("search_doc", h.rev.id) for h in hits])
+        return any(
+            coverage(text, str(getattr(d, "text", ""))) >= REFERENCE_COVERAGE for d in docs.values()
+        )
+
     def _affordances(self, pack: RecallPack) -> list[str]:
         out: list[str] = []
         for m in pack.more:
@@ -941,6 +979,8 @@ class RecallService:
                 pack.abstain = "no_match"
             else:
                 pack.abstain = "not_applicable_here"
+        if path == "recall":
+            pack.receipt = await self._receipt(caller, request, pack)
         pack.affordances = self._affordances(pack)
         pack.rendered = render_pack(pack, request.profile)
         pack.tokens = estimate_tokens(pack.rendered) if pack.rendered else 0

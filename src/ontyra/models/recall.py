@@ -166,6 +166,15 @@ class Caution(Model):
     message: str
 
 
+class Receipt(Model):
+    """Why a recall's outcome should change the agent's next step; set only then, never to narrate
+    a normal success. `note` is one line a harness shows the agent."""
+
+    reason: Literal["follow_up", "reference_available"]
+    next: Literal["standalone_recall", "consult"]
+    note: str
+
+
 class RecallPack(Model):
     path: Literal["recall", "briefing", "check"]
     must_follow: list[RecallItem] = []
@@ -186,6 +195,7 @@ class RecallPack(Model):
     # pack carries something. A client that stays silent should still show this in its log.
     abstain: Literal["no_match", "not_applicable_here", "already_delivered"] | None = None
     delivered: list[RecordId] = []  # revisions in this pack: echo them back as `seen` next time
+    receipt: Receipt | None = None  # set only when the outcome changes what to do next
     tokens: int = 0
     rendered: str = ""
     trace: RecordId | None = None

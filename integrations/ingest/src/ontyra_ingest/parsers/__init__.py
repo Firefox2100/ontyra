@@ -1,5 +1,5 @@
-"""Parsers turn a file into blocks. Built-ins: `builtin`, `mineru`. More register through the
-`ontyra_ingest.parsers` entry-point group (name -> factory taking the settings)."""
+"""Parsers turn a file into blocks. Built-ins: `builtin`, `mineru`, `grobid`. More register
+through the `ontyra_ingest.parsers` entry-point group (name -> factory taking the settings)."""
 
 from __future__ import annotations
 
@@ -43,8 +43,16 @@ def _mineru(settings: Settings) -> Parser:
     return MinerUParser(settings.mineru_url, settings.mineru_tier, settings.mineru_timeout)
 
 
+def _grobid(settings: Settings) -> Parser:
+    from ontyra_ingest.parsers.grobid import GrobidParser
+
+    if not settings.grobid_url:
+        raise ParserError("the grobid parser needs ONTYRA_INGEST_GROBID_URL (or --grobid-url)")
+    return GrobidParser(settings.grobid_url, settings.grobid_timeout, settings.grobid_consolidate)
+
+
 def factories() -> dict[str, ParserFactory]:
-    found: dict[str, ParserFactory] = {"builtin": _builtin, "mineru": _mineru}
+    found: dict[str, ParserFactory] = {"builtin": _builtin, "mineru": _mineru, "grobid": _grobid}
     for ep in entry_points(group="ontyra_ingest.parsers"):
         found[ep.name] = ep.load()
     return found

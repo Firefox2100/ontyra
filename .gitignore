@@ -9,6 +9,7 @@ build/
 *.egg-info/
 src/ontyra/_version.py
 .env
+.idea/
 # local working docs and research PDFs are not committed
 references/papers/
 spikes/

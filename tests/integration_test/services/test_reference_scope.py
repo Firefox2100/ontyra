@@ -123,6 +123,17 @@ async def test_consult_finds_it_with_its_source_and_search_includes_it(
     )
     assert {h.memory for h in guessed.hits} == {ref, other}
     assert guessed.topics == [] and any("topic ignored" in a for a in guessed.affordances)
+    # a real concept with nothing filed under it narrows to nothing: search everything instead
+    empty = await world.explore.consult(
+        human, ConsultRequest(query="light sleep current", topic="Other module")
+    )
+    assert {h.memory for h in empty.hits} == {other}  # filed under it: the narrowing works
+    await world.ontology.define(human, ConceptDefinition(label="Unrelated area"))
+    nothing = await world.explore.consult(
+        human, ConsultRequest(query="light sleep current", topic="Unrelated area")
+    )
+    assert {h.memory for h in nothing.hits} == {ref, other}
+    assert nothing.topics == [] and any("nothing is filed" in a for a in nothing.affordances)
     # no topic: what the context ties to
     tied = await world.explore.consult(
         human,
@@ -160,3 +171,27 @@ async def test_a_topical_overview_points_to_the_reference_material(
         human, RecallRequest(context=RecallContext(uris=["file://box/work/x"]))
     )
     assert overview not in {i.memory for i in away.items()}
+
+
+async def test_a_receipt_points_to_the_next_step_only_when_it_changes_it(
+    world: Application, human: Caller
+) -> None:
+    await add(world, human, "the frob module draws 12 microamps in light sleep")
+    ctx = RecallContext(uris=[PROJECT])
+
+    async def receipt(query: str):  # type: ignore[no-untyped-def]
+        pack = await world.recall.recall(human, RecallRequest(query=query, context=ctx))
+        return pack.receipt
+
+    # reference material covers the question and recall never delivers it: consult
+    found = await receipt("what current does the frob module draw in light sleep")
+    assert found is not None and found.next == "consult" and "consult" in found.note
+    # a message that points back, with nothing delivered resting on its own words: recall again
+    follow = await receipt("yes, do it")
+    assert follow is not None and follow.next == "standalone_recall"
+    # a pleasantry, and a question nothing covers, get no receipt
+    assert await receipt("thanks!") is None
+    assert await receipt("how do I rebase onto the release branch") is None
+    # a briefing carries none
+    briefing = await world.recall.briefing(human, RecallRequest(context=ctx))
+    assert briefing.receipt is None

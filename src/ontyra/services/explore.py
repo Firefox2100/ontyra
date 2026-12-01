@@ -154,11 +154,19 @@ class ExplorationService:
         )
         if allowed:
             docs = await self.store.get_many([_doc(r) for r in cands])
-            cands = {
+            narrowed = {
                 r: c
                 for r, c in cands.items()
                 if (d := docs.get(_doc(r))) is not None and allowed & set(getattr(d, "about", []))
             }
+            if narrowed or not cands:
+                cands = narrowed
+            else:
+                # the topic is a real concept but no reference entry is filed under it (entries
+                # are filed under their document's topic, not under every concept they mention):
+                # an empty answer would read as "not in the material"
+                seeds = []
+                notes.append("nothing is filed under that topic; all reference material searched")
         visible = await self.recall.hydrate(cands, ctx, only_applicable=False, query=request.query)
         ranked = await self.recall.rank(visible, query=request.query, ranked_by_text=True)
         hits: list[ConsultHit] = []

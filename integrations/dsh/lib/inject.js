@@ -18,6 +18,7 @@ import {
   applyEvent,
   briefingCycle,
   CAPTURE,
+  RECEIPT,
   captureDue,
   capturePrompt,
   claimTurn,
@@ -44,17 +45,22 @@ const stateSchema = { parse: (value) => value }
  * @param {Record<string, unknown>} body - request body.
  * @param {AbortSignal} signal - the step's signal.
  * @param {number} timeoutMs - the configured budget for this call.
- * @returns {Promise<{ text: string, delivered: string[] } | undefined>} the rendered text and the
- *   revisions it carries, or undefined when there is none.
+ * @returns {Promise<{ text: string, delivered: string[], receipt?: string } | undefined>} the
+ *   rendered text, the revisions it carries and the daemon's receipt, or undefined when there is
+ *   none of them.
  */
 async function rendered(client, path, body, signal, timeoutMs) {
   try {
     const timeout = AbortSignal.timeout(Math.max(1, Math.trunc(Number(timeoutMs)) || 1500))
     const reply = await client.call({ method: 'POST', path, body }, AbortSignal.any([signal, timeout]))
     const delivered = Array.isArray(reply?.delivered) ? reply.delivered.map(String) : []
-    if (reply?.silent === true || typeof reply?.rendered !== 'string') return undefined
+    // a receipt says the outcome changes the next step; it is shown even when nothing is delivered
+    const receipt = typeof reply?.receipt?.note === 'string' && reply.receipt.note.trim() !== ''
+      ? reply.receipt.note.trim()
+      : undefined
+    const silent = reply?.silent === true || typeof reply?.rendered !== 'string' || reply.rendered.trim() === ''
+    if (silent) return receipt === undefined ? undefined : { text: '', delivered, receipt }
     const text = reply.rendered.trim()
-    if (text === '') return undefined
     // a recall's id goes with its memories, so a verdict on one can cite it
     return {
       text:
@@ -62,6 +68,7 @@ async function rendered(client, path, body, signal, timeoutMs) {
           ? `${text}\n(recall trace: ${reply.trace})`
           : text,
       delivered,
+      receipt,
     }
   } catch {
     return undefined
@@ -247,7 +254,8 @@ export async function registerInjection(ctx, { settingsNow, client, cwdOf, remem
         seen: seenFor(sessionId),
       }, signal, settings.timeoutMs)
       if (recall !== undefined) {
-        parts.push({ name: 'recall', text: recall.text })
+        if (recall.text !== '') parts.push({ name: 'recall', text: recall.text })
+        if (recall.receipt !== undefined) parts.push({ name: RECEIPT, text: recall.receipt })
         noteSeen(sessionId, recall.delivered)
       }
     }

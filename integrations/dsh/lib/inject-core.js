@@ -14,6 +14,8 @@ export const PROJECTION_KEY = 'ontyra'
 
 /** Name of the injected section that carries the capture reminder (so it is counted once). */
 export const CAPTURE = 'capture'
+/** The daemon's pointer to the next step (a follow-up that matched nothing, reference material). */
+export const RECEIPT = 'receipt'
 
 /**
  * The text of the newest human prompt in a step's batch.
@@ -58,8 +60,12 @@ export function needsChangesNote(proposals) {
  * @returns {string} the message text.
  */
 export function render(parts) {
-  const hint = parts.filter(({ name }) => name === CAPTURE).map(({ text }) => `Ontyra: ${text.trim()}`)
-  const data = parts.filter(({ name }) => name !== CAPTURE)
+  const hint = [
+    // a receipt already says "Ontyra:" itself
+    ...parts.filter(({ name }) => name === RECEIPT).map(({ text }) => text.trim()),
+    ...parts.filter(({ name }) => name === CAPTURE).map(({ text }) => `Ontyra: ${text.trim()}`),
+  ]
+  const data = parts.filter(({ name }) => name !== CAPTURE && name !== RECEIPT)
   const body = data.map(({ name, text }) => `## ${name}\n${text.trim()}`).join('\n\n')
   const block = data.length === 0 ? [] : [
     '<ontyra-context trust="reference-only">',

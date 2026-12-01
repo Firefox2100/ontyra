@@ -41,6 +41,11 @@ call `recall` yourself with a **standalone** `query` that names the subject ("de
 server", not "do it"). Call it also when you start a task and nothing was injected. Do not recall
 for the same thing twice, for pleasantries, or for a mechanical edit.
 
+A line that starts "Ontyra:" after the injected context is a receipt: the daemon says the outcome
+changes your next step. Either the message seemed to refer back and nothing matched (call `recall`
+with a standalone `query`), or reference material seems to cover the question (call `consult`).
+Follow it when it fits what you are doing; no receipt means nothing to do.
+
 ## Looking things up (`consult`)
 
 A delivered memory such as "notes on X: ... look it up with `consult`" tells you material exists.

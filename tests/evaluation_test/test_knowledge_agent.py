@@ -29,7 +29,7 @@ SYSTEM = (
 )
 NOT_STATED = re.compile(
     r"not stated|not (?:mentioned|specified|provided|listed|documented|found|covered)"
-    r"|(?:does|do) not (?:say|state|specify|mention|list|include|support|have)"
+    r"|(?:does|do) not (?:\w+ )?(?:say|state|specify|mention|list|include|support|have)"
     r"|no (?:information|mention|data)|isn't (?:stated|mentioned)",
     re.I,
 )

@@ -15,7 +15,7 @@ from ontyra_ingest.chunking import chunk as make_chunks
 from ontyra_ingest.concepts import Concepts
 from ontyra_ingest.config import Settings
 from ontyra_ingest.daemon import ApiError, Daemon, Outcome
-from ontyra_ingest.grounding import find_quote
+from ontyra_ingest.grounding import find_quote, numbers, unsupported_numbers
 from ontyra_ingest.llm import Llm, LlmError
 from ontyra_ingest.models import Candidate, Chunk, Grounded, ParsedDocument, Rejected
 from ontyra_ingest.parsers import Parser, choose
@@ -39,6 +39,7 @@ class Report:
     failed: int = 0
     skipped: int = 0  # already submitted by an earlier run
     reused: int = 0  # chunks whose saved result still applied
+    reworded: int = 0  # statements read again in other words that kept their memory
     retired: int = 0  # earlier statements the source no longer makes, sent for review
     topic: str = ""
     overview: str = ""  # what became of the document's overview: committed, held, …
@@ -87,6 +88,46 @@ def claim_key(uri: str, g: Grounded) -> str:
 def _profile_of(chunk_key_: str, profiles: list[Profile]) -> bool:
     """Whether a saved chunk result belongs to a profile this run asked for."""
     return chunk_key_.split(":", 1)[0] in {p.name for p in profiles}
+
+
+SAME_STATEMENT = 0.6  # share of words two wordings of one claim have in common
+
+
+def _words(text: str) -> set[str]:
+    return set(_norm(text).split())
+
+
+def reconcile(run: DocState, uri: str, grounded: list[Grounded]) -> int:
+    """A chunk read again (the text around it changed, or it was cut differently) is worded again
+    by the model. A claim with the same quote, the same numbers and nearly the same words as one
+    already sent is that statement: it keeps its memory, instead of being sent again while the old
+    one goes to review. A different number, or a different passage, is a different statement.
+    Returns how many were matched."""
+    current = {claim_key(uri, g) for g in grounded}
+    old = {k: c for k, c in run.claims.items() if k not in current and c.get("quote")}
+    matched = 0
+    for g in grounded:
+        key = claim_key(uri, g)
+        if key in run.claims or not old:
+            continue
+        mine = _words(g.candidate.text)
+        best, score = None, SAME_STATEMENT
+        for k, c in old.items():
+            if c.get("profile") != g.profile or _norm(c["quote"]) != _norm(g.quote):
+                continue
+            if numbers(c["text"]) != numbers(g.candidate.text):
+                continue
+            theirs = _words(c["text"])
+            overlap = len(mine & theirs) / max(1, len(mine | theirs))
+            if overlap >= score:
+                best, score = k, overlap
+        if best is not None:
+            run.claims[key] = old.pop(best)
+            del run.claims[best]
+            matched += 1
+    if matched:
+        run.save()
+    return matched
 
 
 def overview_key(uri: str) -> str:
@@ -273,6 +314,17 @@ class Pipeline:
                 item = Grounded.model_validate(raw).model_copy(
                     update={"locator": chunk.locator, "chunk": chunk.index}
                 )
+                # a value the excerpt never contains is dropped here, not when it was extracted,
+                # so results saved before the check existed are held to it too
+                wrong = unsupported_numbers(
+                    item.candidate.text, " ".join([*chunk.section, chunk.text])
+                )
+                if wrong:
+                    reason = f"number not in excerpt: {', '.join(wrong)}"
+                    rejected.append(
+                        Rejected(candidate=item.candidate, chunk=chunk.index, reason=reason)
+                    )
+                    continue
                 if (norm := _norm(item.candidate.text)) not in seen:
                     seen.add(norm)
                     grounded.append(item)
@@ -283,6 +335,7 @@ class Pipeline:
             self._dry_dump(log_key, grounded)
             return report
 
+        report.reworded = reconcile(run, report.uri, grounded)
         await self._submit(path, title, content_hash, grounded, run, report, topic, aliases)
         await self._overview(parsed, title, content_hash, topic, len(grounded), run, report)
         if not report.errors and report.failed == 0:

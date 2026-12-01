@@ -122,9 +122,13 @@ def table_lines(content: str) -> list[str]:
     if "<table" in content or "<tr" in content:
         parser = _Rows()
         parser.feed(content)
-        rows = [r for r in parser.rows if any(r)]
-    else:
-        rows = [r for r in _pipe_rows(content) if any(r)]
+        return row_lines(parser.rows)
+    return row_lines(_pipe_rows(content))
+
+
+def row_lines(rows: list[list[str]]) -> list[str]:
+    """The same for rows already split into cells (the first row is the header)."""
+    rows = [r for r in rows if any(r)]
     if len(rows) < 2:
         return ["; ".join(c for r in rows for c in r if c)] if rows else []
     header, body = rows[0], rows[1:]
@@ -181,9 +185,9 @@ def blocks_from(pages: list[dict[str, Any]]) -> list[Block]:
                     p for p in (_notes(item.get("captions")), _notes(item.get("footnotes"))) if p
                 )
                 if caption:
-                    blocks.append(Block(text=caption, page=page_no))
+                    blocks.append(Block(text=caption, page=page_no, table=True))
                 for line in table_lines(str(item.get("content") or "")):
-                    blocks.append(Block(text=line, page=page_no))
+                    blocks.append(Block(text=line, page=page_no, table=True))
             elif kind in ("image", "chart"):
                 if caption := _notes(item.get("captions")):
                     blocks.append(Block(text=caption, page=page_no))
@@ -205,7 +209,8 @@ def blocks_from(pages: list[dict[str, Any]]) -> list[Block]:
 class MinerUParser:
     name = "mineru"
     suffixes = frozenset({".pdf"})
-    reading = "2"  # our reading of MinerU's output; 2: markdown tables are read, not dropped
+    # our reading of MinerU's output; 2: markdown tables are read, not dropped; 3: tables flagged
+    reading = "3"
 
     def __init__(self, url: str, tier: str | None, timeout: float) -> None:
         self._url = url.rstrip("/")

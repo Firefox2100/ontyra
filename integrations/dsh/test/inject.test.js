@@ -21,6 +21,7 @@ import {
   needsChangesNote,
   messageText,
   PLUGIN,
+  RECEIPT,
   render,
   unclaimedTurn,
 } from '../lib/inject-core.js'
@@ -125,6 +126,15 @@ test('the reminder is plain guidance outside the reference block', () => {
   const alone = render([{ name: CAPTURE, text: capturePrompt() }])
   assert.ok(!alone.includes('<ontyra-context'))
   assert.ok(alone.startsWith('Ontyra: '))
+})
+
+test('a receipt is plain guidance outside the reference block, shown even with nothing recalled', () => {
+  const note = 'Ontyra: reference material seems to cover this. Call `consult`.'
+  const both = render([{ name: 'recall', text: 'a memory' }, { name: RECEIPT, text: note }])
+  assert.match(both, /<\/ontyra-context>\n\nOntyra: reference material/)
+  const alone = render([{ name: RECEIPT, text: note }])
+  assert.ok(!alone.includes('<ontyra-context'))
+  assert.equal(alone, note, 'no second "Ontyra:" prefix')
 })
 
 test('a subagent session is recognised from its header', () => {

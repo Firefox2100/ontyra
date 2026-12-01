@@ -11,6 +11,7 @@ from typing import Annotated, Any
 import typer
 
 from ontyra_ingest import identity
+from ontyra_ingest.audit import Found, audit
 from ontyra_ingest.chunking import chunk as make_chunks
 from ontyra_ingest.config import Settings
 from ontyra_ingest.daemon import ApiError, Daemon
@@ -18,6 +19,7 @@ from ontyra_ingest.llm import Llm
 from ontyra_ingest.parsers import ParserError, choose, factories
 from ontyra_ingest.pipeline import Pipeline, Report
 from ontyra_ingest.profiles import all_profiles
+from ontyra_ingest.state import Store
 
 app = typer.Typer(
     add_completion=False,
@@ -25,7 +27,7 @@ app = typer.Typer(
     help="Bulk ingestion for Ontyra: documents in, sourced knowledge proposed to the daemon.",
 )
 
-SUFFIXES = {".txt", ".md", ".markdown", ".rst", ".html", ".htm", ".pdf"}
+SUFFIXES = frozenset({".txt", ".md", ".markdown", ".rst", ".html", ".htm", ".pdf"})
 
 
 def _settings(**overrides: Any) -> Settings:
@@ -50,9 +52,14 @@ def run(
     profile: Annotated[
         list[str] | None, typer.Option("--profile", "-p", help="claims, datasets (repeatable).")
     ] = None,
-    parser: Annotated[str | None, typer.Option(help="auto, builtin, mineru or a plugin.")] = None,
+    parser: Annotated[
+        str | None, typer.Option(help="auto, builtin, mineru, grobid or a plugin.")
+    ] = None,
     mineru_url: Annotated[
         str | None, typer.Option(help="MinerU API, e.g. http://host:10010")
+    ] = None,
+    grobid_url: Annotated[
+        str | None, typer.Option(help="GROBID service for papers, e.g. http://host:8070")
     ] = None,
     identity_finder: Annotated[
         str | None, typer.Option("--identity", help="file or basic (DOI/arXiv from the text).")
@@ -88,7 +95,8 @@ def run(
 ) -> None:
     """Ingest documents. Safe to repeat: finished work is not redone or resent."""
     settings = _settings(
-        profiles=profile, parser=parser, mineru_url=mineru_url, identity=identity_finder,
+        profiles=profile, parser=parser, mineru_url=mineru_url, grobid_url=grobid_url,
+        identity=identity_finder,
         llm_model=model, llm_url=llm_url, concepts=concepts, topic=topic, aliases=alias,
         scope=scope, url=url, concurrency=concurrency,
         chunk_chars=chunk_chars, min_usefulness=min_usefulness, state_dir=state_dir,
@@ -134,10 +142,11 @@ def parse(
     path: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
     parser: Annotated[str | None, typer.Option()] = None,
     mineru_url: Annotated[str | None, typer.Option()] = None,
+    grobid_url: Annotated[str | None, typer.Option()] = None,
     chunk_chars: Annotated[int, typer.Option(min=500)] = 3500,
 ) -> None:
     """Show how a file is read and cut into chunks (no model, no daemon)."""
-    settings = _settings(parser=parser, mineru_url=mineru_url)
+    settings = _settings(parser=parser, mineru_url=mineru_url, grobid_url=grobid_url)
     try:
         parsed = asyncio.run(choose(settings, path).parse(path))
     except ParserError as exc:
@@ -147,6 +156,63 @@ def parse(
     typer.echo(f"title: {parsed.title}\nblocks: {len(parsed.blocks)}\nchunks: {len(chunks)}")
     for c in chunks:
         typer.echo(f"\n--- chunk {c.index} [{c.locator}] {len(c.text)} chars\n{c.text[:300]}")
+
+
+@app.command()
+def check(
+    search: Annotated[
+        list[Path] | None,
+        typer.Option("--search", help="Folders to look in for files that moved (repeatable)."),
+    ] = None,
+    report: Annotated[
+        bool, typer.Option(help="Tell the daemon about sources that are gone (opens reviews).")
+    ] = False,
+    url: Annotated[str | None, typer.Option(help="Ontyra daemon URL.")] = None,
+    state_dir: Annotated[Path | None, typer.Option(help="Where progress is kept.")] = None,
+) -> None:
+    """Where are the sources read earlier? A moved file (same content, found under --search) is
+    re-linked; a gone one is reported to the daemon with --report, which opens a review for each
+    memory that cites it. Nothing is read or changed otherwise: a file whose content changed is
+    brought up to date by running `run` on it again."""
+    settings = _settings(url=url, state_dir=state_dir)
+    store = Store(settings.state_dir)
+    findings = audit(store, search or [], SUFFIXES)
+    if not findings:
+        typer.echo("no sources read yet")
+        return
+    for f in findings:
+        where = f"{f.path} -> {f.now}" if f.state == "moved" else f.path
+        typer.echo(f"{f.state:8} {f.uri}  {where}")
+        if f.state == "moved" and f.now:
+            known = store.sources()[f.uri]
+            store.remember(f.uri, known["hash"], f.now)
+    gone = [f for f in findings if f.state == "missing"]
+    if report and gone:
+        tasks = asyncio.run(_report_missing(settings, gone))
+        typer.echo(f"reported {len(gone)} missing source(s): {tasks} review task(s) opened")
+    elif gone:
+        typer.echo(f"{len(gone)} missing; --report tells the daemon", err=True)
+    if any(f.state == "changed" for f in findings):
+        typer.echo("changed sources: run `ontyra-ingest run` on them to reconcile", err=True)
+
+
+async def _report_missing(settings: Settings, gone: list[Found]) -> int:
+    daemon = Daemon(settings)
+    try:
+        await daemon.health()
+        return sum(
+            [
+                await daemon.check_source(
+                    f.uri, "missing", None, None, "the file is no longer there"
+                )
+                for f in gone
+            ]
+        )
+    except ApiError as exc:
+        typer.echo(f"daemon: {exc}", err=True)
+        raise typer.Exit(2) from exc
+    finally:
+        await daemon.close()
 
 
 @app.command()
