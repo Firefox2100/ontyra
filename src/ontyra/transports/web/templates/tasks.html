@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Tasks{% endblock %}
 {% macro memory(m) %}
-<div class="small"><span class="tag">{{ m.kind }}</span> <a href="/ui/memories/{{ m.memory.split(':')[-1] }}">{{ m.memory.split(':')[-1] }}</a>
+<div class="small"><span class="tag">{{ m.kind }}</span>
   {% if m.created_at %}<span class="muted">{{ m.created_at[:10] }}</span>{% endif %}</div>
-<div>{{ m.text }}</div>
+<div><a href="/ui/memories/{{ m.memory.split(':')[-1] }}">{{ m.text }}</a></div>
 {% endmacro %}
 {% block body %}
 <h1>Maintenance tasks</h1>
@@ -25,14 +25,14 @@
     {% if t.result.awaiting_review %}<span class="tag warn">merge held for review</span>{% endif %}</div>
   {% if t.card.finding == 'duplicates' %}
     {% for m in t.card.members %}<div style="margin-top:8px">{{ memory(m) }}</div>{% endfor %}
-    <div class="muted small" style="margin-top:8px">The oldest ({{ t.card['keep'].split(':')[-1] }}) is kept.
+    <div class="muted small" style="margin-top:8px">The oldest memory is kept.
       {% for p in t.card.pairs[:1] %}Cosine {{ '%.2f'|format(p.cosine) }}{% if p.same is defined and p.same is not none %}, the model says {{ '%.2f'|format(p.same) }}{% endif %}.{% endfor %}</div>
   {% elif t.card.finding == 'update' %}
     <div style="margin-top:8px"><span class="muted small">older</span>{{ memory(t.card.older) }}</div>
     <div style="margin-top:8px"><span class="muted small">newer</span>{{ memory(t.card.newer) }}</div>
   {% elif t.card.finding == 'feedback' %}
     <div style="margin-top:8px">{{ memory(t.card) }}</div>
-    {% for r in t.card.reports[-3:] %}<div class="small muted">{{ r.label }} by {{ r.by }} for “{{ r.query }}”{% if r.note %}: {{ r.note }}{% endif %}</div>{% endfor %}
+    {% for r in t.card.reports[-3:] %}<div class="small muted">{{ r.label }} for “{{ r.query }}”{% if r.note %}: {{ r.note }}{% endif %}</div>{% endfor %}
     {% if t.card.count > 1 %}<div class="small muted">{{ t.card.count }} reports in all</div>{% endif %}
   {% elif t.card.finding == 'source' %}
     <div style="margin-top:8px">{{ memory(t.card) }}</div>

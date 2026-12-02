@@ -62,6 +62,10 @@ async def test_every_page_renders_on_an_empty_store(ui: httpx.AsyncClient) -> No
         assert "Ontyra" in r.text
 
     home = await ui.get("/ui/")
+    assert "Overview" in home.text
+    assert "Common tasks" in home.text
+    assert "Memory stewardship" not in home.text
+    assert "Chain of custody" not in home.text
     assert 'rel="icon" href="/ui/assets/ontyra-mark.svg"' in home.text
     logo = await ui.get("/ui/assets/ontyra-mark.svg")
     assert logo.status_code == 200
@@ -421,8 +425,16 @@ async def test_a_delivery_is_listed_and_a_person_can_reset_it(
         headers=AGENT,
     )
     assert recall.json()["delivered"]
+    ledger = await open_ui.get("/v1/deliveries", params={"session": "s1"})
+    memory_id = ledger.json()["deliveries"][0]["memory"].split(":", 1)[-1]
+    unfiltered = await open_ui.get("/ui/deliveries")
+    assert "Filter by session or workspace" in unfiltered.text
+    assert 'action="/ui/deliveries/clear"' not in unfiltered.text
     page = await open_ui.get("/ui/deliveries", params={"session": "s1"})
     assert "s1" in page.text and "file://box/proj" in page.text
+    assert "Always run the linter before committing" in page.text
+    assert f">{memory_id}<" not in page.text
+    assert "Clear shown markers" in page.text
     cleared = await open_ui.post(
         "/ui/deliveries/clear", data={"session": "s1", "back": "/ui/deliveries?session=s1"}
     )

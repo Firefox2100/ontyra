@@ -656,6 +656,40 @@ class MemoryService:
             raise errors.NotFoundError(f"{memory} does not exist")
         return await self._view(mem)
 
+    async def get_memories(
+        self, caller: Caller, memories: Sequence[RecordId]
+    ) -> list[MemoryView]:
+        """Visible memories by id, in the caller's order.
+
+        Operator surfaces use this to attach human-readable text to references without issuing
+        one query per row. Missing and invisible records are omitted.
+        """
+        wanted = list(dict.fromkeys(memories))
+        records = await self.store.get_many(wanted)
+        visible = caller.visible_owners()
+        found = {
+            memory_id: record
+            for memory_id, record in records.items()
+            if isinstance(record, Memory)
+            and record.owner in visible
+            and record.current is not None
+        }
+        related = await self.store.get_many(
+            [
+                reference
+                for memory in found.values()
+                for reference in (memory.current, rev_state_id(memory.current))
+            ]
+        )
+        views: dict[RecordId, MemoryView] = {}
+        for memory_id, memory in found.items():
+            assert memory.current is not None
+            revision = related.get(memory.current)
+            state = related.get(rev_state_id(memory.current))
+            if isinstance(revision, RevisionBase) and isinstance(state, RevState):
+                views[memory_id] = self._make_view(memory, revision, state)
+        return [views[memory_id] for memory_id in wanted if memory_id in views]
+
     async def list_memories(
         self,
         caller: Caller,
@@ -815,6 +849,11 @@ class MemoryService:
         state = await self.store.get(rev_state_id(mem.current))
         if not isinstance(rev, RevisionBase) or not isinstance(state, RevState):
             raise errors.NotFoundError(f"{mem.id} is missing its revision or state")
+        return self._make_view(mem, rev, state)
+
+    @staticmethod
+    def _make_view(mem: Memory, rev: RevisionBase, state: RevState) -> MemoryView:
+        assert mem.id is not None and mem.current is not None
         bookkeeping = {"id", "memory", "seq", "text", "recorded_at", "proposed_by", "confidence"}
         return MemoryView(
             memory=mem.id,

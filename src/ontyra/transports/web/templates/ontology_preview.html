@@ -8,7 +8,7 @@
 <div class="card">
   <div><span class="tag">{{ p.op }}</span> {{ rationale }}</div>
   {% for line in p.effects.summary %}<div style="margin-top:6px">{{ line }}</div>{% endfor %}
-  {% for cid, n in p.effects.memories.items() %}{% if n %}<div class="small muted">{{ n }} live memor{{ 'y' if n == 1 else 'ies' }} about <code>{{ cid }}</code></div>{% endif %}{% endfor %}
+  {% for cid, n in p.effects.memories.items() %}{% if n %}<div class="small muted">{{ n }} live memor{{ 'y' if n == 1 else 'ies' }} affected through this concept</div>{% endif %}{% endfor %}
   {% for a in p.advice %}<div class="small"><span class="tag warn">advice</span> {{ a }}</div>{% endfor %}
 </div>
 <form method="post" action="/ui/ontology/apply" class="row">

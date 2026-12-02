@@ -21,7 +21,7 @@ example stops counting for the score layer and for any training, and stays out i
     {% for r in o.reasons %}<span class="tag warn">{{ r.replace('_', ' ') }}</span>{% endfor %}
     {% if o.disagreement is not none %}<span class="muted small">model {{ '%.2f'|format(o.model_score) }}, disagreement {{ '%.2f'|format(o.disagreement) }}</span>{% endif %}
   </div>
-  <div class="small muted" style="margin-top:6px">for “{{ o.feedback.query }}” by {{ o.feedback.source.id }} ({{ o.feedback.source_kind }}, {{ o.feedback.created_at.strftime('%Y-%m-%d') }})</div>
+  <div class="small muted" style="margin-top:6px">for “{{ o.feedback.query }}” · {{ o.feedback.source_kind }} feedback · {{ o.feedback.created_at.strftime('%Y-%m-%d') }}</div>
   <div style="margin-top:6px"><a href="/ui/memories/{{ o.feedback.memory.id }}">{{ o.text }}</a></div>
   <div class="row" style="margin-top:10px">
     <form class="inline" method="post" action="/ui/feedback/{{ o.feedback.id.id }}/veto">
@@ -38,7 +38,7 @@ example stops counting for the score layer and for any training, and stays out i
 
 <h2>Kept out of learning</h2>
 <div class="card">
-  {% for e in exclusions %}<div class="row small"><span class="tag warn">{{ e.kind.replace('_', ' ') }}</span> {{ e.scope }} <code>{{ e.target }}</code>
+  {% for e in exclusions %}<div class="row small"><span class="tag warn">{{ e.kind.replace('_', ' ') }}</span> selected {{ e.scope }}
     <span class="muted">{{ e.reason }}</span>
     <form class="inline" method="post" action="/ui/feedback/exclusions/{{ e.id.id }}/lift"><button>Lift</button></form></div>
   {% else %}<div class="muted small">Nobody is excluded.</div>{% endfor %}

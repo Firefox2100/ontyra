@@ -6,7 +6,7 @@ from fastapi import APIRouter, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ontyra.services import errors
-from ontyra.transports.rest.deps import RecallServiceDep
+from ontyra.transports.rest.deps import MemoryServiceDep, RecallServiceDep
 from ontyra.transports.web.deps import SameOriginDep, UiCallerDep, templates
 
 router = APIRouter(prefix="/ui", tags=["ui"], include_in_schema=False)
@@ -17,6 +17,7 @@ async def deliveries(
     request: Request,
     caller: UiCallerDep,
     recall: RecallServiceDep,
+    memory: MemoryServiceDep,
     session: Annotated[str, Query()] = "",
     workspace: Annotated[str, Query()] = "",
 ) -> HTMLResponse:
@@ -31,11 +32,16 @@ async def deliveries(
         workspace=workspace.strip() or None,
         limit=200,
     )
+    memories = await memory.get_memories(
+        caller, [delivery.memory for delivery in ledger.deliveries]
+    )
+    memory_names = {view.memory.id: view.text for view in memories}
     return templates.TemplateResponse(
         request,
         "deliveries.html",
         {
             "ledger": ledger,
+            "memory_names": memory_names,
             "session": session,
             "workspace": workspace,
             "nav": "deliveries",

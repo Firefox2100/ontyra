@@ -32,7 +32,7 @@
   <div class="row"><span class="tag">{{ c.op }}</span>{% if c.status == 'changes_requested' %}<span class="tag warn">changes requested</span>{% endif %}<span class="muted small">v{{ c.version or 1 }}</span><b>{{ c.change | tojson }}</b></div>
   <div class="small">{{ c.rationale }}</div>
   {% set fx = effects.get(c.id | string) %}{% if fx %}{% for line in fx.summary %}<div class="small">→ {{ line }}</div>{% endfor %}
-  {% for cid, n in fx.memories.items() %}{% if n %}<div class="small muted">{{ n }} live memor{{ 'y' if n == 1 else 'ies' }} about <code>{{ cid }}</code></div>{% endif %}{% endfor %}{% endif %}
+  {% for cid, n in fx.memories.items() %}{% if n %}<div class="small muted">{{ n }} live memor{{ 'y' if n == 1 else 'ies' }} affected through this concept</div>{% endif %}{% endfor %}{% endif %}
   {% for cm in c.comments or [] %}<div class="small"><span class="tag warn">comment</span> {{ cm.text }}</div>{% endfor %}
   {% for a in c.advice %}<div class="small"><span class="tag warn">advice</span> {{ a }}</div>{% endfor %}
   <div class="row" style="margin-top:10px">

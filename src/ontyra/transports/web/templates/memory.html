@@ -8,7 +8,6 @@
   {% if m.content.scope in ('topical', 'reference') %}<span class="tag">{{ m.content.scope }}</span>{% endif %}
   revision {{ m.seq }} · confidence {{ m.confidence }} · lifecycle {{ m.lifecycle }}
   {% if m.valid_to %}· valid until {{ m.valid_to.strftime('%Y-%m-%d') }}{% endif %}
-  <br><code>{{ m.memory }}</code>
 </div>
 <h2>Fields</h2><div class="card"><pre>{{ m.content | tojson(indent=2) }}</pre></div>
 {% if d.history %}<h2>History</h2><div class="card"><table><thead><tr><th>Revision</th><th>Text</th><th>State and reasons</th></tr></thead><tbody>
@@ -17,4 +16,7 @@
 </tbody></table></div>{% endif %}
 {% if d.links %}<h2>Links</h2><div class="card"><pre>{{ d.links | tojson(indent=2) }}</pre></div>{% endif %}
 {% if d.evidence %}<h2>Evidence</h2><div class="card"><pre>{{ d.evidence | tojson(indent=2) }}</pre></div>{% endif %}
+<details class="card technical-details"><summary>Technical details</summary>
+  <dl class="small"><dt>Memory ID</dt><dd><code>{{ m.memory }}</code></dd><dt>Revision ID</dt><dd><code>{{ m.revision }}</code></dd></dl>
+</details>
 {% endblock %}

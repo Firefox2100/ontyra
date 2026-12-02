@@ -1,30 +1,36 @@
 {% extends "base.html" %}
 {% block title %}Deliveries{% endblock %}
 {% block body %}
-<h1>Deliveries</h1>
-<p class="muted">The no-repeat ledger. A memory listed here will not be handed to this reader again:
-recall drops it, which is why an answer can be silent when something obviously applies.</p>
-<form class="row" method="get" action="/ui/deliveries" style="margin-bottom:14px">
-  <label style="flex:1">Session <input type="text" name="session" value="{{ session }}" placeholder="the reader's session id" style="width:100%"></label>
-  <label style="flex:1">Workspace <input type="text" name="workspace" value="{{ workspace }}" placeholder="file://host/path" style="width:100%"></label>
-  <button>Filter</button><span class="muted small">{{ ledger.count }} shown</span>
+<h1>Delivery history</h1>
+<p class="muted">Ontyra records which memories each session or workspace has already received. Those memories are
+normally omitted from later recall, so a relevant answer may be silent after it has been delivered once.</p>
+<form class="row filter-bar" method="get" action="/ui/deliveries">
+  <label class="field-grow">Session <input type="text" name="session" value="{{ session }}" placeholder="the reader's session id"></label>
+  <label class="field-grow">Workspace <input type="text" name="workspace" value="{{ workspace }}" placeholder="file://host/path"></label>
+  <button class="go">Filter</button><output class="muted small result-count">{{ ledger.count }} shown</output>
 </form>
-{% if ledger.count %}
-<form class="row small" method="post" action="/ui/deliveries/clear" style="margin-bottom:14px">
-  <input type="hidden" name="session" value="{{ session }}">
-  <input type="hidden" name="workspace" value="{{ workspace }}">
-  <input type="hidden" name="back" value="{{ back }}">
-  <button>{{ 'Reset this reader' if session or workspace else 'Reset every reader above' }}</button>
-  <span class="muted">the memories stay; only the \"already shown\" mark goes</span>
-</form>
+{% if ledger.count and (session or workspace) %}
+<section class="card delivery-reset" aria-labelledby="repeat-delivery-title">
+  <div><h2 id="repeat-delivery-title">Allow these memories to appear again</h2>
+    <p class="small">Clear the matching delivery markers. The stored memories and their history are not changed.</p></div>
+  <form method="post" action="/ui/deliveries/clear">
+    <input type="hidden" name="session" value="{{ session }}">
+    <input type="hidden" name="workspace" value="{{ workspace }}">
+    <input type="hidden" name="back" value="{{ back }}">
+    <button class="button-warn">Clear shown markers</button>
+  </form>
+</section>
+{% elif ledger.count %}
+<div class="card small"><strong>Filter by session or workspace before clearing delivery markers.</strong>
+  <span class="muted"> This prevents unrelated readers from receiving the same memories again.</span></div>
 {% endif %}
-<div class="card"><table>
-<tr><th>Delivered</th><th>Memory</th><th>Session</th><th>Workspace</th></tr>
+<div class="card"><table><thead>
+<tr><th>Delivered</th><th>Memory</th><th>Session</th><th>Workspace</th></tr></thead><tbody>
 {% for d in ledger.deliveries %}
 <tr><td class="muted">{{ d.delivered_at }}</td>
-<td><a href="/ui/memories/{{ d.memory.id }}">{{ d.memory.id }}</a>{% if d.notified %} <span class="tag warn">corrected</span>{% endif %}</td>
-<td class="muted small">{{ d.session }}</td>
-<td class="muted small">{{ d.workspace or '—' }}</td></tr>
+<td><a href="/ui/memories/{{ d.memory.id }}">{{ memory_names.get(d.memory.id, 'Unavailable memory') }}</a>{% if d.notified %} <span class="tag warn">corrected</span>{% endif %}</td>
+<td class="muted small break-anywhere">{{ d.session }}</td>
+<td class="muted small break-anywhere">{{ d.workspace or '—' }}</td></tr>
 {% else %}<tr><td colspan="4" class="empty">Nothing delivered yet.</td></tr>{% endfor %}
-</table></div>
+</tbody></table></div>
 {% endblock %}

@@ -30,6 +30,6 @@
 {% for c in pack.cautions %}<div class="card"><span class="tag warn">caution</span> {{ c | tojson }}</div>{% endfor %}
 {% if pack.unresolved %}<div class="card small"><span class="tag warn">unknown signals</span> {{ pack.unresolved | join(', ') }} — no such concept; an agent can propose it.</div>{% endif %}
 {% if pack.rendered %}<h2 style="font-size:15px">As injected</h2><pre>{{ pack.rendered }}</pre>{% endif %}
-{% if pack.trace %}<div class="muted small">trace <code>{{ pack.trace }}</code></div>{% endif %}
+{% if pack.trace %}<details class="technical-details"><summary class="muted small">Technical details</summary><dl class="small"><dt>Trace ID</dt><dd><code>{{ pack.trace }}</code></dd></dl></details>{% endif %}
 {% endif %}
 {% endblock %}
