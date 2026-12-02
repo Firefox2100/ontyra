@@ -401,15 +401,70 @@ test('a failing route becomes an error the panel can show', async () => {
   assert.match(broken.error, /connection refused/)
 })
 
-test('the Memory tab renders its heading and a loading line before data arrives', () => {
+test('the Memory tab opens on the library with its four panes beside it', () => {
   const exports = loadClientHalf()
   const { ctx, registered } = fakeContext({})
   exports.apply(ctx)
   const tab = registered.find((entry) => entry.options.name === 'conversation.view')
+  runtime.slots.length = 0 // a fresh hook store: this test cares about the pane it opens on
   const tree = render(tab.component)
   const buttons = elements(tree).filter((node) => node.type === 'button')
-  assert.equal(buttons.length, 1, 'a refresh button')
-  assert.match([].concat(buttons[0].props.children).join(''), /refresh/)
+  const labels = buttons.map(labelOf)
+  assert.deepEqual(labels.slice(0, 4), ['paneNow', 'panePreview', 'paneDelivered', 'paneLibrary'])
+  assert.equal(labels[labels.length - 1], 'refresh', 'the refresh button spans every pane')
+  assert.equal(buttons[3].props['aria-pressed'], true, 'the library is the pane with data today')
+})
+
+test('the preview pane asks the daemon and renders the answer it would give', async () => {
+  const exports = loadClientHalf()
+  const { ctx, registered } = fakeContext({})
+  exports.apply(ctx)
+  const tab = registered.find((entry) => entry.options.name === 'conversation.view')
+  runtime.slots.length = 0
+  const real = globalThis.fetch
+  const asked = []
+  globalThis.fetch = async (url, init) => {
+    asked.push({ url, init })
+    return { json: async () => ({ ok: true, pack: { silent: false, rendered: 'Must follow: run pytest' } }) }
+  }
+  try {
+    let tree = render(tab.component)
+    elements(tree).find((node) => node.type === 'button' && labelOf(node) === 'panePreview').props.onClick()
+    tree = render(tab.component)
+    const run = () => elements(render(tab.component)).find((node) => node.type === 'button' && labelOf(node) === 'previewRun')
+    assert.equal(run().props.disabled, true, 'nothing to ask yet')
+    elements(tree).find((node) => node.type === 'textarea').props.onChange({ target: { value: 'how do I run the tests?' } })
+    assert.equal(run().props.disabled, false)
+    run().props.onClick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    const preview = asked.find((call) => call.url === '/ontyra/preview')
+    assert.ok(preview, 'the pane posts to the preview route')
+    assert.equal(preview.init.method, 'POST')
+    assert.match(preview.init.body, /how do I run the tests\?/)
+    assert.ok(elements(render(tab.component)).some((node) => String(node.props?.children ?? '').includes('run pytest')))
+  } finally {
+    globalThis.fetch = real
+  }
+})
+
+test('the delivered pane shows what the ledger says, not a placeholder', async () => {
+  const exports = loadClientHalf()
+  const t = (key) => key
+  const asked = []
+  const request = async (url) => {
+    asked.push(url)
+    return {
+      json: async () => ({
+        ok: true,
+        deliveries: [{ session: 's1', workspace: 'file://box/proj', memory: 'memory:01a', delivered_at: '2026-12-01T10:00:00Z' }],
+      }),
+    }
+  }
+  const state = await exports.fetchDelivered(t, { session: 's1' }, request)
+  assert.equal(asked[0], '/ontyra/delivered?session=s1')
+  assert.equal(state.status, 'ready')
+  assert.equal(state.items[0].memory, 'memory:01a')
 })
 
 test('an edit in the tab is a correct proposal carrying only the new text', async () => {

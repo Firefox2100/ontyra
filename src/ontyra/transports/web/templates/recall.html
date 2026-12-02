@@ -7,10 +7,11 @@
     <label>Mode <select name="mode"><option value="recall" {{ 'selected' if mode == 'recall' }}>recall</option><option value="briefing" {{ 'selected' if mode == 'briefing' }}>briefing</option></select></label></div>
   <div class="row" style="margin-top:8px"><label style="flex:1">Location <input type="text" name="uri" value="{{ uri }}" placeholder="location URIs, comma separated (file://host/path)" style="width:100%"></label>
     <label>Signals <input type="text" name="signals" value="{{ signals }}" placeholder="python, linux"></label><button class="go">Run</button></div>
-  <div class="small muted" style="margin-top:6px">No session is sent, so this never touches a real session's delivery ledger. A trace is still stored.</div>
+  <div class="small muted" style="margin-top:6px">A preview: no session is sent, so no real session's ledger is touched, and the look is not counted as a use — ask twice and the answer stays the same.</div>
 </form>
 {% if pack %}
-<h2>{{ 'Silent' if pack.silent else 'Result' }} <span class="muted small">{{ pack.tokens }} tokens</span></h2>
+<h2>{{ 'Silent' if pack.silent else 'Result' }} <span class="muted small">{{ pack.tokens }} tokens{% if pack.preview %} · preview{% endif %}</span></h2>
+{% if pack.silent and pack.abstain %}<div class="card small">Nothing came back because <strong>{{ pack.abstain.replace('_', ' ') }}</strong>:{% if pack.abstain == 'no_match' %} nothing cleared the relevance bar for this query.{% elif pack.abstain == 'already_delivered' %} this reader was already given it.{% else %} what matched does not apply at this location.{% endif %}</div>{% endif %}
 {% for title, items in [('Must follow', pack.must_follow), ('Applicable', pack.applicable), ('Context', pack.context), ('How to', pack.how_to), ('Open tasks', pack.open_tasks)] %}
 {% if items %}<h2 style="font-size:15px">{{ title }}</h2>
 {% for i in items %}<div class="card">

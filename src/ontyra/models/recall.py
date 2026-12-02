@@ -124,6 +124,10 @@ class RecallRequest(Model):
     # earlier answer). The daemon skips them even when the session id is new or missing, so a
     # client never has to keep a ledger of its own and cannot lose one silently.
     seen: list[str] = []
+    # A question, not a delivery: answer as if the session had seen nothing, and record neither
+    # the delivery nor the usage, so asking "what would come back" cannot consume the memory a
+    # later real recall would have shown. A trace is still written, so `explain` works on it.
+    preview: bool = False
 
 
 class RecallItem(Model):
@@ -195,6 +199,8 @@ class RecallPack(Model):
     # pack carries something. A client that stays silent should still show this in its log.
     abstain: Literal["no_match", "not_applicable_here", "already_delivered"] | None = None
     delivered: list[RecordId] = []  # revisions in this pack: echo them back as `seen` next time
+    # This pack changed nothing: it was a preview, so the same query will still deliver it.
+    preview: bool = False
     receipt: Receipt | None = None  # set only when the outcome changes what to do next
     tokens: int = 0
     rendered: str = ""

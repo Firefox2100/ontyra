@@ -30,11 +30,17 @@ With `ONTYRA_UI__ENABLED=true`, open `http://127.0.0.1:8787/ui/`:
 - Overview: counts of waiting proposals and ontology changes, and active memories per kind.
 - Review: each held proposal with its operations, findings and raw JSON, and approve and reject
   buttons. The same for ontology changes.
-- Memories: browse by kind and status; open one for its fields, revision history, links and
-  evidence.
+- Memories: browse by kind and status, or narrow to one location (a path and everything under it);
+  open one for its fields, revision history, links and evidence.
+- Deliveries: the no-repeat ledger for this reader — what was already handed over, with its
+  session and workspace — and a reset for one session or workspace, which is how a person asks for
+  those memories again.
 - Concepts: look up a concept with its aliases and relations.
 - Recall playground: try a recall or briefing with a query, locations and signals, and see why
-  each memory was returned.
+  each memory was returned. It runs as a preview: the look is not counted as a use and never
+  touches a real session's ledger, so asking twice cannot change the second answer. When the
+  answer is silent it says which silence it is (nothing matched, already delivered, not applicable
+  here).
 
 In open mode, the console acts as a human named `ONTYRA_UI__ACTOR` (default `owner`). When a token
 is required, `/ui/login` exchanges a human credential for an in-memory cookie session. Form posts

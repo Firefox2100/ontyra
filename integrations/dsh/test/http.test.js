@@ -82,7 +82,7 @@ test('each write is an exact handler route, because a resource only answers GET 
   const writes = route.routes
     .filter((entry) => entry.handler !== undefined)
     .map((entry) => `${entry.kind} ${entry.path}`)
-  assert.deepEqual(writes, ['exact /ontyra/correct', 'exact /ontyra/forget', 'exact /ontyra/outbox/retry'])
+  assert.deepEqual(writes, ['exact /ontyra/correct', 'exact /ontyra/forget', 'exact /ontyra/outbox/retry', 'exact /ontyra/preview'])
 })
 
 test('ping answers what the client half needs to render a connection line', async () => {
@@ -273,6 +273,68 @@ test('a write that is missing its subject says what it needs', async () => {
   const wrongType = await mount().write('/forget', { uri: 'file:///x' }, { 'content-type': 'text/plain' })
   assert.equal(wrongType.status, 400)
   assert.match(wrongType.body.error, /JSON body/)
+})
+
+test('a preview posts the question with the flag that stops it being spent', async () => {
+  const seen = []
+  const client = {
+    call: async (call) => {
+      seen.push(call)
+      return {
+        silent: false,
+        preview: true,
+        abstain: null,
+        rendered: 'Must follow: run pytest',
+        tokens: 12,
+        trace: 'recall_trace:01a',
+        must_follow: [{ memory: 'memory:01a', revision: 'revision:01a', kind: 'directive', text: 'run pytest', why: ['lexical 1.00'] }],
+      }
+    },
+  }
+  const answer = await mount(undefined, client).write('/preview', { query: 'how do I run the tests?' })
+  assert.equal(answer.status, 200)
+  assert.equal(seen[0].method, 'POST')
+  assert.equal(seen[0].path, '/v1/recall')
+  assert.equal(seen[0].body.preview, true)
+  assert.equal(seen[0].body.query, 'how do I run the tests?')
+  // The pane draws the rendered text and the items behind it, and keeps the named silence.
+  assert.equal(answer.body.pack.rendered, 'Must follow: run pytest')
+  assert.equal(answer.body.pack.items[0].memory, 'memory:01a')
+  assert.equal(answer.body.pack.preview, true)
+  const empty = await mount().write('/preview', { query: '   ' })
+  assert.equal(empty.status, 400)
+  assert.match(empty.body.error, /needs a query/)
+})
+
+test('the delivered route reads the ledger, narrowed as asked', async () => {
+  const seen = []
+  const client = {
+    call: async (call) => {
+      seen.push(call)
+      return {
+        count: 1,
+        deliveries: [{ session: 's1', workspace: 'file://box/proj', memory: 'memory:01a', revision: 'revision:01a', delivered_at: '2026-12-01T10:00:00Z', notified: false }],
+      }
+    },
+  }
+  const res = await mount(undefined, client).request('/ontyra/delivered?session=s1&limit=5')
+  const body = await res.json()
+  assert.equal(seen[0].path, '/v1/deliveries?limit=5&session=s1')
+  assert.equal(body.ok, true)
+  assert.equal(body.deliveries[0].memory, 'memory:01a')
+  assert.equal(body.count, 1)
+})
+
+test('the library route passes a path filter through to the daemon', async () => {
+  const seen = []
+  const client = {
+    call: async (call) => {
+      seen.push(call)
+      return []
+    },
+  }
+  await mount(undefined, client).request('/ontyra/memories?uri=file%3A%2F%2Fbox%2Fproj')
+  assert.match(seen[0].path, /uri=file%3A%2F%2Fbox%2Fproj/)
 })
 
 test('a refused write keeps the daemon status so the tab can explain it', async () => {

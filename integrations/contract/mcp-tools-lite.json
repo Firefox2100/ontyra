@@ -979,6 +979,10 @@
               },
               "type": "array"
             },
+            "preview": {
+              "default": false,
+              "type": "boolean"
+            },
             "profile": {
               "default": "rich",
               "enum": [
@@ -2159,6 +2163,10 @@
                 "type": "string"
               },
               "type": "array"
+            },
+            "preview": {
+              "default": false,
+              "type": "boolean"
             },
             "profile": {
               "default": "rich",

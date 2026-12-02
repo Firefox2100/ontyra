@@ -58,7 +58,7 @@ curl -s -X POST localhost:8787/v1/recall -H 'content-type: application/json' \
   -d '{"query": "set up a new python project", "context": {"uris": [], "signals": []}}' | jq -r .rendered
 ```
 
-打开 `http://127.0.0.1:8787/ui/`，可以浏览记忆、根据位置信息测试调取结果，并审核变更提案。
+打开 `http://127.0.0.1:8787/ui/`，可以浏览记忆（并把它筛到某一个位置）、以新读者的视角试一次调取、查看防止调取重复自己的投递账本，并审核变更提案。
 
 ## 4. 连接智能体
 

@@ -51,6 +51,7 @@ async def test_every_page_renders_on_an_empty_store(ui: httpx.AsyncClient) -> No
         "/ui/",
         "/ui/review",
         "/ui/memories",
+        "/ui/deliveries",
         "/ui/concepts",
         "/ui/recall",
         "/ui/feedback",
@@ -379,3 +380,56 @@ async def test_the_knowledge_page_vets_what_policy_committed_and_records_source_
         assert "moved" in (await ui.get("/ui/knowledge")).text
         await ui.post("/ui/knowledge/vet", data={"memory": str(result.created["m"])})
         assert "Nothing waits for vetting" in (await ui.get("/ui/knowledge")).text
+
+
+@pytest.fixture
+async def open_ui(app: Application) -> AsyncIterator[httpx.AsyncClient]:
+    """The console over an application that commits proposals, so a recall really delivers."""
+    wired = create_app(app, extra_routers=ROUTERS, ui_actor="owner")
+    transport = httpx.ASGITransport(app=wired)
+    async with httpx.AsyncClient(
+        transport=transport,
+        base_url="http://127.0.0.1:8787",
+        headers={"Origin": "http://127.0.0.1:8787"},
+    ) as client:
+        yield client
+
+
+async def test_the_playground_does_not_spend_what_it_looks_at(
+    open_ui: httpx.AsyncClient,
+) -> None:
+    """`preview` keeps the look out of the usage record, so the answer cannot drift by asking."""
+    await open_ui.post("/v1/proposals", json=DIRECTIVE, headers=AGENT)
+    first = await open_ui.get("/ui/recall", params={"query": "run the linter before committing"})
+    assert "preview" in first.text
+    second = await open_ui.get("/ui/recall", params={"query": "run the linter before committing"})
+    assert "Was it right?" in second.text  # the same memory came back twice
+    ledger = await open_ui.get("/v1/deliveries")
+    assert ledger.json()["count"] == 0
+
+
+async def test_a_delivery_is_listed_and_a_person_can_reset_it(
+    open_ui: httpx.AsyncClient,
+) -> None:
+    await open_ui.post("/v1/proposals", json=DIRECTIVE, headers=AGENT)
+    recall = await open_ui.post(
+        "/v1/recall",
+        json={
+            "query": "run the linter before committing",
+            "context": {"session": "s1", "workspace": "file://box/proj"},
+        },
+        headers=AGENT,
+    )
+    assert recall.json()["delivered"]
+    page = await open_ui.get("/ui/deliveries", params={"session": "s1"})
+    assert "s1" in page.text and "file://box/proj" in page.text
+    cleared = await open_ui.post(
+        "/ui/deliveries/clear", data={"session": "s1", "back": "/ui/deliveries?session=s1"}
+    )
+    assert cleared.status_code == 303
+    assert cleared.headers["location"] == "/ui/deliveries?session=s1"
+    left = await open_ui.get("/v1/deliveries", params={"session": "s1"})
+    assert left.json()["count"] == 0
+    assert "Nothing delivered yet" in (await open_ui.get("/ui/deliveries")).text
+    blind = await open_ui.post("/ui/deliveries/clear", data={"session": "", "workspace": ""})
+    assert blind.status_code == 422  # an invalid request, the same status the REST routes give

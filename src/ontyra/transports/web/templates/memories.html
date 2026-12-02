@@ -5,6 +5,7 @@
 <form class="row" method="get" action="/ui/memories" style="margin-bottom:14px">
   <label>Kind <select name="kind"><option value="">all kinds</option>{% for k in kinds %}<option {{ 'selected' if k == kind }}>{{ k }}</option>{% endfor %}</select></label>
   <label>Status <select name="status">{% for s in statuses %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}</select></label>
+  <label style="flex:1">Location <input type="text" name="uri" value="{{ uri }}" placeholder="file://host/path — this place and below" style="width:100%"></label>
   <button>Filter</button><span class="muted small">{{ rows|length }} shown</span>
 </form>
 <div class="card"><table>

@@ -741,6 +741,11 @@ class RecallService:
         ]
         usages = await self.store.get_many([RecordId("usage", i.memory.id) for i in items])
         for i in items:
+            # A preview is a question: counting it as a use, or writing it into the session's
+            # delivery ledger, would make the next real recall stay silent about what the person
+            # was only looking at.
+            if request.preview:
+                continue
             uid = RecordId("usage", i.memory.id)
             prev = usages.get(uid)
             recalls = (prev.recalls if isinstance(prev, Usage) else 0) + 1
@@ -990,8 +995,10 @@ class RecallService:
             caller,
             request.context.session,
             kept,
-            redeliver=request.redeliver,
-            seen=request.seen,
+            # A preview asks what a fresh session would get: neither the ledger nor `seen` may
+            # hide anything, or the answer would describe this session rather than the query.
+            redeliver=request.redeliver or request.preview,
+            seen=() if request.preview else request.seen,
             workspace=request.context.workspace,
             window=self.cfg.workspace_window,
         )
@@ -1024,6 +1031,7 @@ class RecallService:
         pack.unresolved = ctx.unresolved
         pack.silent = not pack.items() and not notices
         pack.delivered = [i.revision for i in pack.items()]
+        pack.preview = request.preview
         if pack.silent:
             # Name the silence, so a client can tell "nothing matches" from "nothing applies
             # here" from "you already have it" — the third is not a failure, the first two are.

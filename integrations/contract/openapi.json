@@ -4456,6 +4456,11 @@
             "title": "Path",
             "type": "string"
           },
+          "preview": {
+            "default": false,
+            "title": "Preview",
+            "type": "boolean"
+          },
           "receipt": {
             "anyOf": [
               {
@@ -4571,6 +4576,11 @@
             },
             "title": "Kinds",
             "type": "array"
+          },
+          "preview": {
+            "default": false,
+            "title": "Preview",
+            "type": "boolean"
           },
           "profile": {
             "default": "rich",
@@ -9582,7 +9592,7 @@
     },
     "/v1/memories": {
       "get": {
-        "description": "Memories visible to the caller (their own and global), newest revision each. Superseded and retracted memories are hidden unless `status` asks for them.",
+        "description": "Memories visible to the caller (their own and global), newest revision each. Superseded and retracted memories are hidden unless `status` asks for them. `uri` keeps only the memories anchored at that path or under it, which is how a client asks for what applies to one workspace.",
         "operationId": "list_memories_v1_memories_get",
         "parameters": [
           {
@@ -9636,6 +9646,25 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "Path to filter by: a `file://` anchor, or a bare path; keeps the memories anchored there or below it.",
+            "in": "query",
+            "name": "uri",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Path to filter by: a `file://` anchor, or a bare path; keeps the memories anchored there or below it.",
+              "title": "Uri"
             }
           },
           {

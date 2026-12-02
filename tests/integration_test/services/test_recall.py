@@ -774,3 +774,50 @@ async def test_a_second_harness_in_the_same_workspace_is_not_handed_it_again(
         agent, RecallRequest(context=RecallContext(session="third", workspace="elsewhere"))
     )
     assert other.items()
+
+
+# ---- previews: asking what would come back changes nothing ------------------------------
+
+
+async def test_a_preview_is_answered_as_if_the_session_had_seen_nothing(
+    app: Application, agent: Caller, remember
+) -> None:
+    await remember("directive", "run the test suite with pytest", strength="must")
+    ctx = RecallContext(session="s1", uris=[f"{PROJECT}/src/a.py"])
+    first = await recall(app, agent, "how do I run the tests?", ctx=ctx)
+    assert first.delivered and not first.preview
+
+    # The session has it now, so a real recall stays silent...
+    again = await recall(app, agent, "how do I run the tests?", ctx=ctx)
+    assert again.silent and again.abstain == "already_delivered"
+
+    # ...but a preview still shows what a fresh session would get, without consuming it.
+    preview = await recall(app, agent, "how do I run the tests?", ctx=ctx, preview=True)
+    assert preview.items() and preview.preview
+    assert not preview.silent and preview.abstain is None
+    still = await recall(app, agent, "how do I run the tests?", ctx=ctx)
+    assert still.silent and still.abstain == "already_delivered"
+
+
+async def test_a_preview_neither_counts_as_a_use_nor_writes_a_delivery(
+    app: Application, agent: Caller, remember
+) -> None:
+    mem = await remember("fact", "the api listens on port 8080")
+    preview = await recall(app, agent, "which port does the api listen on?", preview=True)
+    assert preview.items()
+    ledger = await app.recall.deliveries(agent, session="s1")
+    assert ledger.count == 0
+    usage = await app.recall.store.get(RecordId("usage", mem.id))
+    assert usage is None
+
+
+async def test_a_preview_ignores_the_callers_seen_list(
+    app: Application, agent: Caller, remember
+) -> None:
+    await remember("directive", "tag releases with the commit sha", strength="must")
+    first = await recall(app, agent, "how do I tag a release?")
+    seen = [str(first.delivered[0])]
+    hidden = await recall(app, agent, "how do I tag a release?", seen=seen)
+    assert hidden.abstain == "already_delivered"
+    shown = await recall(app, agent, "how do I tag a release?", seen=seen, preview=True)
+    assert shown.items() and shown.preview

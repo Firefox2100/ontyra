@@ -131,6 +131,7 @@ class _CapturingMemory:
 
     def __init__(self) -> None:
         self.bodies: list[Any] = []
+        self.listing: list[dict[str, Any]] = []
 
     async def submit(self, _caller: Any, body: Any) -> Any:
         self.bodies.append(body)
@@ -139,6 +140,24 @@ class _CapturingMemory:
             status="committed",
             decision="auto_commit",
         )
+
+    async def list_memories(self, _caller: Any, **kwargs: Any) -> list[Any]:
+        self.listing.append(kwargs)
+        return []
+
+
+async def test_a_path_filter_is_looked_up_as_asked() -> None:
+    """The workspace view asks the daemon for one path; the filter must reach the service."""
+    memory = _CapturingMemory()
+    services = SimpleNamespace(actors=_Actors(), auth=_Auth(), memory=memory)
+    app = create_app(services)  # type: ignore[arg-type]
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        plain = await client.get("/v1/memories")
+        filtered = await client.get("/v1/memories", params={"uri": "file:///proj/ledger"})
+    assert plain.status_code == 200 and filtered.status_code == 200
+    assert memory.listing[0]["uri"] is None
+    assert memory.listing[1]["uri"] == "file:///proj/ledger"
 
 
 async def test_a_declared_machine_owns_every_path_anchor() -> None:

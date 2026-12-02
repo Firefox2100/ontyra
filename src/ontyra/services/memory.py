@@ -70,6 +70,21 @@ def _summaries(prepared: Sequence[Prepared]) -> list[OpSummary]:
     return out
 
 
+def _anchored_under(view: MemoryView, prefix: str) -> bool:
+    """Whether any of the view's anchors names `prefix` or a path below it. Segment-aware: a
+    directory's name is a prefix of many others, and `D:/ledger-old` is not inside `D:/ledger`."""
+    anchors = view.content.get("anchors", [])
+    if not isinstance(anchors, list):
+        return False
+    for raw in cast("list[Any]", anchors):
+        if not isinstance(raw, dict):
+            continue
+        uri = str(cast("dict[str, Any]", raw).get("uri", "")).rstrip("/")
+        if uri == prefix or uri.startswith(f"{prefix}/"):
+            return True
+    return False
+
+
 class MemoryService:
     def __init__(
         self,
@@ -648,15 +663,30 @@ class MemoryService:
         kind: str | None = None,
         status: str = "active",
         limit: int = 50,
+        uri: str | None = None,
     ) -> list[MemoryView]:
+        """Memories the caller can see, newest last. `uri` keeps only those anchored at that path
+        or under it, so a workspace view asks one question instead of filtering every memory."""
         where: dict[str, Any] = {"status": status}
         if kind:
             where["kind"] = kind
         owners = caller.visible_owners()
+        # A path filter runs after the read, so scan wider than the page it will answer with.
+        scan = max(limit, 500) if uri is not None else limit
         rows = await self.store.select(
-            "memory", where, where_in={"owner": owners}, limit=limit, order_by="created_at"
+            "memory", where, where_in={"owner": owners}, limit=scan, order_by="created_at"
         )
-        return [await self._view(m) for m in rows if isinstance(m, Memory)]
+        views = [await self._view(m) for m in rows if isinstance(m, Memory)]
+        if uri is not None:
+            prefix = self._anchor_prefix(uri)
+            views = [v for v in views if _anchored_under(v, prefix)]
+        return views[:limit]
+
+    def _anchor_prefix(self, uri: str) -> str:
+        """The canonical form of a path typed bare, with its host left out, or in another case:
+        all three name the same place only once they are canonical."""
+        typed = f"file://{uri}" if uri.startswith("/") else uri
+        return self._anchors.canonical(typed).rstrip("/")
 
     # ---- the two intents every harness needs by name -------------------------------------
 
@@ -708,26 +738,9 @@ class MemoryService:
             visible = await self.get_memory(caller, request.memory)  # 404s when it is not there
             return [visible.memory]
         assert request.uri is not None
-        # The anchors are stored canonical (`file://host/path`); a path typed bare, or with its host
-        # left out or in another case, names the same place only once it is canonical too.
-        uri = f"file://{request.uri}" if request.uri.startswith("/") else request.uri
-        prefix = self._anchors.canonical(uri).rstrip("/")
+        prefix = self._anchor_prefix(request.uri)
         views = await self.list_memories(caller, limit=500)
-
-        def anchored(view: MemoryView) -> bool:
-            anchors = view.content.get("anchors", [])
-            if not isinstance(anchors, list):
-                return False
-            for raw in cast("list[Any]", anchors):
-                if not isinstance(raw, dict):
-                    continue
-                anchor = cast("dict[str, Any]", raw).get("uri", "")
-                uri = str(anchor).rstrip("/")
-                if uri == prefix or uri.startswith(f"{prefix}/"):
-                    return True
-            return False
-
-        return [view.memory for view in views if anchored(view)][: request.limit]
+        return [view.memory for view in views if _anchored_under(view, prefix)][: request.limit]
 
     async def history(self, caller: Caller, memory: RecordId) -> History:
         mem = await self.store.get(memory)

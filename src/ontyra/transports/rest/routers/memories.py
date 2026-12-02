@@ -31,7 +31,9 @@ def _memory_id(value: str) -> RecordId:
     "",
     summary="List memories",
     description="Memories visible to the caller (their own and global), newest revision each. "
-    "Superseded and retracted memories are hidden unless `status` asks for them.",
+    "Superseded and retracted memories are hidden unless `status` asks for them. `uri` keeps "
+    "only the memories anchored at that path or under it, which is how a client asks for what "
+    "applies to one workspace.",
 )
 async def list_memories(
     caller: CallerDep,
@@ -39,8 +41,16 @@ async def list_memories(
     kind: Annotated[KindParam | None, Query()] = None,
     status: Annotated[StatusParam, Query()] = "active",
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    uri: Annotated[
+        str | None,
+        Query(
+            max_length=1000,
+            description="Path to filter by: a `file://` anchor, or a bare path; keeps the "
+            "memories anchored there or below it.",
+        ),
+    ] = None,
 ) -> list[MemoryView]:
-    return await memory.list_memories(caller, kind=kind, status=status, limit=limit)
+    return await memory.list_memories(caller, kind=kind, status=status, limit=limit, uri=uri)
 
 
 @router.get("/{memory_id}", summary="Get one memory (current revision)")

@@ -129,15 +129,22 @@ Two things exist only here, because only DSH can put them in front of a person:
   reason: Approve, Reject, or Request changes (the free-text box becomes the reason). It is
   deliberately not part of the contract mirror: the daemon has no such tool, and an approval needs
   a human, which is exactly what DSH can supply.
+- **Four panes, one tab.** *Now* shows the connection, the last block the plugin injected, and the
+  library by kind; *Preview* asks the daemon what a fresh session would get for a query and shows the
+  answer it would render; *Delivered* reads the daemon's delivery ledger for this reader; *Library*
+  lists and edits memories. Preview is a question, not a delivery: the daemon answers with
+  `preview: true`, which skips both the ledger filter and the writes, so opening the pane cannot make
+  the next real recall stay silent. The path filter under *Library* asks the daemon for one workspace
+  (`GET /v1/memories?uri=`), not the whole library.
 - **A connection test and a queue banner.** `Test connection` in Settings asks the Host half to
   call `/health` right now and reports the version it saw, because a saved URL is not a reachable
   daemon. When writes could not reach the daemon they wait in `.dsh/ontyra-outbox.json`; the tab
   says how many and offers `Send now` instead of making you wait for the next tool call.
 
-The write routes (`/ontyra/correct`, `/ontyra/forget`, `/ontyra/outbox/retry`) are `POST`, need an
-`x-ontyra-client` header and a JSON body, and only exist while the plugin is mounted. The read
-routes (`/ontyra/memories`, `/ontyra/memories/{id}`, `/ontyra/outbox`, `/ontyra/last`,
-`/ontyra/services`, `/ontyra/ping`) are `GET`.
+The write routes (`/ontyra/correct`, `/ontyra/forget`, `/ontyra/outbox/retry`, `/ontyra/preview`)
+are `POST`, need an `x-ontyra-client` header and a JSON body, and only exist while the plugin is
+mounted. The read routes (`/ontyra/memories`, `/ontyra/memories/{id}`, `/ontyra/delivered`,
+`/ontyra/outbox`, `/ontyra/last`, `/ontyra/services`, `/ontyra/ping`) are `GET`.
 
 ## Layout
 

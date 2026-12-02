@@ -46,6 +46,13 @@ export function registerRoutes(ctx, deps) {
           path: `${PREFIX}/outbox/retry`,
           handler: (req, res) => serveRetry(req, res, deps),
         }),
+        // A preview posts a question, not a memory: it goes through a handler for the same reason
+        // the writes do, and the daemon is told `preview` so the answer consumes nothing.
+        webCtx.webServer.register({
+          kind: 'exact',
+          path: `${PREFIX}/preview`,
+          handler: (req, res) => servePreview(req, res, deps),
+        }),
       ]
       return () => {
         for (const dispose of disposers) dispose()
@@ -93,6 +100,9 @@ async function answer(request, deps) {
   }
   if (path === '/last') {
     return lastPack(url, deps)
+  }
+  if (path === '/delivered') {
+    return delivered(url, deps)
   }
   return json({ error: `no route for ${url.pathname}` }, 404)
 }
@@ -207,6 +217,10 @@ async function memories(url, deps) {
   const query = new URLSearchParams({ status: 'active', limit: String(limit) })
   const kind = url.searchParams.get('kind')
   if (kind !== null && kind !== '') query.set('kind', kind)
+  // A workspace view asks for one path; the daemon filters, so the tab does not page a library
+  // into the browser to throw most of it away.
+  const uri = url.searchParams.get('uri')
+  if (uri !== null && uri !== '') query.set('uri', uri)
   try {
     const body = await deps.client.call({ method: 'GET', path: `/v1/memories?${query.toString()}` })
     const items = Array.isArray(body) ? body : []
@@ -215,6 +229,123 @@ async function memories(url, deps) {
     // A daemon that is down is a state the tab renders, not a broken route: answer 200 with the
     // reason so the panel can say what is wrong instead of showing an empty library.
     return json({ ok: false, error: error?.message ?? String(error), status: error?.status ?? 0 })
+  }
+}
+
+/**
+ * What this session (or this working copy) was already handed, straight from the daemon's ledger.
+ *
+ * The plugin's own `seen` list is the fast path for recall; this is the durable record a person can
+ * look at after a compaction, a resume, or a second harness in the same workspace.
+ * @param {URL} url - the request URL, whose `session`, `workspace` and `limit` narrow the answer.
+ * @param {{ client: any }} deps - the daemon client.
+ * @returns {Promise<Response>} `{ ok, deliveries, count }` or `{ ok: false, error }`.
+ */
+async function delivered(url, deps) {
+  const limit = Math.min(Math.max(Number(url.searchParams.get('limit')) || 100, 1), 500)
+  const query = new URLSearchParams({ limit: String(limit) })
+  for (const key of ['session', 'workspace']) {
+    const value = url.searchParams.get(key)
+    if (value !== null && value !== '') query.set(key, value)
+  }
+  try {
+    const body = await deps.client.call({ method: 'GET', path: `/v1/deliveries?${query.toString()}` })
+    const rows = Array.isArray(body?.deliveries) ? body.deliveries : []
+    return json({
+      ok: true,
+      count: rows.length,
+      deliveries: rows.map((row) => ({
+        session: row?.session,
+        workspace: row?.workspace,
+        memory: String(row?.memory ?? ''),
+        revision: row?.revision === undefined ? undefined : String(row.revision),
+        delivered_at: row?.delivered_at,
+        notified: row?.notified,
+      })),
+    })
+  } catch (error) {
+    return json({ ok: false, error: error?.message ?? String(error), status: error?.status ?? 0 })
+  }
+}
+
+/**
+ * Answer "what would come back?" without spending it.
+ *
+ * A preview is a question: the daemon answers as if the session had seen nothing and records no
+ * delivery and no usage, so looking at the answer cannot make the next real recall stay silent.
+ * @param {import('node:http').IncomingMessage} req - the raw request.
+ * @param {import('node:http').ServerResponse} res - the raw response.
+ * @param {{ client: any, settingsNow: () => any }} deps - the daemon client and live settings.
+ * @returns {Promise<void>} resolves once the response is written.
+ */
+async function servePreview(req, res, deps) {
+  if (!req.headers['x-ontyra-client']) {
+    return send(res, 400, { ok: false, error: 'the Memory tab must identify itself' })
+  }
+  if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) {
+    return send(res, 400, { ok: false, error: 'expected a JSON body' })
+  }
+  let body
+  try {
+    body = JSON.parse(await readBody(req))
+  } catch {
+    return send(res, 400, { ok: false, error: 'expected a JSON body' })
+  }
+  const query = typeof body?.query === 'string' ? body.query.trim() : ''
+  if (query === '') return send(res, 400, { ok: false, error: 'preview needs a query' })
+  const payload = {
+    context: body?.context ?? undefined,
+    query,
+    preview: true,
+    profile: 'rich',
+    budget_tokens: Number(body?.budget_tokens) || undefined,
+  }
+  try {
+    const pack = await deps.client.call(
+      { method: 'POST', path: '/v1/recall', body: payload },
+      undefined,
+      Number(deps.settingsNow().toolTimeoutMs) || 20_000,
+    )
+    return send(res, 200, { ok: true, pack: previewOf(pack) })
+  } catch (error) {
+    return send(res, 200, {
+      ok: false,
+      error: error?.message ?? String(error),
+      status: error?.status ?? 0,
+    })
+  }
+}
+
+/**
+ * Keep what the preview pane draws: the rendered text, the named silence and the items behind it.
+ * @param {any} pack - the `RecallPack` the daemon answered with.
+ * @returns {object} the fields the pane renders.
+ */
+function previewOf(pack) {
+  const items = [
+    ...(pack?.must_follow ?? []),
+    ...(pack?.applicable ?? []),
+    ...(pack?.context ?? []),
+    ...(pack?.knowledge ?? []),
+    ...(pack?.how_to ?? []),
+    ...(pack?.open_tasks ?? []),
+  ]
+  return {
+    silent: pack?.silent === true,
+    abstain: pack?.abstain ?? undefined,
+    preview: pack?.preview === true,
+    rendered: pack?.rendered ?? '',
+    tokens: pack?.tokens ?? 0,
+    trace: pack?.trace === undefined ? undefined : String(pack.trace),
+    items: items.map((item) => ({
+      memory: String(item?.memory ?? ''),
+      revision: item?.revision === undefined ? undefined : String(item.revision),
+      kind: item?.kind,
+      text: item?.text,
+      why: item?.why,
+      anchor: item?.anchor,
+      anchor_distance: item?.anchor_distance,
+    })),
   }
 }
 

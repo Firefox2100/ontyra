@@ -25,15 +25,16 @@ async def playground(
     signals: Annotated[str, Query()] = "",
     mode: Annotated[str, Query()] = "recall",
 ) -> HTMLResponse:
-    """Run a recall or briefing as a human would see it. No session is sent, so it never
-    touches the delivery ledger of a real session."""
+    """Run a recall or briefing as a fresh reader would see it. No session is sent, so it never
+    touches a real session's delivery ledger; `preview` also keeps the look out of the usage
+    record, so asking twice cannot change the second answer."""
     pack = None
     if query.strip() or mode == "briefing":
         context = RecallContext(
             uris=[u.strip() for u in uri.split(",") if u.strip()],
             signals=[Signal(concept=s.strip()) for s in signals.split(",") if s.strip()],
         )
-        req = RecallRequest(context=context, query=query.strip() or None)
+        req = RecallRequest(context=context, query=query.strip() or None, preview=True)
         pack = await (
             recall.briefing(caller, req) if mode == "briefing" else recall.recall(caller, req)
         )

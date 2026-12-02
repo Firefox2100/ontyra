@@ -22,18 +22,20 @@ async def memories(
     memory: MemoryServiceDep,
     kind: Annotated[str, Query()] = "",
     status: Annotated[str, Query()] = "active",
+    uri: Annotated[str, Query()] = "",
 ) -> HTMLResponse:
     rows = await memory.list_memories(
         caller,
         kind=kind if kind in KINDS else None,  # type: ignore[arg-type]
         status=status if status in STATUSES else "active",  # type: ignore[arg-type]
+        uri=uri.strip() or None,
         limit=500,
     )
     return templates.TemplateResponse(
         request,
         "memories.html",
-        {"rows": rows, "kind": kind, "status": status, "kinds": KINDS, "statuses": STATUSES,
-         "nav": "memories"},
+        {"rows": rows, "kind": kind, "status": status, "uri": uri, "kinds": KINDS,
+         "statuses": STATUSES, "nav": "memories"},
     )  # fmt: skip
 
 

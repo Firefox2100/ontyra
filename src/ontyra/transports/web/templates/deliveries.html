@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Deliveries{% endblock %}
+{% block body %}
+<h1>Deliveries</h1>
+<p class="muted">The no-repeat ledger. A memory listed here will not be handed to this reader again:
+recall drops it, which is why an answer can be silent when something obviously applies.</p>
+<form class="row" method="get" action="/ui/deliveries" style="margin-bottom:14px">
+  <label style="flex:1">Session <input type="text" name="session" value="{{ session }}" placeholder="the reader's session id" style="width:100%"></label>
+  <label style="flex:1">Workspace <input type="text" name="workspace" value="{{ workspace }}" placeholder="file://host/path" style="width:100%"></label>
+  <button>Filter</button><span class="muted small">{{ ledger.count }} shown</span>
+</form>
+{% if ledger.count %}
+<form class="row small" method="post" action="/ui/deliveries/clear" style="margin-bottom:14px">
+  <input type="hidden" name="session" value="{{ session }}">
+  <input type="hidden" name="workspace" value="{{ workspace }}">
+  <input type="hidden" name="back" value="{{ back }}">
+  <button>{{ 'Reset this reader' if session or workspace else 'Reset every reader above' }}</button>
+  <span class="muted">the memories stay; only the \"already shown\" mark goes</span>
+</form>
+{% endif %}
+<div class="card"><table>
+<tr><th>Delivered</th><th>Memory</th><th>Session</th><th>Workspace</th></tr>
+{% for d in ledger.deliveries %}
+<tr><td class="muted">{{ d.delivered_at }}</td>
+<td><a href="/ui/memories/{{ d.memory.id }}">{{ d.memory.id }}</a>{% if d.notified %} <span class="tag warn">corrected</span>{% endif %}</td>
+<td class="muted small">{{ d.session }}</td>
+<td class="muted small">{{ d.workspace or '—' }}</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Nothing delivered yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

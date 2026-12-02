@@ -97,6 +97,22 @@ window.__ModuleLoader__.load({
       hide: 'Hide',
       pendingWrites: 'write(s) not sent yet',
       retry: 'Send now',
+      paneNow: 'Now',
+      panePreview: 'Preview',
+      paneDelivered: 'Delivered',
+      paneLibrary: 'Library',
+      connection: 'Connection',
+      needsApi: 'Not exposed yet — the daemon has no endpoint for this.',
+      previewQuery: 'Query (leave empty for a briefing)',
+      previewRun: 'Preview recall',
+      lastInjection: 'Last injection',
+      noneYet: 'Nothing yet in this session.',
+      statusOk: 'Connected',
+      statusDown: 'Unreachable',
+      previewHint: 'A question: this does not count as delivered.',
+      abstainNoMatch: 'Nothing matches this query.',
+      abstainAlreadyDelivered: 'This session was already handed these.',
+      abstainNotApplicable: 'Candidates exist, but none applies here.',
     }
 
     /** Simplified Chinese copy, keyed against the English one. */
@@ -171,6 +187,22 @@ window.__ModuleLoader__.load({
       hide: '收起',
       pendingWrites: '条写入尚未发出',
       retry: '立即发送',
+      paneNow: '当前',
+      panePreview: '预演',
+      paneDelivered: '已投递',
+      paneLibrary: '记忆库',
+      connection: '连接',
+      needsApi: '尚未提供——daemon 还没有这个接口。',
+      previewQuery: '查询（留空等同简报）',
+      previewRun: '预演召回',
+      lastInjection: '最近一次注入',
+      noneYet: '本会话还没有内容。',
+      statusOk: '已连接',
+      statusDown: '无法连接',
+      previewHint: '只问不取：不会算作已投递。',
+      abstainNoMatch: '没有记忆与这个问题相关。',
+      abstainAlreadyDelivered: '本会话已经收到过这些。',
+      abstainNotApplicable: '有候选，但都不适用于这里。',
     }
 
     /** Japanese copy, keyed against the English one. */
@@ -245,6 +277,22 @@ window.__ModuleLoader__.load({
       hide: '閉じる',
       pendingWrites: '件の書き込みが未送信',
       retry: '今すぐ送信',
+      paneNow: '現在',
+      panePreview: 'プレビュー',
+      paneDelivered: '配信済み',
+      paneLibrary: 'ライブラリ',
+      connection: '接続',
+      needsApi: 'まだ提供されていません — デーモンにこのエンドポイントはありません。',
+      previewQuery: 'クエリ（空ならブリーフィング）',
+      previewRun: 'リコールをプレビュー',
+      lastInjection: '最後の注入',
+      noneYet: 'このセッションではまだ何もありません。',
+      statusOk: '接続済み',
+      statusDown: '接続できません',
+      previewHint: '質問だけ：配信済みには数えません。',
+      abstainNoMatch: 'この問い合わせに一致する記憶はありません。',
+      abstainAlreadyDelivered: 'このセッションには既に渡されています。',
+      abstainNotApplicable: '候補はありますが、ここには適用されません。',
     }
 
     /** Spanish copy, keyed against the English one. */
@@ -319,6 +367,22 @@ window.__ModuleLoader__.load({
       hide: 'Ocultar',
       pendingWrites: 'escritura(s) sin enviar',
       retry: 'Enviar ahora',
+      paneNow: 'Ahora',
+      panePreview: 'Vista previa',
+      paneDelivered: 'Entregado',
+      paneLibrary: 'Biblioteca',
+      connection: 'Conexión',
+      needsApi: 'Aún no disponible: el daemon no tiene este endpoint.',
+      previewQuery: 'Consulta (vacía para un briefing)',
+      previewRun: 'Previsualizar recall',
+      lastInjection: 'Última inyección',
+      noneYet: 'Nada todavía en esta sesión.',
+      statusOk: 'Conectado',
+      statusDown: 'Inaccesible',
+      previewHint: 'Una pregunta: no cuenta como entregado.',
+      abstainNoMatch: 'Nada coincide con esta consulta.',
+      abstainAlreadyDelivered: 'Esta sesión ya los recibió.',
+      abstainNotApplicable: 'Hay candidatos, pero ninguno aplica aquí.',
     }
 
     /** French copy, keyed against the English one. */
@@ -393,6 +457,22 @@ window.__ModuleLoader__.load({
       hide: 'Masquer',
       pendingWrites: 'écriture(s) non envoyée(s)',
       retry: 'Envoyer maintenant',
+      paneNow: 'Maintenant',
+      panePreview: 'Aperçu',
+      paneDelivered: 'Distribué',
+      paneLibrary: 'Bibliothèque',
+      connection: 'Connexion',
+      needsApi: 'Pas encore exposé — le daemon n’a pas cet endpoint.',
+      previewQuery: 'Requête (vide pour un briefing)',
+      previewRun: 'Aperçu du recall',
+      lastInjection: 'Dernière injection',
+      noneYet: 'Rien encore dans cette session.',
+      statusOk: 'Connecté',
+      statusDown: 'Injoignable',
+      previewHint: 'Une question : cela ne compte pas comme livré.',
+      abstainNoMatch: 'Rien ne correspond à cette requête.',
+      abstainAlreadyDelivered: 'Cette session les a déjà reçus.',
+      abstainNotApplicable: 'Des candidats existent, mais aucun ne s’applique ici.',
     }
 
     /** German copy, keyed against the English one. */
@@ -467,6 +547,22 @@ window.__ModuleLoader__.load({
       hide: 'Ausblenden',
       pendingWrites: 'Schreibvorgänge nicht gesendet',
       retry: 'Jetzt senden',
+      paneNow: 'Jetzt',
+      panePreview: 'Vorschau',
+      paneDelivered: 'Zugestellt',
+      paneLibrary: 'Bibliothek',
+      connection: 'Verbindung',
+      needsApi: 'Noch nicht verfügbar — der Daemon hat diesen Endpunkt nicht.',
+      previewQuery: 'Abfrage (leer für ein Briefing)',
+      previewRun: 'Recall-Vorschau',
+      lastInjection: 'Letzte Injektion',
+      noneYet: 'Noch nichts in dieser Sitzung.',
+      statusOk: 'Verbunden',
+      statusDown: 'Nicht erreichbar',
+      previewHint: 'Eine Frage: zählt nicht als zugestellt.',
+      abstainNoMatch: 'Nichts passt zu dieser Anfrage.',
+      abstainAlreadyDelivered: 'Diese Sitzung hat sie bereits erhalten.',
+      abstainNotApplicable: 'Es gibt Kandidaten, aber keiner gilt hier.',
     }
 
     /** Russian copy, keyed against the English one. */
@@ -541,6 +637,22 @@ window.__ModuleLoader__.load({
       hide: 'Скрыть',
       pendingWrites: 'записей не отправлено',
       retry: 'Отправить сейчас',
+      paneNow: 'Сейчас',
+      panePreview: 'Просмотр',
+      paneDelivered: 'Доставлено',
+      paneLibrary: 'Библиотека',
+      connection: 'Соединение',
+      needsApi: 'Пока не предусмотрено — у демона нет этого эндпоинта.',
+      previewQuery: 'Запрос (пусто — брифинг)',
+      previewRun: 'Просмотр recall',
+      lastInjection: 'Последняя инъекция',
+      noneYet: 'В этой сессии пока ничего нет.',
+      statusOk: 'Подключено',
+      statusDown: 'Недоступен',
+      previewHint: 'Это вопрос: не считается доставленным.',
+      abstainNoMatch: 'Ничего не соответствует этому запросу.',
+      abstainAlreadyDelivered: 'Этой сессии это уже передавали.',
+      abstainNotApplicable: 'Кандидаты есть, но ни один здесь не применим.',
     }
 
     /** Portuguese copy, keyed against the English one. */
@@ -615,6 +727,22 @@ window.__ModuleLoader__.load({
       hide: 'Ocultar',
       pendingWrites: 'gravação(ões) não enviada(s)',
       retry: 'Enviar agora',
+      paneNow: 'Agora',
+      panePreview: 'Pré-visualizar',
+      paneDelivered: 'Entregue',
+      paneLibrary: 'Biblioteca',
+      connection: 'Conexão',
+      needsApi: 'Ainda não exposto — o daemon não tem este endpoint.',
+      previewQuery: 'Consulta (vazio para um briefing)',
+      previewRun: 'Pré-visualizar recall',
+      lastInjection: 'Última injeção',
+      noneYet: 'Nada ainda nesta sessão.',
+      statusOk: 'Conectado',
+      statusDown: 'Inacessível',
+      previewHint: 'Uma pergunta: não conta como entregue.',
+      abstainNoMatch: 'Nada corresponde a esta consulta.',
+      abstainAlreadyDelivered: 'Esta sessão já recebeu isto.',
+      abstainNotApplicable: 'Há candidatos, mas nenhum se aplica aqui.',
     }
 
     /** Every dictionary this card registers. */
@@ -1093,14 +1221,93 @@ window.__ModuleLoader__.load({
      * @param {typeof fetch} [request] - the transport, injectable for tests.
      * @returns {Promise<{ status: string, items: any[], error: string }>} what the panel renders.
      */
-    async function fetchMemories(t, request = fetch) {
+    async function fetchMemories(t, request = fetch, uri) {
       try {
-        const response = await request('/ontyra/memories?limit=200', { headers: { 'x-ontyra-client': 'tab' } })
+        const suffix = typeof uri === 'string' && uri !== '' ? `&uri=${encodeURIComponent(uri)}` : ''
+        const response = await request(`/ontyra/memories?limit=200${suffix}`, { headers: { 'x-ontyra-client': 'tab' } })
         const body = await response.json()
         if (body?.ok === true) return { status: 'ready', items: body.items ?? [], error: '' }
         return { status: 'error', items: [], error: body?.error ?? t('loadFailed') }
       } catch (error) {
         return { status: 'error', items: [], error: String(error?.message ?? error) }
+      }
+    }
+
+    /**
+     * Ask what would be recalled, without having it count as delivered.
+     *
+     * The Host half posts `/ontyra/preview`, and the daemon answers as if this session had seen
+     * nothing: the pane can be opened and refreshed as often as a person likes without spending the
+     * memory that the next real turn needs.
+     * @param {any} t - translator for the failure copy.
+     * @param {string} query - what to ask.
+     * @param {typeof fetch} [request] - the transport, injectable for tests.
+     * @returns {Promise<{ status: string, pack: any, error: string }>} what the preview pane draws.
+     */
+    async function previewRecall(t, query, request = fetch) {
+      try {
+        const response = await request('/ontyra/preview', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-ontyra-client': 'tab' },
+          body: JSON.stringify({ query }),
+        })
+        const body = await response.json()
+        if (body?.ok === true) return { status: 'ready', pack: body.pack ?? {}, error: '' }
+        return { status: 'error', pack: {}, error: body?.error ?? t('loadFailed') }
+      } catch (error) {
+        return { status: 'error', pack: {}, error: String(error?.message ?? error) }
+      }
+    }
+
+    /**
+     * What the daemon's ledger says this reader was already handed.
+     * @param {any} t - translator for the failure copy.
+     * @param {{ session?: string, workspace?: string }} [filter] - narrow to one reader.
+     * @param {typeof fetch} [request] - the transport, injectable for tests.
+     * @returns {Promise<{ status: string, items: any[], error: string }>} rows for the pane.
+     */
+    async function fetchDelivered(t, filter = {}, request = fetch) {
+      try {
+        const params = new URLSearchParams()
+        if (typeof filter.session === 'string' && filter.session !== '') params.set('session', filter.session)
+        if (typeof filter.workspace === 'string' && filter.workspace !== '') params.set('workspace', filter.workspace)
+        const suffix = params.toString() === '' ? '' : `?${params.toString()}`
+        const response = await request(`/ontyra/delivered${suffix}`, { headers: { 'x-ontyra-client': 'tab' } })
+        const body = await response.json()
+        if (body?.ok === true) return { status: 'ready', items: body.deliveries ?? [], error: '' }
+        return { status: 'error', items: [], error: body?.error ?? t('loadFailed') }
+      } catch (error) {
+        return { status: 'error', items: [], error: String(error?.message ?? error) }
+      }
+    }
+
+    /**
+     * The last block the plugin actually injected, straight from the Host half's memory.
+     * @param {any} t - translator for the copy when it is empty.
+     * @param {typeof fetch} [request] - the transport, injectable for tests.
+     * @returns {Promise<{ status: string, session: string, parts: any[], error: string }>} the pack.
+     */
+    async function fetchLast(t, request = fetch) {
+      try {
+        const response = await request('/ontyra/last', { headers: { 'x-ontyra-client': 'tab' } })
+        const body = await response.json()
+        if (body?.ok !== true) return { status: 'error', session: '', parts: [], error: body?.error ?? '' }
+        const sessions = Array.isArray(body.sessions) ? body.sessions : []
+        if (sessions.length === 0) return { status: 'ready', session: '', parts: [], error: '' }
+        // The tab shows the most recent one: a person asking "what did it get?" means just now.
+        const newest = sessions[0]
+        const detail = await request(`/ontyra/last?session=${encodeURIComponent(newest.session)}`, {
+          headers: { 'x-ontyra-client': 'tab' },
+        })
+        const found = await detail.json()
+        return {
+          status: 'ready',
+          session: String(newest.session ?? ''),
+          parts: Array.isArray(found?.parts) ? found.parts : [],
+          error: '',
+        }
+      } catch (error) {
+        return { status: 'error', session: '', parts: [], error: String(error?.message ?? error) }
       }
     }
 
@@ -1274,6 +1481,16 @@ window.__ModuleLoader__.load({
         input: { width: '100%', minHeight: '64px', padding: '6px 8px', borderRadius: '6px', font: 'inherit', fontSize: '13px', background: 'transparent', color: 'inherit', border: '1px solid var(--dsw-alias-border, #30363d)', boxSizing: 'border-box' },
         detail: { margin: 0, maxHeight: '260px', overflow: 'auto', padding: '8px', borderRadius: '6px', fontSize: '11px', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', background: 'var(--dsw-alias-surface-sunken, rgba(127, 127, 127, 0.08))' },
         banner: { display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '6px', fontSize: '12px', border: '1px solid var(--dsw-alias-border, #30363d)' },
+        select: { padding: '4px 6px', borderRadius: '6px', background: 'transparent', color: 'inherit', border: '1px solid var(--dsw-alias-border, #30363d)' },
+        tabs: { display: 'flex', alignItems: 'center', gap: '4px' },
+        tab: { padding: '4px 10px', borderRadius: '999px', cursor: 'pointer', fontSize: '12px', background: 'transparent', color: 'inherit', border: '1px solid transparent' },
+        tabActive: { padding: '4px 10px', borderRadius: '999px', cursor: 'pointer', fontSize: '12px', background: 'var(--dsw-alias-surface-sunken, rgba(127, 127, 127, 0.12))', color: 'inherit', border: '1px solid var(--dsw-alias-border, #30363d)' },
+        card: { border: '1px solid var(--dsw-alias-border, #30363d)', borderRadius: '8px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' },
+        cardHead: { fontSize: '12px', fontWeight: 600, opacity: 0.85 },
+        form: { display: 'flex', flexDirection: 'column', gap: '8px' },
+        kindGrid: { display: 'flex', flexWrap: 'wrap', gap: '6px 14px' },
+        kindCell: { display: 'flex', alignItems: 'baseline', gap: '6px', fontSize: '12px' },
+        kindCount: { fontSize: '12px', opacity: 0.6 },
       }
 
       /** One memory row, with its edit, forget and detail affordances. */
@@ -1335,10 +1552,20 @@ window.__ModuleLoader__.load({
         const [confirming, setConfirming] = React.useState('')
         const [flash, setFlash] = React.useState('')
         const [busy, setBusy] = React.useState(false)
+        /** Which pane of the tab is showing. The library is the one with data today. */
+        const [pane, setPane] = React.useState('library')
         /** @type {[Record<string, any>, (next: any) => void]} expanded row details, keyed by id */
         const [details, setDetails] = React.useState(/** @type {any} */ ({}))
         /** @type {[{ count: number, items: any[] }, (next: any) => void]} writes still waiting */
         const [outbox, setOutbox] = React.useState({ count: 0, items: [] })
+        /** @type {[{ status: string, version: string, error: string }, (next: any) => void]} daemon health */
+        const [connection, setConnection] = React.useState({ status: 'loading', version: '', error: '' })
+        /** @type {[any, (next: any) => void]} the preview question and its answer */
+        const [preview, setPreview] = React.useState({ status: 'idle', query: '', pack: null, error: '' })
+        /** @type {[any, (next: any) => void]} what the ledger says this reader was handed */
+        const [delivered, setDelivered] = React.useState({ status: 'loading', items: [], error: '' })
+        /** @type {[any, (next: any) => void]} the last block the plugin injected */
+        const [last, setLast] = React.useState({ status: 'loading', session: '', parts: [], error: '' })
 
         const load = React.useCallback(() => {
           setState((current) => ({ ...current, status: 'loading', error: '' }))
@@ -1346,6 +1573,12 @@ window.__ModuleLoader__.load({
           // A write that never reached the daemon is invisible to `GET /v1/memories`, so the queue
           // is read alongside the library: otherwise the tab would look complete while work waits.
           fetchOutbox().then(setOutbox)
+          fetchDelivered(t).then((next) => setDelivered(next))
+          fetchLast(t).then((next) => setLast(next))
+          testConnection(t).then((result) =>
+            setConnection(result.ok
+              ? { status: 'ok', version: result.version, error: '' }
+              : { status: 'down', version: '', error: result.error }))
         }, [])
 
         React.useEffect(() => { load() }, [load])
@@ -1358,6 +1591,18 @@ window.__ModuleLoader__.load({
             load()
           })
         }, [load])
+
+        const runPreview = React.useCallback(() => {
+          const query = preview.query.trim()
+          if (query === '') return
+          setPreview((current) => ({ ...current, status: 'running', error: '' }))
+          previewRecall(t, query).then((next) => setPreview({
+            query,
+            status: next.status,
+            pack: next.pack,
+            error: next.error,
+          }))
+        }, [preview.query])
 
         const detail = React.useCallback((item, open) => {
           if (!open) {
@@ -1407,57 +1652,188 @@ window.__ModuleLoader__.load({
           () => Array.from(new Set(state.items.map((item) => item?.kind).filter((kind) => typeof kind === 'string'))).sort(),
           [state.items],
         )
+        const counts = React.useMemo(() => {
+          const table = {}
+          for (const item of state.items) {
+            if (typeof item?.kind !== 'string') continue
+            table[item.kind] = (table[item.kind] ?? 0) + 1
+          }
+          return table
+        }, [state.items])
         const shown = state.kind === '' ? state.items : state.items.filter((item) => item.kind === state.kind)
 
-        return React.createElement('div', { style: style.page },
-          React.createElement('div', { style: style.bar },
-            React.createElement('h3', { style: style.heading }, t('title')),
-            React.createElement('span', { style: style.count }, `${shown.length}`),
-            React.createElement('span', { style: style.grow }),
-            kinds.length > 1
-              ? React.createElement('select', {
+        const el = React.createElement
+
+        /** A titled box; the panes read better as a few of these than as one long column. */
+        const card = (title, body) => el('div', { style: style.card },
+          el('div', { style: style.cardHead }, title),
+          body)
+
+        /** A line of plain text, for the parts that are still waiting for an endpoint. */
+        const line = (text, tone) => el('div', { style: tone === 'muted' ? style.meta : style.notice }, text)
+
+        const connectionBody = connection.status === 'loading'
+          ? line(t('loading'))
+          : connection.status === 'ok'
+            ? line(`${t('statusOk')}${connection.version === '' ? '' : ` · ${connection.version}`}`)
+            : line(`${t('statusDown')} · ${connection.error}`, 'muted')
+
+        const kindList = kinds.length === 0
+          ? line(t('noneYet'), 'muted')
+          : el('div', { style: style.kindGrid }, ...kinds.map((kind) => el('span', { key: kind, style: style.kindCell },
+            el('span', { style: style.kind }, kind),
+            el('span', { style: style.kindCount }, String(counts[kind] ?? 0)))))
+
+        const abstainLabel = (reason) => {
+          if (reason === 'no_match') return t('abstainNoMatch')
+          if (reason === 'already_delivered') return t('abstainAlreadyDelivered')
+          if (reason === 'not_applicable_here') return t('abstainNotApplicable')
+          return t('noneYet')
+        }
+
+        /** What the plugin handed the model last, so "why does it know that?" has an answer. */
+        const lastBody = last.status === 'loading'
+          ? line(t('loading'))
+          : last.status === 'error'
+            ? line(last.error, 'muted')
+            : last.parts.length === 0
+              ? line(t('noneYet'), 'muted')
+              : el('div', { style: style.form }, ...last.parts.map((part, index) => el('div', { key: `${index}-${part?.name ?? ''}`, style: style.row },
+                el('div', { style: style.rowHead },
+                  el('span', { style: style.kind }, String(part?.name ?? '')),
+                  el('span', { style: style.meta }, String(part?.text ?? '').split('\n')[0].slice(0, 120))))))
+
+        /** A question the answer does not consume: `preview` on the daemon side. */
+        const previewBody = el('div', { style: style.form },
+          el('textarea', {
+            style: style.input,
+            placeholder: t('previewQuery'),
+            rows: 3,
+            value: preview.query,
+            onChange: (event) => setPreview((current) => ({ ...current, query: event.target.value })),
+          }),
+          el('div', { style: style.bar },
+            el('button', {
+              type: 'button',
+              style: style.action,
+              disabled: preview.status === 'running' || preview.query.trim() === '',
+              onClick: runPreview,
+            }, t('previewRun')),
+            line(t('previewHint'), 'muted')),
+          preview.status === 'running' ? line(t('loading')) : null,
+          preview.status === 'error' ? el('div', { style: style.error }, preview.error) : null,
+          preview.status === 'ready' && preview.pack !== null
+            ? (preview.pack.silent === true
+              ? line(abstainLabel(preview.pack.abstain), 'muted')
+              : el('div', { style: style.detail }, String(preview.pack.rendered ?? '')))
+            : null)
+
+        /** The daemon's own answer to "was this already handed over?", by session or workspace. */
+        const deliveredBody = delivered.status === 'loading'
+          ? line(t('loading'))
+          : delivered.status === 'error'
+            ? line(delivered.error, 'muted')
+            : delivered.items.length === 0
+              ? line(t('noneYet'), 'muted')
+              : el('div', { style: style.form }, ...delivered.items.map((row, index) => el('div', { key: `${index}-${row?.memory ?? ''}`, style: style.row },
+                el('div', { style: style.rowHead },
+                  el('span', { style: style.meta }, String(row?.memory ?? '')),
+                  el('span', { style: style.meta }, String(row?.session ?? '')),
+                  el('span', { style: style.grow }),
+                  el('span', { style: style.meta }, String(row?.delivered_at ?? ''))),
+                el('div', { style: style.meta }, String(row?.workspace ?? '')))))
+
+        let body
+        if (pane === 'now') {
+          body = [
+            card(t('connection'), connectionBody),
+            card(t('lastInjection'), lastBody),
+            card(t('filter'), kindList),
+          ]
+        } else if (pane === 'preview') {
+          body = [card(t('panePreview'), previewBody)]
+        } else if (pane === 'delivered') {
+          body = [card(t('paneDelivered'), deliveredBody)]
+        } else {
+          body = [
+            state.status === 'loading' ? line(t('loading')) : null,
+            state.status === 'error' ? el('div', { style: style.error }, state.error) : null,
+            state.status === 'ready' && shown.length === 0 ? line(t('empty')) : null,
+            ...shown.map((item) => el(Row, {
+              key: item.id,
+              item,
+              editing,
+              confirming,
+              detail: details[item.id],
+              busy,
+              onDetail: detail,
+              onEdit: (target) => { setConfirming(''); setEditing({ id: target.id, text: target.text ?? '' }) },
+              onConfirm: (id) => { setEditing(null); setConfirming(id) },
+              onDraft: (text) => setEditing((current) => (current === null ? current : { ...current, text })),
+              onSave: save,
+              onCancel: () => setEditing(null),
+              onForget: forget,
+            })),
+          ]
+        }
+
+        const tabs = [
+          ['now', t('paneNow')],
+          ['preview', t('panePreview')],
+          ['delivered', t('paneDelivered')],
+          ['library', t('paneLibrary')],
+        ]
+
+        return el('div', { style: style.page },
+          el('div', { style: style.bar },
+            el('h3', { style: style.heading }, t('title')),
+            el('div', { style: style.tabs }, ...tabs.map(([id, label]) => el('button', {
+              key: id,
+              type: 'button',
+              style: id === pane ? style.tabActive : style.tab,
+              'aria-pressed': id === pane,
+              onClick: () => setPane(id),
+            }, label))),
+            el('span', { style: style.grow }),
+            pane === 'library' && kinds.length > 1
+              ? el('select', {
                 'aria-label': t('filter'),
                 value: state.kind,
-                style: { padding: '4px 6px', borderRadius: '6px', background: 'transparent', color: 'inherit', border: '1px solid var(--dsw-alias-border, #30363d)' },
+                style: style.select,
                 onChange: (event) => setState((current) => ({ ...current, kind: event.target.value })),
               },
-              React.createElement('option', { value: '' }, t('filter')),
-              ...kinds.map((kind) => React.createElement('option', { key: kind, value: kind }, kind)))
+              el('option', { value: '' }, t('filter')),
+              ...kinds.map((kind) => el('option', { key: kind, value: kind }, kind)))
               : null,
-            React.createElement('button', {
-              type: 'button',
-              onClick: load,
-              style: { padding: '4px 10px', borderRadius: '6px', cursor: 'pointer', background: 'transparent', color: 'inherit', border: '1px solid var(--dsw-alias-border, #30363d)' },
-            }, t('refresh'))),
+            el('button', { type: 'button', onClick: load, style: style.action }, t('refresh'))),
+          pane === 'library' ? el('span', { style: style.count }, `${shown.length}`) : null,
           outbox.count > 0
-            ? React.createElement('div', { style: style.banner },
-              React.createElement('span', null, `${outbox.count} ${t('pendingWrites')}`),
-              React.createElement('span', { style: style.grow }),
-              React.createElement('button', { type: 'button', style: style.action, disabled: busy, onClick: retry }, t('retry')))
+            ? el('div', { style: style.banner },
+              el('span', null, `${outbox.count} ${t('pendingWrites')}`),
+              el('span', { style: style.grow }),
+              el('button', { type: 'button', style: style.action, disabled: busy, onClick: retry }, t('retry')))
             : null,
-          state.status === 'loading' ? React.createElement('div', { style: style.notice }, t('loading')) : null,
-          flash !== '' ? React.createElement('div', { style: style.notice }, flash) : null,
-          state.status === 'error' ? React.createElement('div', { style: style.error }, state.error) : null,
-          state.status === 'ready' && shown.length === 0 ? React.createElement('div', { style: style.notice }, t('empty')) : null,
-          ...shown.map((item) => React.createElement(Row, {
-            key: item.id,
-            item,
-            editing,
-            confirming,
-            detail: details[item.id],
-            busy,
-            onDetail: detail,
-            onEdit: (target) => { setConfirming(''); setEditing({ id: target.id, text: target.text ?? '' }) },
-            onConfirm: (id) => { setEditing(null); setConfirming(id) },
-            onDraft: (text) => setEditing((current) => (current === null ? current : { ...current, text })),
-            onSave: save,
-            onCancel: () => setEditing(null),
-            onForget: forget,
-          })))
+          flash !== '' ? line(flash) : null,
+          ...body)
       }
     }
 
-    module.exports = { apply, correctMemory, fetchDetail, fetchMemories, fetchOutbox, forgetMemory, inject, name: 'dsh-ontyra-memory', retryOutbox, testConnection, dictionaries: DICTS }
+    module.exports = {
+      apply,
+      correctMemory,
+      fetchDelivered,
+      fetchDetail,
+      fetchLast,
+      fetchMemories,
+      fetchOutbox,
+      forgetMemory,
+      inject,
+      name: 'dsh-ontyra-memory',
+      previewRecall,
+      retryOutbox,
+      testConnection,
+      dictionaries: DICTS,
+    }
     return module.exports
   },
 })

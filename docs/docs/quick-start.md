@@ -62,8 +62,9 @@ curl -s -X POST localhost:8787/v1/recall -H 'content-type: application/json' \
   -d '{"query": "set up a new python project", "context": {"uris": [], "signals": []}}' | jq -r .rendered
 ```
 
-Open `http://127.0.0.1:8787/ui/` to browse memories, try recall with a location, and review
-proposals.
+Open `http://127.0.0.1:8787/ui/` to browse memories (and filter them to one location), try recall
+as a fresh reader would see it, inspect the delivery ledger that keeps recall from repeating
+itself, and review proposals.
 
 ## 4. Connect an agent
 

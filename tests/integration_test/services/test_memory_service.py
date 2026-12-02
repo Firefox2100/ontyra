@@ -708,3 +708,31 @@ def test_a_forget_path_is_recorded_against_the_declared_machine() -> None:
     assert bare.uri == "file://box-1/home/me/proj"
     by_id = ForgetRequest(memory=RecordId("memory", "a"), reason="x")
     assert forgotten_under(by_id, "box-1") is by_id
+
+
+# ---- listing by path: what applies to one workspace ------------------------------------
+
+
+async def test_listing_by_path_keeps_the_subtree_and_not_a_lookalike(
+    app: Application, agent: Caller
+) -> None:
+    for text, uri in (
+        ("the api keys live in the vault", "file:///proj/ledger"),
+        ("the ledger backup runs nightly", "file:///proj/ledger/sub"),
+        ("the old ledger is read-only", "file:///proj/ledger-old"),
+        ("the wiki is elsewhere", "file:///other/wiki"),
+        ("this rule holds everywhere", None),
+    ):
+        ops = add_directive(text, anchors=[{"uri": uri, "match": "subtree"}] if uri else [])
+        await app.memory.submit(agent, req(ops))
+
+    under = await app.memory.list_memories(agent, uri="file:///proj/ledger")
+    assert sorted(v.text for v in under) == [
+        "the api keys live in the vault",
+        "the ledger backup runs nightly",
+    ]
+    # A bare path and the anchor as stored name the same place.
+    bare = await app.memory.list_memories(agent, uri="/proj/ledger")
+    assert sorted(v.text for v in bare) == sorted(v.text for v in under)
+    # Unanchored memories ("everywhere") are not part of any path.
+    assert all(v.text != "this rule holds everywhere" for v in under)
