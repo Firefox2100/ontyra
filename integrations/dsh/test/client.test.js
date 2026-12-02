@@ -415,6 +415,29 @@ test('the Memory tab opens on the library with its four panes beside it', () => 
   assert.equal(buttons[3].props['aria-pressed'], true, 'the library is the pane with data today')
 })
 
+test('the Memory tab leaves colours, surfaces, controls, and typography to DSH', () => {
+  const source = readFileSync(join(here, '..', 'lib', 'client.js'), 'utf8')
+  assert.doesNotMatch(source, /require\(['"]@deepseek-ai\/dsh-client-ui/, 'the plugin does not import DSH UI packages')
+
+  const exports = loadClientHalf()
+  const { ctx, registered } = fakeContext({})
+  exports.apply(ctx)
+  const tab = registered.find((entry) => entry.options.name === 'conversation.view')
+  runtime.slots.length = 0
+  const tree = render(tab.component)
+  const styled = elements(tree).map((node) => node.props?.style).filter(Boolean)
+  assert.ok(styled.length > 0, 'layout styles still describe the panel structure')
+  for (const style of styled) {
+    assert.equal(style.background, undefined)
+    assert.equal(style.backgroundColor, undefined)
+    assert.equal(style.fontFamily, undefined)
+    assert.equal(style.borderRadius, undefined)
+  }
+  for (const control of elements(tree).filter((node) => node.type === 'button' || node.type === 'select')) {
+    assert.equal(control.props.style?.background, undefined, 'native controls keep host styling')
+  }
+})
+
 test('the preview pane asks the daemon and renders the answer it would give', async () => {
   const exports = loadClientHalf()
   const { ctx, registered } = fakeContext({})

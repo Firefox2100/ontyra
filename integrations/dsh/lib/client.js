@@ -107,6 +107,7 @@ window.__ModuleLoader__.load({
       previewRun: 'Preview recall',
       lastInjection: 'Last injection',
       noneYet: 'Nothing yet in this session.',
+      unavailableMemory: 'Memory no longer available',
       statusOk: 'Connected',
       statusDown: 'Unreachable',
       previewHint: 'A question: this does not count as delivered.',
@@ -197,6 +198,7 @@ window.__ModuleLoader__.load({
       previewRun: '预演召回',
       lastInjection: '最近一次注入',
       noneYet: '本会话还没有内容。',
+      unavailableMemory: '这条记忆已不可用',
       statusOk: '已连接',
       statusDown: '无法连接',
       previewHint: '只问不取：不会算作已投递。',
@@ -287,6 +289,7 @@ window.__ModuleLoader__.load({
       previewRun: 'リコールをプレビュー',
       lastInjection: '最後の注入',
       noneYet: 'このセッションではまだ何もありません。',
+      unavailableMemory: 'この記憶は利用できなくなりました',
       statusOk: '接続済み',
       statusDown: '接続できません',
       previewHint: '質問だけ：配信済みには数えません。',
@@ -377,6 +380,7 @@ window.__ModuleLoader__.load({
       previewRun: 'Previsualizar recall',
       lastInjection: 'Última inyección',
       noneYet: 'Nada todavía en esta sesión.',
+      unavailableMemory: 'Este recuerdo ya no está disponible',
       statusOk: 'Conectado',
       statusDown: 'Inaccesible',
       previewHint: 'Una pregunta: no cuenta como entregado.',
@@ -467,6 +471,7 @@ window.__ModuleLoader__.load({
       previewRun: 'Aperçu du recall',
       lastInjection: 'Dernière injection',
       noneYet: 'Rien encore dans cette session.',
+      unavailableMemory: "Ce souvenir n'est plus disponible",
       statusOk: 'Connecté',
       statusDown: 'Injoignable',
       previewHint: 'Une question : cela ne compte pas comme livré.',
@@ -557,6 +562,7 @@ window.__ModuleLoader__.load({
       previewRun: 'Recall-Vorschau',
       lastInjection: 'Letzte Injektion',
       noneYet: 'Noch nichts in dieser Sitzung.',
+      unavailableMemory: 'Diese Erinnerung ist nicht mehr verfügbar',
       statusOk: 'Verbunden',
       statusDown: 'Nicht erreichbar',
       previewHint: 'Eine Frage: zählt nicht als zugestellt.',
@@ -647,6 +653,7 @@ window.__ModuleLoader__.load({
       previewRun: 'Просмотр recall',
       lastInjection: 'Последняя инъекция',
       noneYet: 'В этой сессии пока ничего нет.',
+      unavailableMemory: 'Эта запись памяти больше недоступна',
       statusOk: 'Подключено',
       statusDown: 'Недоступен',
       previewHint: 'Это вопрос: не считается доставленным.',
@@ -737,6 +744,7 @@ window.__ModuleLoader__.load({
       previewRun: 'Pré-visualizar recall',
       lastInjection: 'Última injeção',
       noneYet: 'Nada ainda nesta sessão.',
+      unavailableMemory: 'Esta memória já não está disponível',
       statusOk: 'Conectado',
       statusDown: 'Inacessível',
       previewHint: 'Uma pergunta: não conta como entregue.',
@@ -1465,32 +1473,29 @@ window.__ModuleLoader__.load({
      */
     function makePanel(t) {
       const style = {
-        page: { display: 'flex', flexDirection: 'column', gap: '10px', height: '100%', padding: '16px', overflow: 'auto', boxSizing: 'border-box' },
-        bar: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' },
-        heading: { margin: 0, fontSize: '15px', fontWeight: 600 },
-        count: { fontSize: '12px', opacity: 0.6 },
+        page: { display: 'flex', flexDirection: 'column', gap: '16px', height: '100%', padding: '16px', overflow: 'auto', boxSizing: 'border-box' },
+        bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' },
+        heading: { margin: 0, font: 'inherit', fontWeight: 500 },
+        count: { opacity: 0.65 },
         grow: { flex: 1 },
-        row: { border: '1px solid var(--dsw-alias-border, #30363d)', borderRadius: '8px', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: '6px' },
-        rowHead: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', opacity: 0.75 },
-        kind: { textTransform: 'uppercase', letterSpacing: '0.04em' },
-        text: { fontSize: '13px', lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
-        meta: { fontSize: '11px', opacity: 0.55, overflowWrap: 'anywhere' },
-        notice: { fontSize: '13px', opacity: 0.7 },
-        error: { fontSize: '13px', color: 'var(--dsw-alias-danger, #d1242f)' },
-        action: { padding: '2px 8px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', background: 'transparent', color: 'inherit', border: '1px solid var(--dsw-alias-border, #30363d)' },
-        input: { width: '100%', minHeight: '64px', padding: '6px 8px', borderRadius: '6px', font: 'inherit', fontSize: '13px', background: 'transparent', color: 'inherit', border: '1px solid var(--dsw-alias-border, #30363d)', boxSizing: 'border-box' },
-        detail: { margin: 0, maxHeight: '260px', overflow: 'auto', padding: '8px', borderRadius: '6px', fontSize: '11px', lineHeight: 1.4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', background: 'var(--dsw-alias-surface-sunken, rgba(127, 127, 127, 0.08))' },
-        banner: { display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 10px', borderRadius: '6px', fontSize: '12px', border: '1px solid var(--dsw-alias-border, #30363d)' },
-        select: { padding: '4px 6px', borderRadius: '6px', background: 'transparent', color: 'inherit', border: '1px solid var(--dsw-alias-border, #30363d)' },
-        tabs: { display: 'flex', alignItems: 'center', gap: '4px' },
-        tab: { padding: '4px 10px', borderRadius: '999px', cursor: 'pointer', fontSize: '12px', background: 'transparent', color: 'inherit', border: '1px solid transparent' },
-        tabActive: { padding: '4px 10px', borderRadius: '999px', cursor: 'pointer', fontSize: '12px', background: 'var(--dsw-alias-surface-sunken, rgba(127, 127, 127, 0.12))', color: 'inherit', border: '1px solid var(--dsw-alias-border, #30363d)' },
-        card: { border: '1px solid var(--dsw-alias-border, #30363d)', borderRadius: '8px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' },
-        cardHead: { fontSize: '12px', fontWeight: 600, opacity: 0.85 },
+        row: { paddingBlock: '12px', borderBottom: '1px solid var(--dsw-alias-border, currentColor)', display: 'flex', flexDirection: 'column', gap: '8px' },
+        rowHead: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' },
+        kind: { fontWeight: 500 },
+        text: { lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
+        meta: { opacity: 0.65, overflowWrap: 'anywhere' },
+        notice: { lineHeight: 1.5 },
+        error: { color: 'var(--dsw-alias-danger, inherit)' },
+        input: { width: '100%', minHeight: '96px', boxSizing: 'border-box', resize: 'vertical' },
+        detail: { margin: 0, maxHeight: '260px', overflow: 'auto', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
+        banner: { display: 'flex', alignItems: 'center', gap: '8px' },
+        tabs: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' },
+        tabActive: { fontWeight: 500 },
+        section: { paddingBlock: '4px 12px', display: 'flex', flexDirection: 'column', gap: '8px' },
+        sectionHead: { margin: 0, font: 'inherit', fontWeight: 500 },
         form: { display: 'flex', flexDirection: 'column', gap: '8px' },
-        kindGrid: { display: 'flex', flexWrap: 'wrap', gap: '6px 14px' },
-        kindCell: { display: 'flex', alignItems: 'baseline', gap: '6px', fontSize: '12px' },
-        kindCount: { fontSize: '12px', opacity: 0.6 },
+        kindGrid: { display: 'flex', flexWrap: 'wrap', gap: '8px 16px' },
+        kindCell: { display: 'flex', alignItems: 'baseline', gap: '6px' },
+        kindCount: { opacity: 0.65 },
       }
 
       /** One memory row, with its edit, forget and detail affordances. */
@@ -1508,18 +1513,16 @@ window.__ModuleLoader__.load({
               ? null
               : React.createElement('button', {
                 type: 'button',
-                style: style.action,
                 disabled: busy,
                 onClick: () => onDetail(item, shown === null),
               }, shown === null ? t('details') : t('hide')),
             isEditing
               ? null
-              : React.createElement('button', { type: 'button', style: style.action, disabled: busy, onClick: () => onEdit(item) }, t('edit')),
+              : React.createElement('button', { type: 'button', disabled: busy, onClick: () => onEdit(item) }, t('edit')),
             isEditing
               ? null
               : React.createElement('button', {
                 type: 'button',
-                style: style.action,
                 disabled: busy,
                 onClick: () => (confirming === item.id ? onForget(item) : onConfirm(item.id)),
               }, confirming === item.id ? t('forgetConfirm') : t('forget'))),
@@ -1531,8 +1534,8 @@ window.__ModuleLoader__.load({
                 onChange: (event) => onDraft(event.target.value),
               }),
               React.createElement('div', { style: style.rowHead },
-                React.createElement('button', { type: 'button', style: style.action, disabled: busy, onClick: onSave }, t('save')),
-                React.createElement('button', { type: 'button', style: style.action, disabled: busy, onClick: onCancel }, t('cancel'))))
+                React.createElement('button', { type: 'button', disabled: busy, onClick: onSave }, t('save')),
+                React.createElement('button', { type: 'button', disabled: busy, onClick: onCancel }, t('cancel'))))
             : React.createElement('div', { style: style.text }, item.text ?? ''),
           anchors.length > 0
             ? React.createElement('div', { style: style.meta }, anchors.map((anchor) => `${anchor.uri} (${anchor.match})`).join(' · '))
@@ -1664,9 +1667,9 @@ window.__ModuleLoader__.load({
 
         const el = React.createElement
 
-        /** A titled box; the panes read better as a few of these than as one long column. */
-        const card = (title, body) => el('div', { style: style.card },
-          el('div', { style: style.cardHead }, title),
+        /** A titled section that leaves surface styling to DSH's conversation scaffold. */
+        const section = (title, body) => el('section', { style: style.section },
+          el('h4', { style: style.sectionHead }, title),
           body)
 
         /** A line of plain text, for the parts that are still waiting for an endpoint. */
@@ -1715,7 +1718,6 @@ window.__ModuleLoader__.load({
           el('div', { style: style.bar },
             el('button', {
               type: 'button',
-              style: style.action,
               disabled: preview.status === 'running' || preview.query.trim() === '',
               onClick: runPreview,
             }, t('previewRun')),
@@ -1737,7 +1739,7 @@ window.__ModuleLoader__.load({
               ? line(t('noneYet'), 'muted')
               : el('div', { style: style.form }, ...delivered.items.map((row, index) => el('div', { key: `${index}-${row?.memory ?? ''}`, style: style.row },
                 el('div', { style: style.rowHead },
-                  el('span', { style: style.meta }, String(row?.memory ?? '')),
+                  el('span', { style: style.kind }, state.items.find((item) => item.id === row?.memory)?.text ?? t('unavailableMemory')),
                   el('span', { style: style.meta }, String(row?.session ?? '')),
                   el('span', { style: style.grow }),
                   el('span', { style: style.meta }, String(row?.delivered_at ?? ''))),
@@ -1746,14 +1748,14 @@ window.__ModuleLoader__.load({
         let body
         if (pane === 'now') {
           body = [
-            card(t('connection'), connectionBody),
-            card(t('lastInjection'), lastBody),
-            card(t('filter'), kindList),
+            section(t('connection'), connectionBody),
+            section(t('lastInjection'), lastBody),
+            section(t('filter'), kindList),
           ]
         } else if (pane === 'preview') {
-          body = [card(t('panePreview'), previewBody)]
+          body = [section(t('panePreview'), previewBody)]
         } else if (pane === 'delivered') {
-          body = [card(t('paneDelivered'), deliveredBody)]
+          body = [section(t('paneDelivered'), deliveredBody)]
         } else {
           body = [
             state.status === 'loading' ? line(t('loading')) : null,
@@ -1786,11 +1788,11 @@ window.__ModuleLoader__.load({
 
         return el('div', { style: style.page },
           el('div', { style: style.bar },
-            el('h3', { style: style.heading }, t('title')),
-            el('div', { style: style.tabs }, ...tabs.map(([id, label]) => el('button', {
+            el('h3', { style: style.heading }, t('tab')),
+            el('nav', { style: style.tabs, 'aria-label': t('tab') }, ...tabs.map(([id, label]) => el('button', {
               key: id,
               type: 'button',
-              style: id === pane ? style.tabActive : style.tab,
+              style: id === pane ? style.tabActive : undefined,
               'aria-pressed': id === pane,
               onClick: () => setPane(id),
             }, label))),
@@ -1799,21 +1801,20 @@ window.__ModuleLoader__.load({
               ? el('select', {
                 'aria-label': t('filter'),
                 value: state.kind,
-                style: style.select,
                 onChange: (event) => setState((current) => ({ ...current, kind: event.target.value })),
               },
               el('option', { value: '' }, t('filter')),
               ...kinds.map((kind) => el('option', { key: kind, value: kind }, kind)))
               : null,
-            el('button', { type: 'button', onClick: load, style: style.action }, t('refresh'))),
+            el('button', { type: 'button', onClick: load }, t('refresh'))),
           pane === 'library' ? el('span', { style: style.count }, `${shown.length}`) : null,
           outbox.count > 0
             ? el('div', { style: style.banner },
               el('span', null, `${outbox.count} ${t('pendingWrites')}`),
               el('span', { style: style.grow }),
-              el('button', { type: 'button', style: style.action, disabled: busy, onClick: retry }, t('retry')))
+              el('button', { type: 'button', disabled: busy, onClick: retry }, t('retry')))
             : null,
-          flash !== '' ? line(flash) : null,
+          flash !== '' ? el('div', { style: style.notice, 'aria-live': 'polite' }, flash) : null,
           ...body)
       }
     }

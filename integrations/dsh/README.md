@@ -124,7 +124,9 @@ Two things exist only here, because only DSH can put them in front of a person:
   with kind, scope and anchors; a row can expand to its detail, edit the text of a memory, or
   retire one. It reads and writes through the plugin's own `/ontyra` routes, so the token stays in
   the credential store and the browser never talks to the daemon directly. Browsing does **not**
-  mark anything delivered — looking does not cost you the next recall.
+  mark anything delivered — looking does not cost you the next recall. The tab uses DSH's
+  `conversation.view` slot and native controls, inheriting the host's typography, colours and theme
+  without adding a separate panel surface or importing a DSH UI package.
 - **`ontyra_review`** puts one card per waiting proposal in front of the user, with the ops and the
   reason: Approve, Reject, or Request changes (the free-text box becomes the reason). It is
   deliberately not part of the contract mirror: the daemon has no such tool, and an approval needs
