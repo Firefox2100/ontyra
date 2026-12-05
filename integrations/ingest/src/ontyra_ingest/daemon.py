@@ -84,6 +84,26 @@ class Daemon:
         status = {201: "committed", 202: "held", 422: "rejected"}[response.status_code]
         return Outcome(status, data.get("proposal"), data.get("findings") or [])
 
+    async def memories(self, proposal: str) -> dict[str, str]:
+        """The memories a committed proposal created, by the text of the op that created each
+        (empty while it waits for review or if it was refused)."""
+        response = await self._call("GET", f"/v1/proposals/{proposal.removeprefix('proposal:')}")
+        if response.status_code == 404:
+            return {}
+        _ok(response)
+        data: dict[str, Any] = response.json()
+        result: dict[str, Any] = data.get("result") or {}
+        created: dict[str, str] = result.get("created") or {}
+        ops: list[dict[str, Any]] = data.get("ops") or []
+        found: dict[str, str] = {}
+        for i, op in enumerate(ops):
+            memory = created.get(str(op.get("ref") or f"op{i}"))
+            fields: dict[str, Any] = op.get("fields") or {}
+            text = fields.get("text")
+            if memory and isinstance(text, str):
+                found[text] = memory
+        return found
+
     async def check_source(
         self,
         uri: str,

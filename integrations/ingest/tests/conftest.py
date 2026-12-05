@@ -56,6 +56,13 @@ class FakeDaemon:
             return httpx.Response(
                 self.decision, json={"proposal": f"proposal:{len(self.proposals)}"}
             )
+        if path.startswith("/v1/proposals/") and method == "GET":
+            n = int(path.rsplit("/", 1)[1])
+            if not 0 < n <= len(self.proposals):
+                return httpx.Response(404, json={"detail": path})
+            ops = self.proposals[n - 1]["ops"]
+            created = {f"op{i}": f"memory:{n}-{i}" for i, _ in enumerate(ops)}
+            return httpx.Response(200, json={"ops": ops, "result": {"created": created}})
         if path == "/v1/sources/check":
             self.checks.append(json.loads(request.content))
             return httpx.Response(200, json={"tasks": 2})

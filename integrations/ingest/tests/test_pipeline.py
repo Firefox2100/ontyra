@@ -391,3 +391,31 @@ async def test_a_chunk_read_again_in_other_words_does_not_retire_what_was_sent(
     assert report.reworded == 1 and report.retired == 0
     assert fake_daemon.checks == []  # nothing the document said before is lost
     assert len(fake_daemon.proposals) == sent  # nor sent again
+
+
+async def test_a_statement_kept_twice_is_superseded_by_the_wording_that_remains(
+    settings: Settings,
+    daemon: Daemon,
+    fake_daemon: FakeDaemon,
+    make_llm: Callable[[Callable[[str, str], Any]], Llm],
+    doc: Path,
+) -> None:
+    def twice(system: str, user: str) -> Any:
+        found = answer([])(system, user)
+        claims = found.get("claims", [])
+        if claims:  # an earlier reading kept the limit in two wordings, as two memories
+            claims.append(
+                dict(claims[0], text="The widget must never be used above 80 degrees Celsius.")
+            )
+        return found
+
+    await Pipeline(settings, make_llm(twice), daemon).ingest(doc)
+    first = len(fake_daemon.proposals)
+
+    other = settings.model_copy(update={"llm_model": "another-model"})
+    report = await Pipeline(other, make_llm(answer([])), daemon).ingest(doc)
+    assert report.errors == [] and (report.restated, report.retired) == (1, 0)
+    assert fake_daemon.checks == []  # no review task: the source still says it
+    (op,) = fake_daemon.proposals[first]["ops"]
+    assert op["op"] == "supersede" and op["reason_code"] == "merged"
+    assert op["target"] != op["new"] and "80 degrees" in op["reason"]

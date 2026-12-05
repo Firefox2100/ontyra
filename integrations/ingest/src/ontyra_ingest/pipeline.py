@@ -41,6 +41,7 @@ class Report:
     reused: int = 0  # chunks whose saved result still applied
     reworded: int = 0  # statements read again in other words that kept their memory
     retired: int = 0  # earlier statements the source no longer makes, sent for review
+    restated: int = 0  # earlier statements superseded by one still held that says the same
     topic: str = ""
     overview: str = ""  # what became of the document's overview: committed, held, …
     changed_tasks: int = 0  # review tasks the daemon opened for them
@@ -91,40 +92,91 @@ def _profile_of(chunk_key_: str, profiles: list[Profile]) -> bool:
 
 
 SAME_STATEMENT = 0.6  # share of words two wordings of one claim have in common
+SAME_QUOTE = 0.3  # ... when both quote exactly the same passage
+MIN_CONTAINED = 20  # characters a quote needs before one inside another counts as the same passage
 
 
 def _words(text: str) -> set[str]:
     return set(_norm(text).split())
 
 
+def _stated_numbers(text: str, quote: str) -> set[str]:
+    """The numbers a claim takes from its quote. A table or figure number it names ("listed in
+    Table 17") is wording, not content, and differs between two wordings of one statement."""
+    return set(numbers(text)) & set(numbers(quote))
+
+
+def _same_passage(a: str, b: str) -> float | None:
+    """The word overlap two wordings need to count as one statement, given their quotes: the same
+    quote lets the wording change a lot (a row restated as a sentence, the module named or not);
+    one quote inside the other (cut shorter or longer) needs more; different passages never."""
+    a, b = _norm(a), _norm(b)
+    if a == b:
+        return SAME_QUOTE
+    shorter, longer = sorted((a, b), key=len)
+    if len(shorter) >= MIN_CONTAINED and shorter in longer:
+        return SAME_STATEMENT
+    return None
+
+
+def restates(old: dict[str, Any], text: str, quote: str, profile: str) -> float | None:
+    """Whether a claim (`text` from `quote`) says what an earlier one (`old`, as kept in the
+    document's notes) said: the same profile, the same passage, the same numbers from it and
+    enough words in common. Returns the share of words in common, or None."""
+    if old.get("profile") != profile or not old.get("quote"):
+        return None
+    need = _same_passage(old["quote"], quote)
+    if need is None or _stated_numbers(old["text"], old["quote"]) != _stated_numbers(text, quote):
+        return None
+    mine, theirs = _words(text), _words(old["text"])
+    overlap = len(mine & theirs) / max(1, len(mine | theirs))
+    return overlap if overlap >= need else None
+
+
+def _rounds(
+    ops: list[tuple[str, dict[str, Any]]], size: int = 100
+) -> list[list[tuple[str, dict[str, Any]]]]:
+    """Supersede ops grouped into proposals in which each surviving memory appears once (the
+    daemon refuses a proposal that changes one memory twice), at most `size` ops each."""
+    rounds: list[list[tuple[str, dict[str, Any]]]] = []
+    used: list[set[str]] = []
+    for item in ops:
+        new = item[1]["new"]
+        at = next((i for i, r in enumerate(rounds) if new not in used[i] and len(r) < size), None)
+        if at is None:
+            rounds.append([])
+            used.append(set())
+            at = len(rounds) - 1
+        rounds[at].append(item)
+        used[at].add(new)
+    return rounds
+
+
 def reconcile(run: DocState, uri: str, grounded: list[Grounded]) -> int:
-    """A chunk read again (the text around it changed, or it was cut differently) is worded again
-    by the model. A claim with the same quote, the same numbers and nearly the same words as one
-    already sent is that statement: it keeps its memory, instead of being sent again while the old
-    one goes to review. A different number, or a different passage, is a different statement.
-    Returns how many were matched."""
+    """A chunk read again (the text around it changed, it was cut differently, or the prompt
+    changed) is worded again by the model. A claim that restates one already sent (`restates`)
+    keeps that memory, instead of being sent again while the old one goes to review. A different
+    number, or a different passage, is a different statement. Each old claim matches at most one
+    new one, the closest pairs first. Returns how many were matched."""
     current = {claim_key(uri, g) for g in grounded}
     old = {k: c for k, c in run.claims.items() if k not in current and c.get("quote")}
-    matched = 0
-    for g in grounded:
-        key = claim_key(uri, g)
-        if key in run.claims or not old:
+    pairs: list[tuple[float, int, str]] = []
+    for i, g in enumerate(grounded):
+        if not old or claim_key(uri, g) in run.claims:
             continue
-        mine = _words(g.candidate.text)
-        best, score = None, SAME_STATEMENT
         for k, c in old.items():
-            if c.get("profile") != g.profile or _norm(c["quote"]) != _norm(g.quote):
-                continue
-            if numbers(c["text"]) != numbers(g.candidate.text):
-                continue
-            theirs = _words(c["text"])
-            overlap = len(mine & theirs) / max(1, len(mine | theirs))
-            if overlap >= score:
-                best, score = k, overlap
-        if best is not None:
-            run.claims[key] = old.pop(best)
-            del run.claims[best]
-            matched += 1
+            overlap = restates(c, g.candidate.text, g.quote, g.profile)
+            if overlap is not None:
+                pairs.append((overlap, i, k))
+    matched = 0
+    taken: set[int] = set()
+    for _, i, k in sorted(pairs, reverse=True):
+        if i in taken or k not in old:
+            continue
+        taken.add(i)
+        run.claims[claim_key(uri, grounded[i])] = old.pop(k)
+        del run.claims[k]
+        matched += 1
     if matched:
         run.save()
     return matched
@@ -367,10 +419,11 @@ class Pipeline:
     async def _retire(
         self, report: Report, run: DocState, current: set[str], content_hash: str
     ) -> None:
-        """Statements sent earlier that this reading no longer makes (the passage was removed or
-        reworded) go to review, and only those: the daemon opens a task for each memory with
-        that text, so the statements that still hold are left alone. What was reported is
-        forgotten here, so it is raised once."""
+        """Statements sent earlier that this reading no longer makes. One that a statement still
+        held restates (an earlier reading kept both wordings) is superseded by it, in one
+        proposal; the others, and any whose memory cannot be found, go to review: the daemon
+        opens a task for each memory with that text, so the statements that still hold are left
+        alone. What was handled is forgotten here, so it is raised once."""
         assert self.daemon is not None
         active = {p.name for p in self.profiles} | {"overview"}
         gone = {
@@ -378,8 +431,16 @@ class Pipeline:
         }
         if not gone:
             return
-        holding = {c["text"] for k, c in run.claims.items() if k in current}
-        texts = list(dict.fromkeys(c["text"] for c in gone.values() if c["text"] not in holding))
+        held = {k: c for k, c in run.claims.items() if k in current}
+        superseded = await self._supersede(report, gone, held)
+        holding = {c["text"] for c in held.values()}
+        texts = list(
+            dict.fromkeys(
+                c["text"]
+                for k, c in gone.items()
+                if k not in superseded and c["text"] not in holding
+            )
+        )
         try:
             for i in range(0, len(texts), 200):
                 report.changed_tasks += await self.daemon.check_source(
@@ -393,6 +454,60 @@ class Pipeline:
             del run.claims[key]
         report.retired = len(texts)
         run.save()
+
+    async def _supersede(
+        self, report: Report, gone: dict[str, dict[str, Any]], held: dict[str, dict[str, Any]]
+    ) -> set[str]:
+        """Supersede each gone statement by the held one that restates it most closely. Returns
+        the keys handled (proposal committed or waiting for review)."""
+        daemon = self.daemon
+        assert daemon is not None
+        pairs: list[tuple[str, str]] = []
+        for k, c in gone.items():
+            scored = [
+                (score, h)
+                for h, n in held.items()
+                if (score := restates(c, n["text"], n["quote"], n.get("profile", ""))) is not None
+            ]
+            if scored:
+                pairs.append((k, max(scored)[1]))
+        if not pairs:
+            return set()
+        memories: dict[str, dict[str, str]] = {}
+
+        async def memory(claim: dict[str, Any]) -> str | None:
+            proposal = str(claim.get("proposal", ""))
+            if not proposal.startswith("proposal:"):
+                return None
+            if proposal not in memories:
+                try:
+                    memories[proposal] = await daemon.memories(proposal)
+                except ApiError:
+                    memories[proposal] = {}
+            return memories[proposal].get(claim["text"])
+
+        ops: list[tuple[str, dict[str, Any]]] = []
+        for k, h in pairs:
+            old, new = await memory(gone[k]), await memory(held[h])
+            if old and new and old != new:
+                ops.append((k, {
+                    "op": "supersede", "new": new, "target": old, "reason_code": "merged",
+                    "reason": f"the source states this again as: {held[h]['text']}",
+                }))  # fmt: skip
+        done: set[str] = set()
+        for part in _rounds(ops):
+            key = short(report.uri, "restated", *sorted(op["target"] for _, op in part))
+            outcome = await daemon.submit(
+                [op for _, op in part], key, f"restated statements from {report.uri}"
+            )
+            if outcome.status in ("committed", "held"):
+                done |= {k for k, _ in part}
+                report.restated += len(part)
+            else:
+                report.errors.append(
+                    f"superseding restated statements: {outcome.status} {outcome.detail}".strip()
+                )
+        return done
 
     # ---- proposals -------------------------------------------------------------
 

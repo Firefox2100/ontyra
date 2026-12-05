@@ -327,3 +327,57 @@ def test_a_claim_worded_again_keeps_its_memory_but_a_new_value_does_not(tmp_path
     unrelated = _grounded("Widgets are blue and round and shiny.", quote)
     for g in (changed, elsewhere, datasets, unrelated):
         assert reconcile(other, uri, [g]) == 0, g.candidate.text
+
+
+def test_a_restatement_may_drop_a_table_number_or_turn_a_row_into_a_sentence() -> None:
+    from ontyra_ingest.pipeline import restates
+
+    quote = "Rate: 802.11 n, HT40, MCS 0, @18.5 dBm; Min (dB): -; Typ (dB): -25.0; SL^1(dB): -5"
+    old = {
+        "profile": "claims", "quote": quote,
+        "text": "The module 802.11 n HT40 MCS 0 TX EVM at 18.5 dBm is listed in Table 17 as " + quote,
+    }  # fmt: skip
+    sentence = (
+        "For the module EVM test 1, the typical EVM at 802.11 n, HT40, MCS 0, @18.5 dBm is -25.0 dB "
+        "and the standard limit is -5 dB."
+    )
+    assert restates(old, sentence, quote, "claims") is not None
+    other_value = sentence.replace("-25.0", "-26.0")
+    assert restates(old, other_value, quote, "claims") is None
+    assert restates(old, sentence, quote, "datasets") is None
+    assert restates(old, sentence, "Rate: 802.11 n, HT40, MCS 7, @17 dBm", "claims") is None
+    # one quote cut shorter than the other is the same passage, with a stricter word test
+    longer = {
+        "profile": "claims",
+        "quote": "Name: GND; No.: 40; Type: P; Function: GND",
+        "text": "Pin GND is pin 40.",
+    }
+    assert (
+        restates(longer, "Pin GND is pin 40.", "Name: GND; No.: 40; Type: P", "claims") is not None
+    )
+    assert restates(longer, "Ground is on 40.", "Name: GND; No.: 40; Type: P", "claims") is None
+
+
+def test_each_earlier_claim_keeps_one_new_wording_at_most(tmp_path: Path) -> None:
+    from ontyra_ingest.pipeline import claim_key, reconcile
+    from ontyra_ingest.state import DocState
+
+    uri, quote = "file:///w.md", "must not be used above 80 degrees Celsius"
+    sent = _grounded("A widget must not be used above 80 degrees Celsius.", quote)
+    run = DocState(tmp_path / "doc.json")
+    run.claims[claim_key(uri, sent)] = {
+        "proposal": "proposal:1", "text": sent.candidate.text, "quote": quote, "profile": "claims",
+    }  # fmt: skip
+    close = _grounded("The widget must not be used above 80 degrees Celsius.", quote)
+    far = _grounded("Widgets must never be used above 80 degrees Celsius in use.", quote)
+    assert reconcile(run, uri, [far, close]) == 1
+    assert run.claims[claim_key(uri, close)]["proposal"] == "proposal:1"  # the closer one wins
+    assert claim_key(uri, far) not in run.claims
+
+
+def test_a_memory_that_supersedes_two_others_does_so_in_separate_proposals() -> None:
+    from ontyra_ingest.pipeline import _rounds  # pyright: ignore[reportPrivateUsage]
+
+    ops = [(k, {"new": new, "target": k}) for k, new in [("a", "m1"), ("b", "m1"), ("c", "m2")]]
+    rounds = _rounds(ops, size=2)
+    assert [[k for k, _ in r] for r in rounds] == [["a", "c"], ["b"]]

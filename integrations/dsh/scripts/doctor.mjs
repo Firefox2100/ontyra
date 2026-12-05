@@ -12,7 +12,9 @@
  *   node integrations/dsh/scripts/doctor.mjs --daemon http://100.86.189.45:8787 --token "$ONTYRA_TOKEN"
  *
  * The GUI port changes on every launch, so it has no default: the browser-half checks are skipped
- * unless `--gui` or `DSH_GUI_URL` names one.
+ * unless `--gui` or `DSH_GUI_URL` names one. A Host that requires sign-in prints its address with
+ * `?token=...`: pass that address as it is (or the token as `--gui-token` / `DSH_GUI_TOKEN`); the
+ * token is sent to the Host only, as a bearer header, never to the daemon.
  *
  * Exits 0 when every check passes, 1 otherwise.
  */
@@ -37,12 +39,28 @@ function options(argv) {
   }
   const gui = parsed.get('gui') ?? process.env.DSH_GUI_URL
   const token = parsed.get('token') ?? process.env.ONTYRA_TOKEN
+  const host = gui === undefined || gui === 'true' ? undefined : hostAddress(gui)
+  const guiToken = parsed.get('gui-token') ?? process.env.DSH_GUI_TOKEN ?? host?.token
   return {
-    gui: gui === undefined || gui === 'true' ? undefined : noTrailingSlash(gui),
+    gui: host?.base,
+    guiToken: guiToken === undefined || guiToken === 'true' ? undefined : guiToken,
     daemon: noTrailingSlash(parsed.get('daemon') ?? process.env.ONTYRA_URL ?? 'http://127.0.0.1:8787'),
     token: token === undefined || token === 'true' ? undefined : token,
     timeout: Number(parsed.get('timeout') ?? 5000),
   }
+}
+
+/**
+ * The Host's address as DSH prints it, split into the base URL and its sign-in token.
+ * @param {string} url - e.g. `http://127.0.0.1:38090/?token=abc`.
+ * @returns {{ base: string, token: string | undefined }} the parts.
+ */
+function hostAddress(url) {
+  const parsed = new URL(url)
+  const token = parsed.searchParams.get('token') ?? undefined
+  parsed.search = ''
+  parsed.hash = ''
+  return { base: noTrailingSlash(parsed.toString()), token }
 }
 
 /** @param {string} url - a base URL. @returns {string} the same URL without a trailing slash. */
@@ -72,13 +90,14 @@ async function request(url, plan) {
  * skipped rather than parsed.
  * @param {string} url - the event stream.
  * @param {number} timeout - milliseconds to wait for the first frame.
+ * @param {Record<string, string>} [headers] - extra request headers (the Host's sign-in).
  * @returns {Promise<string>} that frame's data text.
  */
-async function firstFrame(url, timeout) {
+async function firstFrame(url, timeout, headers = {}) {
   const abort = new AbortController()
   const deadline = setTimeout(() => abort.abort(), timeout)
   try {
-    const response = await fetch(url, { headers: { accept: 'text/event-stream' }, signal: abort.signal })
+    const response = await fetch(url, { headers: { ...headers, accept: 'text/event-stream' }, signal: abort.signal })
     if (!response.ok) throw new Error(`GET ${url} answered ${response.status}`)
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
@@ -118,10 +137,11 @@ function report(results) {
 }
 
 async function main() {
-  const { gui, daemon, token, timeout } = options(process.argv.slice(2))
+  const { gui, guiToken, daemon, token, timeout } = options(process.argv.slice(2))
   const results = []
   const say = report(results)
   const authorization = token === undefined ? {} : { authorization: `Bearer ${token}` }
+  const hostAuthorization = guiToken === undefined ? {} : { authorization: `Bearer ${guiToken}` }
 
   try {
     const health = await request(`${daemon}/health`, { timeout, headers: authorization })
@@ -149,7 +169,7 @@ async function main() {
     console.log('skip  Host module graph  —  pass --gui <url> or set DSH_GUI_URL to check the browser half')
   } else {
     try {
-      const payload = await firstFrame(`${gui}/plugins/events`, timeout)
+      const payload = await firstFrame(`${gui}/plugins/events`, timeout, hostAuthorization)
       const graph = JSON.parse(payload)
       const entries = graph.graph?.entries ?? []
       entry = entries.find((candidate) => candidate.id === PACKAGE)
@@ -167,7 +187,7 @@ async function main() {
 
   if (entry !== undefined) {
     try {
-      const artifact = await request(`${gui}/${entry.url}`, { timeout })
+      const artifact = await request(`${gui}/${entry.url}`, { timeout, headers: hostAuthorization })
       const text = artifact.ok ? await artifact.text() : ''
       const hasSection = text.includes('settings.section')
       say(

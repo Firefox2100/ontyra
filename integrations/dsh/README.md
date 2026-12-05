@@ -175,9 +175,17 @@ machine the wrapper defaults to `~/workspace/dsh-dev-home`, refuses `~/.dsh` (an
 it), exports it as `DSH_HOME`, and then runs the requested command:
 
 ```
-integrations/dsh/scripts/with-dev-home.sh dsh --gui
-integrations/dsh/scripts/with-dev-home.sh node integrations/dsh/scripts/doctor.mjs --gui http://127.0.0.1:<port>
+integrations/dsh/scripts/with-dev-home.sh npx --yes @deepseek-ai/dsh@<version> \
+    --profile ontyra-dev --no-open --port <port>
+integrations/dsh/scripts/with-dev-home.sh node integrations/dsh/scripts/doctor.mjs \
+    --gui 'http://127.0.0.1:<port>/?token=<token>'
 ```
+
+Start a pinned DSH release with `npx` (the version the plugin is tested against, currently
+`0.2.2-rc.5`), not a globally installed `dsh`. The profile needs `@deepseek-ai/dsh-web-app` among its
+bundles for the GUI and the browser half. The Host prints its address with a sign-in token; give the
+doctor that address as it is (or `--gui-token` / `DSH_GUI_TOKEN`): the token goes to the Host only,
+as a bearer header.
 
 Set `DSH_DEV_HOME` to choose another isolated development profile. Do not point it at the normal
 DSH home.
@@ -185,6 +193,8 @@ DSH home.
 `node integrations/dsh/scripts/doctor.mjs --gui http://127.0.0.1:<port>` answers "is this actually
 working here?" without opening the UI. It asks the daemon for `/health` and an empty recall, reads
 the Host's client module graph from `/plugins/events`, and fetches the browser half the Host reports.
+A daemon under load (an ingest running on the same model server) can take longer than the default
+5 s for the recall check; `--timeout <ms>` raises it.
 The daemon defaults to `http://127.0.0.1:8787` (`--daemon` or `ONTYRA_URL`); the GUI port changes on
 every start, so `--gui` or `DSH_GUI_URL` is required for the two Host checks, which are skipped
 otherwise. A daemon that requires authentication needs `--token` (or `ONTYRA_TOKEN`), otherwise the

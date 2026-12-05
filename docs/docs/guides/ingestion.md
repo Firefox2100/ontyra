@@ -79,15 +79,20 @@ costs only what changed.
   affects: a reworded `datasets` prompt re-reads for datasets and leaves the claims alone. A parser
   fix changes the text and is picked up the same way.
 - **Statements already sent are not sent again.** New ones are proposed with the new content hash.
-  A chunk read again is worded again by the model; a claim with the same quote, the same numbers and
-  nearly the same words as one already sent is that statement and keeps its memory (it is not
-  retired and sent a second time). A changed number or a different passage is a different statement.
+  A chunk read again is worded again by the model; a claim from the same passage (the same quote, or
+  one quote inside the other), stating the same numbers from it and sharing enough words with one
+  already sent, is that statement and keeps its memory (it is not retired and sent a second time).
+  A table row restated as a sentence, or a table number dropped, still counts. Each earlier
+  statement keeps at most one new wording, the closest. A changed number or a different passage is
+  a different statement.
   Chunk boundaries move when text is added ahead of them, so about a third of a paper's chunks are
   read again for a new version.
 - **Only statements the document no longer makes go to review.** The client reports the source as
   `changed` (`/v1/sources/check`) naming exactly those statements (`texts`), so each gets one
   `review_source` task (retract, revise or keep) and the statements that still hold get none. It is
-  raised once.
+  raised once. An earlier statement that one still held restates (an earlier reading kept both
+  wordings as two memories) is not sent for review: the client proposes one `supersede` of it by the
+  wording that remains (`restated` in the report), which waits for review like any agent supersede.
 - **A moved file is the same source.** The URI follows the content: a file read before, found
   under another name or folder, keeps its source (`sources.json` records hash, URI and path). A DOI
   or arXiv id (`--identity basic`) is independent of the path altogether.
