@@ -124,3 +124,13 @@ def test_public_deployment_requires_multi_user_auth_and_hardens_the_ui() -> None
         }
     )
     assert settings.ui_cookie_secure
+
+
+def test_the_auto_engine_follows_the_embedder(clean_env: pytest.MonkeyPatch) -> None:
+    """`fusion` was benchmarked best with a real embedding model, `legacy` with the hash one."""
+    assert load_settings(env_file=None).recall.engine == "legacy"
+    clean_env.setenv("ONTYRA_EMBEDDING__PROVIDER", "langchain")
+    clean_env.setenv("ONTYRA_EMBEDDING__CLASS_PATH", "langchain_openai.OpenAIEmbeddings")
+    assert load_settings(env_file=None).recall.engine == "fusion"
+    clean_env.setenv("ONTYRA_RECALL__ENGINE", "legacy")
+    assert load_settings(env_file=None).recall.engine == "legacy"

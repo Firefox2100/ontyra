@@ -25,6 +25,7 @@ objects are JSON. The defaults are what the code uses when nothing is set.
 | `ONTYRA_DB__NAMESPACE` | str | `ontyra` |
 | `ONTYRA_DB__DATABASE` | str | `main` |
 | `ONTYRA_DB__TIMEOUT` | float | `30.0` |
+| `ONTYRA_DB__MIGRATE` | `auto` \| `manual` | `auto` |
 
 ## server
 
@@ -177,7 +178,7 @@ objects are JSON. The defaults are what the code uses when nothing is set.
 
 | Variable | Type | Default |
 |---|---|---|
-| `ONTYRA_RECALL__ENGINE` | `legacy` \| `fusion` | `legacy` |
+| `ONTYRA_RECALL__ENGINE` | `auto` \| `legacy` \| `fusion` | `auto` |
 | `ONTYRA_RECALL__MACHINE` | str | `localhost` |
 | `ONTYRA_RECALL__CANDIDATES` | int | `40` |
 | `ONTYRA_RECALL__OVERFETCH` | int | `150` |

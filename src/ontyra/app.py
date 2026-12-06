@@ -13,6 +13,7 @@ from typing import Any
 
 from fastapi import APIRouter, FastAPI
 
+from ontyra import __version__
 from ontyra.adapters import build_decider, build_embedder, build_reranker
 from ontyra.config import Settings, load_settings
 from ontyra.models import RecordId
@@ -41,7 +42,9 @@ from ontyra.services.maintenance import Maintenance
 from ontyra.services.ontology_check import OntologyChecker
 from ontyra.services.recall_fusion import FusionRecallService
 from ontyra.services.scorelayer import ScoreLayer
+from ontyra.services.spaces import EmbeddingSpaces
 from ontyra.storage import Database, SchemaManager, SurrealStore, backup
+from ontyra.storage.migrations import MigrationError, Migrator, Status
 from ontyra.transports.rest import create_app
 
 
@@ -77,6 +80,7 @@ class Application:
     backups: BackupService | None
     reranking: RerankTrainingService
     embedder: Embedder | None
+    spaces: EmbeddingSpaces
 
     @classmethod
     def from_database(
@@ -91,7 +95,10 @@ class Application:
         reranker = build_reranker(settings.rerank)
         ontology = OntologyService(store, now)
         anchors = AnchorService(store, now, ontology, settings.recall.machine)
-        indexer = IndexService(store, embedder, now)
+        spaces = EmbeddingSpaces(
+            store, embedder, now, document_prefix=settings.embedding.document_prefix
+        )
+        indexer = IndexService(store, embedder, now, spaces)
         memory = MemoryService(
             store,
             PolicyEngine(settings.policy),
@@ -128,6 +135,7 @@ class Application:
                 rerank_top_n=settings.rerank.top_n,
                 decider=decider,
                 layer=layer,
+                spaces=spaces,
             )
         elif decider is not None:
             raise ValueError("a decision model needs ONTYRA_RECALL__ENGINE=fusion")
@@ -139,11 +147,14 @@ class Application:
                 settings.recall,
                 now,
                 embedder=embedder,
+                spaces=spaces,
                 reranker=reranker,
                 rerank_top_n=settings.rerank.top_n,
             )
         comparer = decider if isinstance(decider, StatementComparer) else None
-        consolidation = ConsolidationService(store, embedder, settings.consolidation, comparer)
+        consolidation = ConsolidationService(
+            store, embedder, settings.consolidation, comparer, spaces
+        )
         tasks = TaskService(
             store,
             now,
@@ -217,13 +228,47 @@ class Application:
             backups=_backups(db, settings, now),
             reranking=reranking,
             embedder=embedder,
+            spaces=spaces,
         )
 
     def schema(self) -> SchemaManager:
         """The schema manager matching this configuration (vector index dimension)."""
-        return SchemaManager(
-            self.db, embedding_dim=self.embedder.dimension if self.embedder else None
-        )
+        return SchemaManager(self.db)
+
+    def migrator(self) -> Migrator:
+        return Migrator(self.db)
+
+    async def migrate(self, mode: str) -> None:
+        """Bring the schema to this version's head (see `ONTYRA_DB__MIGRATE`)."""
+        migrator = self.migrator()
+        status = await migrator.status()
+        if mode == "manual" and status.pending and status.state != "empty":
+            raise MigrationError(
+                f"the database is at schema revision {status.current or 'none (before 1.0)'}; "
+                f"this version needs {status.head}. Take an export, then run `ontyra db upgrade` "
+                "(or set ONTYRA_DB__MIGRATE=auto)."
+            )
+        ran = await migrator.upgrade(version=__version__, before=self._export_before_upgrade)
+        if ran:
+            log.info(
+                "schema migrated to revision %s (%s)",
+                migrator.head,
+                ", ".join(m.revision for m in ran),
+            )
+
+    async def _export_before_upgrade(self, status: Status) -> None:
+        if self.backups is None:
+            log.warning(
+                "migrating the schema from revision %s to %s without an export first: set "
+                "ONTYRA_BACKUP__DIR (server mode) to have one taken automatically",
+                status.current or "none",
+                status.head,
+            )
+            return
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+        name = f"upgrade-{status.current or 'unversioned'}-to-{status.head}-{stamp}.surql"
+        path = await self.backups.export_named(name)
+        log.info("exported the database to %s before migrating", path)
 
     async def close(self) -> None:
         self.reranking.close()
@@ -284,7 +329,7 @@ async def create_application(
     )
     app = Application.from_database(db, settings, now=now)
     if apply_schema:
-        await app.schema().apply()
+        await app.migrate(settings.db.migrate)
     await app.actors.ensure_owner()
     await app.auth.bootstrap()
     return app
@@ -293,7 +338,9 @@ async def create_application(
 @asynccontextmanager
 async def open_application(settings: Settings) -> AsyncGenerator[Application]:
     application = await create_application(settings)
-    scheduled: list[asyncio.Task[None]] = []
+    scheduled: list[asyncio.Task[Any]] = []
+    if application.embedder is not None:  # a new embedding space fills while serving
+        scheduled.append(asyncio.create_task(application.indexer.catch_up()))
     if settings.tasks.detect_every_hours > 0:
         scheduled.append(asyncio.create_task(application.maintenance.run_forever()))
     if application.backups is not None:

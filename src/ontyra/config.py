@@ -36,6 +36,10 @@ class DbSettings(BaseModel):
     namespace: str = "ontyra"
     database: str = "main"
     timeout: float = 30.0
+    # Schema migrations at start: `auto` runs the pending ones (after an export into
+    # ONTYRA_BACKUP__DIR when backups are on), `manual` refuses to start until
+    # `ontyra db upgrade` has run. A database written by a newer version is always refused.
+    migrate: Literal["auto", "manual"] = "auto"
 
 
 class ServerSettings(BaseModel):
@@ -56,13 +60,15 @@ class EmbeddingSettings(BaseModel):
     `hash` is a built-in, dependency-free lexical baseline. `langchain` instantiates any
     LangChain `Embeddings` class: e.g. CLASS_PATH=langchain_openai.OpenAIEmbeddings and
     KWARGS='{"model": "text-embedding-3-small", "base_url": "…"}' (secrets via the
-    provider's own environment variables). `dimension` must match the model; the vector
-    index is created with it, so changing it means re-embedding (pre-release: wipe).
+    provider's own environment variables). `dimension` must match the model. Each model
+    (name, dimension, document prefix) has its own embedding space, so changing any of them
+    switches to another space without losing the old one: `ontyra index prepare` fills it
+    beforehand, otherwise it fills in the background after the restart.
     """
 
     provider: Literal["none", "hash", "langchain"] = "hash"
     dimension: int = 256
-    name: str | None = None  # stored with each vector; defaults to kwargs["model"]
+    name: str | None = None  # names the embedding space; defaults to kwargs["model"]
     class_path: str | None = None
     kwargs: dict[str, Any] = {}
     # Instruction-tuned embedders (Qwen3-Embedding, e5, bge…) expect a prefix on queries and/or
@@ -324,6 +330,14 @@ class Settings(BaseSettings):
     auth: AuthSettings = AuthSettings()
     backup: BackupSettings = BackupSettings()
     log_level: str = "INFO"
+
+    @model_validator(mode="after")
+    def _resolve_engine(self) -> Settings:
+        """`ONTYRA_RECALL__ENGINE=auto` becomes the engine benchmarked best for the embedder."""
+        if self.recall.engine == "auto":
+            engine = "fusion" if self.embedding.provider == "langchain" else "legacy"
+            self.recall = self.recall.model_copy(update={"engine": engine})
+        return self
 
     @model_validator(mode="after")
     def _deployment_security(self) -> Settings:

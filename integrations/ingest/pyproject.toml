@@ -4,8 +4,9 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ontyra-ingest"
-version = "0.1.0"
+version = "1.0.0"
 description = "Bulk-ingestion client for Ontyra: reads documents, extracts sourced knowledge, proposes it over REST."
+license = "GPL-3.0-or-later"
 requires-python = ">=3.12"
 dependencies = [
     "typer>=0.15",

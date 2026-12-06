@@ -1,0 +1,60 @@
+name: Checks
+
+# What a release needs, checked on every push and pull request so a tag never finds it broken:
+# lint and types, the artifacts' versions agree, and the DSH package packs complete and
+# publishable (the release workflow repeats the package check on the tarball it publishes).
+# Tests run in the SonarQube workflow.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Lint and types
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: |
+          python -m pip install uv==0.13.8
+          uv sync --locked --extra embedded --extra mcp
+      - name: Ruff
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Pyright
+        run: uv run pyright
+      - name: The artifacts agree on one version
+        run: python3 scripts/sync_versions.py --check
+
+  dsh:
+    name: DeepSeek Harness package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Test
+        working-directory: integrations/dsh
+        run: node --test test/*.test.js
+      - name: Pack and check
+        run: |
+          (cd integrations/dsh && npm pack --pack-destination "$RUNNER_TEMP")
+          python3 scripts/check_npm_package.py "$RUNNER_TEMP"/dsh-ontyra-memory-*.tgz

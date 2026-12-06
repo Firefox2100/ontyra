@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from ontyra.cli import main
-from ontyra.models import registry
 
 
 @pytest.fixture
@@ -17,29 +16,60 @@ def db_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)  # no stray .env
 
 
-def test_apply_then_status_reports_every_table_and_no_pending_changes(
+def test_upgrade_then_status_and_check_report_the_head(
     db_env: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(["db", "apply"]) == 0
+    assert main(["db", "check"]) == 1  # an empty database is not at the head
+    assert main(["db", "upgrade"]) == 0
     assert main(["db", "status"]) == 0
+    assert main(["db", "check"]) == 0
     out = capsys.readouterr().out
-    assert f"tables: {len(registry.tables)}" in out and "pending schema changes: 0" in out
+    assert "schema revision 0002 (current), head 0002, pending 0" in out
+    assert "not in the schema" not in out
+
+
+def test_upgrade_is_idempotent(db_env: None, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["db", "upgrade"]) == 0
+    assert main(["db", "upgrade"]) == 0
+    assert "(nothing to run)" in capsys.readouterr().out
 
 
 def test_wipe_needs_confirmation_and_then_removes_the_tables(
     db_env: None, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(["db", "apply"]) == 0
+    assert main(["db", "upgrade"]) == 0
     assert main(["db", "wipe"]) == 2
-    assert main(["db", "status"]) == 0
-    assert f"tables: {len(registry.tables)}" in capsys.readouterr().out
     assert main(["db", "wipe", "--yes"]) == 0
     capsys.readouterr()
     assert main(["db", "status"]) == 0
-    assert "tables: 0" in capsys.readouterr().out
+    assert "schema revision none (empty)" in capsys.readouterr().out
 
 
-def test_sync_is_idempotent(db_env: None, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["db", "sync"]) == 0
-    assert main(["db", "sync"]) == 0
-    assert "removed 0 stale item(s)" in capsys.readouterr().out
+def test_history_and_revision_need_no_database(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["db", "history"]) == 0
+    assert "0001  baseline" in capsys.readouterr().out
+    assert main(["db", "revision", "-m", "nothing"]) == 0  # the models match the head
+    assert "nothing to migrate" in capsys.readouterr().out
+
+
+def test_index_prepare_fills_a_space_that_status_reports_and_drop_removes(
+    db_env: None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["index", "status"]) == 1  # the schema comes first
+    assert main(["db", "upgrade"]) == 0
+    capsys.readouterr()
+    assert main(["index", "status"]) == 0
+    assert "(configured, not created yet: hash-256 (256)" in capsys.readouterr().out
+    monkeypatch.setenv("ONTYRA_EMBEDDING__DIMENSION", "64")
+    assert main(["index", "prepare"]) == 0  # hash: nothing billed, no --yes needed
+    out = capsys.readouterr().out
+    assert "(building) has a vector for every live memory (0 new)" in out
+    assert main(["index", "status"]) == 0
+    line = capsys.readouterr().out.strip()
+    assert "building  hash-64 (64)  0/0 embedded  (configured)" in line
+    space = line.split()[0]
+    assert main(["index", "drop", space]) == 2  # needs --yes
+    assert main(["index", "drop", space, "--yes"]) == 0
+    capsys.readouterr()
+    assert main(["index", "status"]) == 0
+    assert "no embedding spaces" in capsys.readouterr().out

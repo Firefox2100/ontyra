@@ -5,8 +5,8 @@ Reference implementation: spikes/schema_gen.
 
 from __future__ import annotations
 
+import re
 import types
-from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
@@ -182,44 +182,6 @@ class SchemaGenerator:
             f"DEFINE FIELD OVERWRITE {f.path} ON {spec.name} TYPE {f.type}{flex}{dflt}{migrate}{ro}"
         )
 
-    def _missing_fields(
-        self, table_infos: dict[str, dict[str, Any]]
-    ) -> Iterator[tuple[str, TableSpec, FieldDef, Any]]:
-        """Required fields a table in the database lacks, with what existing rows would hold
-        (`None` when no value of the type can be invented)."""
-        for name, spec in self.registry.tables.items():
-            info = table_infos.get(name)
-            if info is None:
-                continue
-            have = set(info.get("fields", {}))
-            fields, _ = self.collect_fields(spec.model)
-            for f in fields:
-                if f.path.replace("[*]", ".*") in have or f.type.startswith("option<"):
-                    continue
-                value = f.default if f.default is not None else _empty_value(f.type)
-                yield name, spec, f, value
-
-    def unmigratable(self, table_infos: dict[str, dict[str, Any]]) -> set[str]:
-        """Tables with a required new field that existing rows cannot be given a value for."""
-        return {name for name, _, _, value in self._missing_fields(table_infos) if value is None}
-
-    def plan_migrations(
-        self, table_infos: dict[str, dict[str, Any]], empty: Collection[str] = ()
-    ) -> list[str]:
-        """Definitions for fields a table in the database does not have yet, each saying what
-        existing rows hold (the field's default, or an empty value of its type). A field whose
-        type accepts no value that can be invented here is an error when the table has rows:
-        write the migration by hand. A table named in `empty` has none to migrate, so it is left
-        to the full definitions, which add the field."""
-        stmts: list[tuple[int, str, str]] = []
-        for name, spec, f, value in self._missing_fields(table_infos):
-            if value is None:
-                if name in empty:
-                    continue
-                raise ValueError(f"cannot migrate {name}.{f.path}: no value for type {f.type}")
-            stmts.append((f.path.count("[*]"), f.path, self.field_ddl(spec, f, value)))
-        return [ddl for _, _, ddl in sorted(stmts)]
-
     def table_ddl(self, spec: TableSpec) -> list[str]:
         if spec.edge:
             ins = "|".join(self.registry.expand(spec.edge[0]))
@@ -253,6 +215,42 @@ class SchemaGenerator:
             stmts += self.table_ddl(spec)
         return stmts
 
+    def snapshot(self) -> Snapshot:
+        """The schema as data: every table with its fields, indexes and events, and the search
+        definitions. A migration freezes one of these; `snapshot_ddl` turns it back into
+        statements, and `diff_snapshots` compares two."""
+        tables: dict[str, dict[str, Any]] = {}
+        for name, spec in self.registry.tables.items():
+            statements = self.table_ddl(spec)
+            fields, _ = self.collect_fields(spec.model)
+            by_path = {f.path: f for f in fields}
+            entry: dict[str, Any] = {
+                "define": statements[0],
+                "fields": {},
+                "indexes": {},
+                "events": {},
+                "cleanup": [],
+            }
+            for statement in statements[1:]:
+                words = statement.split()
+                if statement.startswith("DEFINE FIELD"):
+                    f = by_path[words[3]]
+                    entry["fields"][f.path] = {
+                        "ddl": statement,
+                        "type": f.type,
+                        "default": f.default,
+                        "readonly": statement.endswith(" READONLY"),
+                    }
+                elif statement.startswith("DEFINE INDEX"):
+                    entry["indexes"][words[3]] = statement
+                elif statement.startswith("DEFINE EVENT"):
+                    entry["events"][words[3]] = statement
+                else:
+                    entry["cleanup"].append(statement)
+            tables[name] = entry
+        search = {f"{stmt.split()[1].lower()}:{stmt.split()[3]}": stmt for stmt in search_ddl()}
+        return {"format": SNAPSHOT_FORMAT, "tables": tables, "search": search}
+
     def expected_field_names(self, spec: TableSpec) -> set[str]:
         names: set[str] = {"in", "out"} if spec.edge else set()
         fields, _ = self.collect_fields(spec.model)
@@ -269,8 +267,9 @@ class SchemaGenerator:
         """REMOVE statements for tables/fields present in the DB but not in the registry."""
         stmts: list[str] = []
         for t in db_info.get("tables", {}):
-            if t not in self.registry.tables:
-                stmts.append(f"REMOVE TABLE {t}")
+            if t in self.registry.tables or t in INTERNAL_TABLES or SPACE_TABLE.fullmatch(t):
+                continue  # embedding space tables are created at run time
+            stmts.append(f"REMOVE TABLE {t}")
         for t, spec in self.registry.tables.items():
             info = table_infos.get(t)
             if not info:
@@ -283,51 +282,118 @@ class SchemaGenerator:
         return stmts
 
 
-def search_ddl(embedding_dim: int | None) -> list[str]:
-    """Index definitions the model registry cannot express: full-text and vector search."""
-    stmts = [
+def search_ddl() -> list[str]:
+    """Index definitions the model registry cannot express: full-text search. (The vector
+    indexes belong to embedding spaces, defined at run time: `services.spaces`.)"""
+    return [
         "DEFINE ANALYZER OVERWRITE ontyra_text TOKENIZERS class, punct "
         "FILTERS lowercase, ascii, snowball(english)",
         "DEFINE INDEX OVERWRITE search_doc_text_ft ON search_doc FIELDS text "
         "FULLTEXT ANALYZER ontyra_text BM25",
     ]
-    if embedding_dim:
-        stmts.append(
-            "DEFINE INDEX OVERWRITE embedding_vector_hnsw ON embedding FIELDS vector "
-            f"HNSW DIMENSION {int(embedding_dim)} DIST COSINE TYPE F32 EFC 150 M 12"
-        )
-    return stmts
+
+
+SNAPSHOT_FORMAT = 1
+Snapshot = dict[str, Any]
+#: Tables the schema keeps for itself, never reported as drift.
+INTERNAL_TABLES = frozenset({"schema_migration"})
+#: An embedding space's table (see `services.spaces`): created at run time, not frozen.
+SPACE_TABLE = re.compile(r"vec_[0-9a-f]{12}")
+
+
+def space_ddl(table: str, dimension: int) -> list[str]:
+    """An embedding space's table: one row per live revision (id = the revision's id), with the
+    columns vector search filters on and a cosine HNSW index. Migration 0002 froze a copy."""
+    return [
+        f"DEFINE TABLE IF NOT EXISTS {table} SCHEMAFULL",
+        f"DEFINE FIELD IF NOT EXISTS rev ON {table} TYPE record",
+        f"DEFINE FIELD IF NOT EXISTS owner ON {table} TYPE record<owner>",
+        f"DEFINE FIELD IF NOT EXISTS kind ON {table} TYPE string",
+        f"DEFINE FIELD IF NOT EXISTS scope ON {table} TYPE string",
+        f"DEFINE FIELD IF NOT EXISTS vector ON {table} TYPE array<float>",
+        f"DEFINE FIELD IF NOT EXISTS created_at ON {table} TYPE datetime",
+        f"DEFINE INDEX IF NOT EXISTS {table}_hnsw ON {table} FIELDS vector "
+        f"HNSW DIMENSION {int(dimension)} DIST COSINE TYPE F32 EFC 150 M 12",
+    ]
+
+
+def snapshot_ddl(snapshot: Snapshot) -> list[str]:
+    """Every statement of a snapshot, in the order they can be applied."""
+    stmts: list[str] = []
+    for table in snapshot["tables"].values():
+        stmts.append(table["define"])
+        stmts += [field["ddl"] for field in table["fields"].values()]
+        stmts += list(table["indexes"].values())
+        stmts += list(table["events"].values())
+        stmts += list(table["cleanup"])
+    return stmts + list(snapshot["search"].values())
+
+
+def migrating_ddl(table: str, path: str, field: dict[str, Any], value: str) -> str:
+    """A field definition that also says what rows written before the field existed hold."""
+    clause = f" MIGRATE EXISTING ROWS AS m_{_ident(path)} USING {value}"
+    ddl = str(field["ddl"])
+    if field["readonly"]:
+        return ddl.removesuffix(" READONLY") + clause + " READONLY"
+    return ddl + clause
+
+
+def fill_value(field: dict[str, Any]) -> str | None:
+    """What existing rows get for a new required field: its default, or an empty value of its
+    type; `None` when no value can be invented (a record link, say)."""
+    if str(field["type"]).startswith("option<"):
+        return None
+    return field["default"] if field["default"] is not None else _empty_value(field["type"])
+
+
+async def _is_empty(db: Database, table: str) -> bool:
+    rows = (await db.query(f"SELECT count() AS n FROM {table} GROUP ALL LIMIT 1"))[0]
+    return not rows or int(rows[0]["n"]) == 0
+
+
+async def apply_snapshot(db: Database, snapshot: Snapshot) -> None:
+    """Bring a database to a snapshot without losing data (idempotent).
+
+    Required fields a table with rows lacks are added first, one by one, each saying what the
+    existing rows hold; a field no value can be invented for is an error when the table has
+    rows (write that migration by hand) and is simply defined when it has none. The rest then
+    applies in one transaction (an index cannot be defined in the transaction that migrates its
+    rows).
+    """
+    info = await db.info_db()
+    present = {t: await db.info_table(t) for t in info.get("tables", {})}
+    pending: list[tuple[int, str, str]] = []
+    for name, table in snapshot["tables"].items():
+        have = present.get(name)
+        if have is None:
+            continue
+        defined = set(have.get("fields", {}))
+        for path, field in table["fields"].items():
+            if path.replace("[*]", ".*") in defined or str(field["type"]).startswith("option<"):
+                continue
+            value = fill_value(field)
+            if value is None:
+                if await _is_empty(db, name):
+                    continue
+                raise ValueError(f"cannot migrate {name}.{path}: no value for type {field['type']}")
+            pending.append((path.count("[*]"), path, migrating_ddl(name, path, field, value)))
+    for _, _, statement in sorted(pending):
+        await db.run_atomic([statement])
+    await db.run_atomic(snapshot_ddl(snapshot))
 
 
 class SchemaManager:
-    """Applies the generated schema to a database.
+    """Applies the generated schema to a database (tests and scratch databases; the daemon
+    migrates: `storage.migrations`)."""
 
-    `embedding_dim` creates the vector index; changing it needs the `embedding` table to be
-    emptied first (pre-release: wipe and re-embed).
-    """
-
-    def __init__(
-        self, db: Database, reg: Registry | None = None, *, embedding_dim: int | None = None
-    ) -> None:
+    def __init__(self, db: Database, reg: Registry | None = None) -> None:
         self.db = db
         self.generator = SchemaGenerator(reg)
-        self.embedding_dim = embedding_dim
 
     async def apply(self) -> None:
-        """Create/update every registered table (atomic, idempotent, keeps data). Fields the
-        database lacks are added first, one by one, saying what existing rows hold; the rest of
-        the definitions then apply in one transaction (an index cannot be defined in the
-        transaction that migrates its rows)."""
-        info = await self.db.info_db()
-        tables = {t: await self.db.info_table(t) for t in info.get("tables", {})}
-        empty = {t for t in self.generator.unmigratable(tables) if await self._is_empty(t)}
-        for statement in self.generator.plan_migrations(tables, empty):
-            await self.db.run_atomic([statement])
-        await self.db.run_atomic([*self.generator.ddl(), *search_ddl(self.embedding_dim)])
-
-    async def _is_empty(self, table: str) -> bool:
-        rows = (await self.db.query(f"SELECT count() AS n FROM {table} GROUP ALL LIMIT 1"))[0]
-        return not rows or int(rows[0]["n"]) == 0
+        """Bring the database to the current models directly, without migrations (tests,
+        benchmarks and throwaway databases; the daemon uses `Migrator`)."""
+        await apply_snapshot(self.db, self.generator.snapshot())
 
     async def drift(self) -> list[str]:
         info = await self.db.info_db()
@@ -343,7 +409,9 @@ class SchemaManager:
         return removals
 
     async def wipe(self) -> None:
-        """Dev only: remove every registered table (data included)."""
+        """Dev only: remove every registered table and embedding space (data included)."""
+        info = await self.db.info_db()
+        spaces = [t for t in info.get("tables", {}) if SPACE_TABLE.fullmatch(t)]
         await self.db.run_atomic(
-            [f"REMOVE TABLE IF EXISTS {t}" for t in self.generator.registry.tables]
+            [f"REMOVE TABLE IF EXISTS {t}" for t in [*self.generator.registry.tables, *spaces]]
         )

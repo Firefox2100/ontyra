@@ -51,6 +51,7 @@ from ontyra.services.receipt import (
     is_follow_up,
     reference_receipt,
 )
+from ontyra.services.spaces import EmbeddingSpaces
 from ontyra.services.text import content_tokens, coverage
 from ontyra.services.validation import rev_state_id, similarity
 
@@ -198,6 +199,7 @@ class RecallService:
         embedder: Embedder | None = None,
         reranker: Reranker | None = None,
         rerank_top_n: int = 30,
+        spaces: EmbeddingSpaces | None = None,
     ) -> None:
         self.store = store
         self.ontology = ontology
@@ -205,6 +207,8 @@ class RecallService:
         self.cfg = settings
         self.now = now
         self.embedder = embedder
+        # the space whose vectors recall searches (the embedder's own)
+        self.spaces = spaces or (EmbeddingSpaces(store, embedder, now) if embedder else None)
         self.reranker = reranker
         self.rerank_top_n = rerank_top_n
         self._last_prune: datetime | None = None
@@ -380,12 +384,13 @@ class RecallService:
         )
         top = max((h.score for h in lexical), default=0.0)
         self._add(cands, lexical, "lexical", lambda s: s / top if top > 0 else 0.0)
-        if self.embedder is not None:
+        space = await self.spaces.active() if self.spaces is not None else None
+        if self.embedder is not None and space is not None:
             vec = await self.embedder.embed_query(text)
             self._add(
                 cands,
                 await self.store.search_vector(
-                    vec, owners, kinds=kinds, reference=reference, limit=n
+                    vec, owners, space=space, kinds=kinds, reference=reference, limit=n
                 ),
                 "vector",
                 self._vector_score,

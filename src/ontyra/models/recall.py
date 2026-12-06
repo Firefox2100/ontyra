@@ -26,7 +26,10 @@ class RecallSettings(Model):
     """Recall tuning (`ONTYRA_RECALL__*`). Defaults are hand-set starting points; the benchmark
     suite is where they get tuned."""
 
-    engine: Literal["legacy", "fusion"] = "legacy"  # which recall engine serves `recall`
+    # which recall engine serves `recall`. `auto` (default): `fusion` with a real embedding model
+    # (ONTYRA_EMBEDDING__PROVIDER=langchain), where it was benchmarked best; `legacy` with the
+    # built-in hash embedder or none, where `legacy` scores better (179 vs 144 of 362 cases)
+    engine: Literal["auto", "legacy", "fusion"] = "auto"
     machine: str = "localhost"  # host id for `file:` URIs without one
     candidates: int = 40  # per lane (legacy engine)
     # --- fusion engine ---

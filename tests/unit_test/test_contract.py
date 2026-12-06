@@ -80,3 +80,13 @@ def test_the_configuration_reference_is_current() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stdout
+
+
+def test_the_mcp_tool_reference_is_current() -> None:
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/export_mcp_docs.py"), "--check"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout

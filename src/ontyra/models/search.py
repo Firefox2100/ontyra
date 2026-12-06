@@ -7,7 +7,7 @@ what was delivered and why).
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from ontyra.models.base import (
     ActorRef,
@@ -43,17 +43,24 @@ class SearchDoc(Record):
     created_at: datetime
 
 
-@registry.table("embedding")
-class Embedding(Record):
-    """Vector of a revision's text under one model. The HNSW index dimension is configured."""
+@registry.table("embedding_space")
+class EmbeddingSpace(Record):
+    """One embedding model's vectors: which model (name, dimension, document prefix), where they
+    are and where the space stands. The vectors live in a table of their own, named like the
+    record id (`vec_<id>`, one row per live revision, row id = revision id, with its own vector
+    index); those tables are created and removed at run time, outside the frozen schema.
 
-    rev: Annotated[RevRef, Indexed(unique=True)]
-    owner: OwnerRef
-    kind: KindName
-    scope: Scope = "contextual"
+    `active`: what recall searches. `building`: being filled before a switch (`ontyra index
+    prepare`). `retired`: the previous active space, kept until the new one has a vector for
+    every live revision (so switching back is instant), then dropped.
+    """
+
     model: str
-    vector: list[float]
+    dimension: int
+    document_prefix: str = ""
+    state: Literal["building", "active", "retired"]
     created_at: datetime
+    activated_at: datetime | None = None
 
 
 @registry.table("delivery")

@@ -656,9 +656,7 @@ class MemoryService:
             raise errors.NotFoundError(f"{memory} does not exist")
         return await self._view(mem)
 
-    async def get_memories(
-        self, caller: Caller, memories: Sequence[RecordId]
-    ) -> list[MemoryView]:
+    async def get_memories(self, caller: Caller, memories: Sequence[RecordId]) -> list[MemoryView]:
         """Visible memories by id, in the caller's order.
 
         Operator surfaces use this to attach human-readable text to references without issuing
@@ -670,16 +668,11 @@ class MemoryService:
         found = {
             memory_id: record
             for memory_id, record in records.items()
-            if isinstance(record, Memory)
-            and record.owner in visible
-            and record.current is not None
+            if isinstance(record, Memory) and record.owner in visible and record.current is not None
         }
+        currents = [memory.current for memory in found.values() if memory.current is not None]
         related = await self.store.get_many(
-            [
-                reference
-                for memory in found.values()
-                for reference in (memory.current, rev_state_id(memory.current))
-            ]
+            [reference for rev in currents for reference in (rev, rev_state_id(rev))]
         )
         views: dict[RecordId, MemoryView] = {}
         for memory_id, memory in found.items():

@@ -13,6 +13,7 @@ from ontyra.ports.storage import Hit, Store
 from ontyra.ports.writes import (
     Create,
     Delete,
+    DropVectors,
     ExpectCurrent,
     ExpectFields,
     Relate,
@@ -27,6 +28,7 @@ __all__ = [
     "Decider",
     "DecisionError",
     "Delete",
+    "DropVectors",
     "Embedder",
     "ExpectCurrent",
     "ExpectFields",

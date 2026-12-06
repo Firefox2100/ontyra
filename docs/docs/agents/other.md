@@ -18,11 +18,12 @@ Authenticate with `Authorization: Bearer <token>` when the daemon requires one (
 
 Two tool profiles, chosen with `ONTYRA_MCP__PROFILE`:
 
-- `lite` (default): `recall`, `check`, `briefing`, `ask`, `consult`, `get`, `remember`, `feedback`,
-  `check_source`, `concepts`, `propose_ontology_change`, `pending_proposals` and `amend`.
+- `lite` (default): `recall`, `check`, `briefing`, `ask`, `consult`, `get`, `remember`, `correct`,
+  `forget`, `feedback`, `check_source`, `concepts`, `propose_ontology_change`, `pending_proposals`
+  and `amend`.
 - `full`: adds search and browsing, duplicate detection, maintenance tasks, feedback review,
-  ontology history, and the human review tools. The generated
-  `integrations/contract/mcp-tools-full.json` file is the exact list for the current source tree.
+  ontology history, and the human review tools. Every tool, its description and its arguments are
+  in the [MCP tool reference](../reference/mcp-tools.md).
 
 Give the agent the `ontyra-memory` skill (`integrations/skills/ontyra-memory/SKILL.md`
 in the repository; `integrations/skills/install.sh` copies it to `~/.agents/skills`) so it knows when to

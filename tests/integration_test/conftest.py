@@ -87,7 +87,7 @@ async def database(request: pytest.FixtureRequest) -> AsyncIterator[Database]:
 @pytest.fixture
 async def schema(database: Database) -> SchemaManager:
     """The database with the full registered schema applied."""
-    manager = SchemaManager(database, embedding_dim=256)  # the default hash embedder
+    manager = SchemaManager(database)  # the default hash embedder
     await manager.apply()
     return manager
 

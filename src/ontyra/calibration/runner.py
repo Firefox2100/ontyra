@@ -106,7 +106,7 @@ async def _scratch(settings: Settings, embedding_dim: int) -> tuple[Database, Ca
             await db.close()
 
         try:
-            await SchemaManager(db, embedding_dim=embedding_dim).apply()
+            await SchemaManager(db).apply()
         except BaseException:
             await drop()
             raise
@@ -116,7 +116,7 @@ async def _scratch(settings: Settings, embedding_dim: int) -> tuple[Database, Ca
         await db.close()
 
     try:
-        await SchemaManager(db, embedding_dim=embedding_dim).apply()
+        await SchemaManager(db).apply()
     except BaseException:
         await close()
         raise

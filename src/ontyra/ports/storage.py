@@ -76,11 +76,39 @@ class Store(Protocol):
         vector: Sequence[float],
         owners: Sequence[RecordId],
         *,
+        space: str,
         kinds: Sequence[str] = (),
         reference: bool | None = False,
         limit: int = 50,
     ) -> list[Hit]:
-        """Nearest live revisions by cosine similarity (`score` in [-1, 1]), best first."""
+        """Nearest live revisions in one embedding space by cosine similarity (`score` in
+        [-1, 1]), best first. Revisions with no vector in that space are not found."""
+        ...
+
+    async def define_space(self, space: str, dimension: int) -> None:
+        """Create an embedding space's table and vector index (idempotent)."""
+        ...
+
+    async def drop_space(self, space: str) -> None:
+        """Remove an embedding space's table, vectors and index."""
+        ...
+
+    async def put_vectors(
+        self, space: str, rows: Sequence[tuple[SearchDoc, Sequence[float]]], now: datetime
+    ) -> None:
+        """Store the vectors of live documents in one space."""
+        ...
+
+    async def vectors(self, space: str, revs: Sequence[RecordId]) -> dict[RecordId, list[float]]:
+        """The vectors these revisions have in one space (absent ones are left out)."""
+        ...
+
+    async def count_vectors(self, space: str) -> int:
+        """How many live revisions have a vector in one space."""
+        ...
+
+    async def count_docs(self) -> int:
+        """How many live revisions the search index holds."""
         ...
 
     async def docs(
@@ -136,8 +164,8 @@ class Store(Protocol):
         """Recall traces created before `before` that no feedback event cites."""
         ...
 
-    async def unembedded(self, model: str, limit: int = 64) -> list[SearchDoc]:
-        """Live index rows that have no vector under `model`."""
+    async def unembedded(self, space: str, limit: int = 64) -> list[SearchDoc]:
+        """Live index rows that have no vector in one space."""
         ...
 
     async def edges(

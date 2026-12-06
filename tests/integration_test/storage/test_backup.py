@@ -25,7 +25,7 @@ async def test_an_export_restores_into_an_empty_database(server: str, tmp_path: 
         server, namespace="test", database=source, username="root", password="root"
     )
     try:
-        await SchemaManager(db, embedding_dim=256).apply()
+        await SchemaManager(db).apply()
         await db.query("CREATE actor:a SET kind = 'human', name = 'alice'")
     finally:
         await db.close()

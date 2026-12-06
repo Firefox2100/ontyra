@@ -2,16 +2,16 @@
 title: Deploying with Docker
 ---
 
-The repository ships a `Dockerfile` and a `compose.yaml` that run SurrealDB and the daemon
-together, with state in a bind-mounted `./data` directory.
+Each release publishes the daemon as a Docker image, `firefox2100/ontyra` on Docker Hub (tags
+`1.2.3`, `1.2`, `1` and `latest`). The repository's `compose.yaml` runs it together with SurrealDB,
+with state in a bind-mounted `./data` directory.
 
 ## Run it
 
 ```bash
 git clone https://github.com/Firefox2100/ontyra.git ontyra && cd ontyra
 cp .env.example .env            # set ONTYRA_DB_PASSWORD
-docker build --build-arg VERSION=0.1.0 -t ontyra:local .
-docker compose up -d
+docker compose up -d            # pulls firefox2100/ontyra at this checkout's version
 curl -s localhost:8787/health
 ```
 
@@ -27,8 +27,34 @@ off) with `413`, and the request models cap text length and the number of operat
 edge.
 
 To keep the deployment outside the checkout, copy `compose.yaml` and `.env` to a directory of
-your choice, leave `image: ontyra:local` and run `docker compose up -d` there. After pulling a
-new version, rebuild the image and run `docker compose up -d` again; the data stays in `./data`.
+your choice and run `docker compose up -d` there. `ONTYRA_VERSION` in `.env` chooses the image
+version (a checkout's compose file defaults to its own). To run your own build instead,
+`docker compose build` builds the image from the checkout.
+
+## Upgrades
+
+To upgrade, set `ONTYRA_VERSION` to the new release (or check out its tag) and run
+`docker compose up -d`. The data stays in `./data`. When the new version's database schema is newer, the daemon
+migrates it as it starts:
+
+1. With scheduled exports on (`ONTYRA_BACKUP__DIR`, see below), it first exports the whole
+   database to `upgrade-<from>-to-<to>-<time>.surql` in that directory. These files are never
+   pruned, and restoring one is the way back.
+2. It runs the pending migrations in order and records each one in the database.
+
+Migrations only go forward. A database that a newer release has already migrated is refused by
+an older one, which leaves it untouched. To go back, run the newer release again, or import the
+export taken before the upgrade into an empty database. To migrate by hand instead, set
+`ONTYRA_DB__MIGRATE=manual`. The daemon then refuses to start until you have run the migrations:
+
+```bash
+docker compose run --rm ontyra db status     # schema revision, pending migrations, anything stray
+docker compose run --rm ontyra db upgrade    # run the pending migrations
+docker compose run --rm ontyra db history    # every migration this version knows
+```
+
+The schema was frozen at 1.0 (revision `0001`). A database made before that is adopted by the
+first migration: fields an older daemon had not defined yet are added, and nothing is removed.
 
 ## What the compose file sets up
 
@@ -47,8 +73,11 @@ The compose file expects an embedding model at `ONTYRA_EMBED_URL` (default
 `http://127.0.0.1:8081/v1`, model `ONTYRA_EMBED_MODEL` = `qwen3-embedding-8b`, dimension
 `ONTYRA_EMBED_DIM` = 4096). Without one, embeddings fail quietly and recall falls back to text
 search only. Set the three variables in `.env` to your own server and model, and set
-`ONTYRA_ABSTAIN_COSINE` for it (see [Embeddings](./embeddings.md)). If you change the model
-after storing memories, re-embed: wipe and start over (pre-release).
+`ONTYRA_ABSTAIN_COSINE` for it (see [Embeddings](./embeddings.md)). Changing the model later
+keeps your memories. Set the new model in `.env`, run `docker compose run --rm ontyra index
+prepare --yes` (a one-off container with the new settings; the running daemon keeps the old
+ones), then `docker compose up -d` to switch at once (see
+[Changing the embedding model](./embeddings.md#changing-the-embedding-model)).
 
 ## Backups
 
@@ -61,7 +90,8 @@ ontyra db import backups/ontyra-....surql --yes   # into an EMPTY database (refu
 ```
 
 It reads the same `ONTYRA_DB__*` settings as the daemon and needs a SurrealDB server (not an
-embedded database). Take an export before every upgrade that changes the schema.
+embedded database). The daemon takes one by itself before a schema upgrade when scheduled
+exports are on; without them, take one yourself before upgrading.
 
 **Scheduled exports** (create `./backups` first with `mkdir -p backups`, otherwise Docker creates it
 owned by root and the daemon cannot write there): set `ONTYRA_BACKUP__DIR` and the daemon exports by itself every
@@ -75,5 +105,6 @@ memories: keep them as private as the database. Copying `./data/surrealdb` with 
 ## Without Docker
 
 [Quick start](../quick-start.md) runs the daemon straight from a checkout with an embedded
-database; for a separate SurrealDB point `ONTYRA_DB__URL` at it (`ws://host:port/rpc`, with `ONTYRA_DB__USERNAME` and `ONTYRA_DB__PASSWORD`). The daemon applies
-the schema when it starts.
+database; for a separate SurrealDB point `ONTYRA_DB__URL` at it (`ws://host:port/rpc`, with `ONTYRA_DB__USERNAME` and `ONTYRA_DB__PASSWORD`). The daemon creates
+or migrates the schema when it starts (see [Upgrades](#upgrades); with an embedded database there
+is no automatic export, so copy its directory first).

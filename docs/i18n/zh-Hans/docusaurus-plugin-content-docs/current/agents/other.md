@@ -18,8 +18,8 @@ title: 其他客户端（MCP 与 REST）
 
 用 `ONTYRA_MCP__PROFILE` 选择两种工具档之一：
 
-- `lite`（默认）：`recall`、`check`、`briefing`、`ask`、`consult`、`get`、`remember`、`feedback`、`check_source`、`concepts`、`propose_ontology_change`、`pending_proposals` 和 `amend`。
-- `full`：增加搜索与浏览、重复检测、维护任务、反馈审核、本体历史，以及面向人类的审核工具。当前源码树的确切清单见生成文件 `integrations/contract/mcp-tools-full.json`。
+- `lite`（默认）：`recall`、`check`、`briefing`、`ask`、`consult`、`get`、`remember`、`correct`、`forget`、`feedback`、`check_source`、`concepts`、`propose_ontology_change`、`pending_proposals` 和 `amend`。
+- `full`：增加搜索与浏览、重复检测、维护任务、反馈审核、本体历史，以及面向人类的审核工具。每个工具的说明和参数见 [MCP 工具参考](../reference/mcp-tools.md)。
 
 请为智能体安装 `ontyra-memory` 技能。文件位于 `integrations/skills/ontyra-memory/SKILL.md`，也可以运行 `integrations/skills/install.sh` 将它复制到 `~/.agents/skills`。该技能说明何时调取记忆、如何限定写入内容的适用范围，以及如何在执行有副作用的操作前进行检查。
 

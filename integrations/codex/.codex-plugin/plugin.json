@@ -1,8 +1,8 @@
 {
   "name": "ontyra",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Ontyra long-term memory: a briefing at session start, recall on each prompt, MCP tools to read and write memory, and a skill that says how.",
-  "license": "MIT",
+  "license": "GPL-3.0-or-later",
   "keywords": ["memory", "mcp", "ontyra"],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",

@@ -3,15 +3,21 @@
 from ontyra.app import Application
 from ontyra.models import RecordId
 from ontyra.models.proposals import ProposalRequest, RetractMemory, ReviseMemory, SupersedeMemory
-from ontyra.models.search import Embedding, SearchDoc
+from ontyra.models.search import SearchDoc
 from ontyra.services import Caller
-from ontyra.services.indexing import doc_id, embedding_id, search_text_of
+from ontyra.services.indexing import doc_id, search_text_of
 
 OWNERS = [RecordId("owner", "global")]
 
 
 async def live_docs(app: Application) -> list[SearchDoc]:
     return await app.recall.store.docs(OWNERS)
+
+
+async def space_of(app: Application) -> str:
+    space = await app.spaces.active()
+    assert space is not None
+    return space
 
 
 async def test_commit_indexes_text_anchors_and_concepts(
@@ -33,8 +39,8 @@ async def test_commit_indexes_text_anchors_and_concepts(
 async def test_embeddings_follow_the_commit(app: Application, agent: Caller, remember) -> None:
     await remember("fact", "the api listens on port 8080")
     (doc,) = await live_docs(app)
-    emb = await app.recall.store.get(embedding_id(doc.rev))
-    assert isinstance(emb, Embedding) and emb.model == "hash-256" and len(emb.vector) == 256
+    vectors = await app.recall.store.vectors(await space_of(app), [doc.rev])
+    assert len(vectors[doc.rev]) == 256
 
 
 async def test_revision_replaces_the_index_entry(app: Application, agent: Caller, remember) -> None:
@@ -48,7 +54,8 @@ async def test_revision_replaces_the_index_entry(app: Application, agent: Caller
     )
     (after,) = await live_docs(app)
     assert after.rev != before.rev and "9090" in after.text
-    assert await app.recall.store.get(embedding_id(before.rev)) is None
+    space = await space_of(app)
+    assert set(await app.recall.store.vectors(space, [before.rev, after.rev])) == {after.rev}
 
 
 async def test_supersede_and_retract_remove_index_entries(
@@ -76,14 +83,14 @@ async def test_rebuild_recreates_the_index_from_revisions(
     await remember("fact", "beta")
     store = app.recall.store
     for d in await live_docs(app):
-        from ontyra.ports import Delete
+        from ontyra.ports import Delete, DropVectors
 
-        await store.apply([Delete(doc_id(d.rev)), Delete(embedding_id(d.rev))])
+        await store.apply([Delete(doc_id(d.rev)), DropVectors(d.rev)])
     assert await live_docs(app) == []
     assert await app.indexer.rebuild_docs() == 2
     assert len(await live_docs(app)) == 2
     assert await app.indexer.backfill() == 2  # vectors come back too
-    assert await store.unembedded("hash-256") == []
+    assert await store.unembedded(await space_of(app)) == []
 
 
 async def test_a_failing_embedder_does_not_block_commits(
@@ -102,8 +109,7 @@ async def test_a_failing_embedder_does_not_block_commits(
     mem = await remember("fact", "committed anyway")
     assert (await app.memory.get_memory(agent, mem)).text == "committed anyway"
     (doc,) = await live_docs(app)
-    assert await app.recall.store.get(embedding_id(doc.rev)) is None
-    assert [d.rev for d in await app.recall.store.unembedded("hash-256")] == [doc.rev]
+    assert [d.rev for d in await app.recall.store.unembedded(await space_of(app))] == [doc.rev]
 
 
 def test_search_text_covers_kind_fields() -> None:

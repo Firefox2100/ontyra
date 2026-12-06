@@ -35,6 +35,7 @@ from ontyra.services.context import Caller
 from ontyra.services.ontology import OntologyService
 from ontyra.services.recall import Candidate, RecallService, Resolved
 from ontyra.services.scorelayer import FEATURES, ScoreLayer
+from ontyra.services.spaces import EmbeddingSpaces
 from ontyra.services.text import coverage
 
 log = logging.getLogger(__name__)
@@ -65,6 +66,9 @@ class FusionResult:
     decided: bool = False  # the decision model answered for this request
     none: float | None = None  # its probability that none of the candidates applies
     order: list[Candidate] = field(default_factory=lambda: [])  # every candidate, best first
+    # a lane matched something before applicability filtering (lexical hit, cosine above the
+    # vector floor): an empty result is then "does not apply here", not "nothing matches"
+    matched: bool = False
 
 
 def _probability(score: float) -> float:
@@ -104,6 +108,7 @@ class FusionRecallService(RecallService):
         rerank_top_n: int = 30,
         decider: Decider | None = None,
         layer: ScoreLayer | None = None,
+        spaces: EmbeddingSpaces | None = None,
     ) -> None:
         super().__init__(
             store,
@@ -114,6 +119,7 @@ class FusionRecallService(RecallService):
             embedder=embedder,
             reranker=reranker,
             rerank_top_n=rerank_top_n,
+            spaces=spaces,
         )
         self.decider = decider
         self.layer = layer
@@ -144,10 +150,11 @@ class FusionRecallService(RecallService):
             text, owners, kinds=kinds, reference=False, limit=n
         ):
             entry(hit.rev).bm25 = hit.score
-        if self.embedder is not None:
+        space = await self.spaces.active() if self.spaces is not None else None
+        if self.embedder is not None and space is not None:
             vector = await self.embedder.embed_query(text)
             for hit in await self.store.search_vector(
-                vector, owners, kinds=kinds, reference=False, limit=n
+                vector, owners, space=space, kinds=kinds, reference=False, limit=n
             ):
                 entry(hit.rev).cosine = hit.score
         for w, doc, why in await self.concept_lane(text, ctx, owners, kinds, n):
@@ -155,6 +162,10 @@ class FusionRecallService(RecallService):
             cands[doc.rev].doc = doc
             cands[doc.rev].why.append(why)
 
+        matched = any(
+            raw[r].bm25 or (raw[r].cosine or 0.0) > cfg.vector_floor or raw[r].concept
+            for r in cands
+        )
         visible = await self.hydrate(cands, ctx, topics=text)  # applicability before ranking
         pool = {c.rev: c for c in visible}
         top_bm25 = max((raw[r].bm25 or 0.0 for r in pool), default=0.0)
@@ -182,13 +193,14 @@ class FusionRecallService(RecallService):
             ranked.sort(key=lambda c: (-raw[c.rev].final, str(c.rev)))
         if not cut:
             self._describe(ranked, raw)
-            return FusionResult(ranked, raw, order=ranked)
+            return FusionResult(ranked, raw, order=ranked, matched=matched)
         if cosines and top_cos < cfg.abstain_cosine:
             self._describe(ranked, raw)
             dropped = [
-                {"rev": str(c.rev), "reason": "silent: best cosine below abstain"} for c in ranked
+                {"rev": str(c.rev), "reason": "below threshold: best cosine below abstain"}
+                for c in ranked
             ]
-            return FusionResult([], raw, True, dropped, order=ranked)
+            return FusionResult([], raw, True, dropped, order=ranked, matched=matched)
         judgement = None
         if self.decider is not None and situation is not None and ranked:
             judgement = await self._decide(situation, ranked, raw)
@@ -222,6 +234,7 @@ class FusionRecallService(RecallService):
             judgement is not None,
             judgement.none if judgement else None,
             ranked,
+            matched,
         )
 
     def _weigh_sources(
@@ -346,6 +359,7 @@ class FusionRecallService(RecallService):
             ctx,
             result.dropped,
             self._scoring(result),
+            saw_candidates=result.matched,
         )
 
     async def _is_filler(self, text: str) -> bool:

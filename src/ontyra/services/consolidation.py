@@ -25,11 +25,11 @@ from ontyra.models.consolidation import (
     UpdateCandidate,
 )
 from ontyra.models.kinds import RevisionBase
-from ontyra.models.search import Embedding, SearchDoc
+from ontyra.models.search import SearchDoc
 from ontyra.ports import DecisionError, Embedder, StatementComparer, Store
 from ontyra.services.context import Caller
 from ontyra.services.dedupe import anchors_compatible, is_update
-from ontyra.services.indexing import embedding_id
+from ontyra.services.spaces import EmbeddingSpaces
 
 log = logging.getLogger(__name__)
 
@@ -41,11 +41,13 @@ class ConsolidationService:
         embedder: Embedder | None,
         settings: ConsolidationSettings,
         comparer: StatementComparer | None = None,
+        spaces: EmbeddingSpaces | None = None,
     ) -> None:
         self.store = store
         self.embedder = embedder
         self.settings = settings
         self.comparer = comparer
+        self.spaces = spaces
 
     async def scan(self, caller: Caller, request: ScanRequest) -> ScanReport:
         cfg = self.settings
@@ -61,15 +63,14 @@ class ConsolidationService:
             report.note = "no embedder is configured: duplicates are found by similarity"
             return report
         by_rev = {d.rev: d for d in docs}
-        found = await self.store.get_many([embedding_id(d.rev) for d in docs])
-        vectors = {
-            e.rev: e.vector
-            for e in found.values()
-            if isinstance(e, Embedding) and e.model == self.embedder.name
-        }
+        space = await self.spaces.active() if self.spaces is not None else None
+        if space is None:
+            report.note = "no embedding space is active: nothing to compare"
+            return report
+        vectors = await self.store.vectors(space, [d.rev for d in docs])
         report.unembedded = len(docs) - len(vectors)
 
-        pairs = await self._candidates(docs, by_rev, vectors)
+        pairs = await self._candidates(docs, by_rev, vectors, space)
         texts = await self._texts({r for pair in pairs for r in pair[:2]})
         duplicates: list[tuple[PairScore, SearchDoc, SearchDoc]] = []
         for a_rev, b_rev, cosine in pairs:
@@ -96,6 +97,7 @@ class ConsolidationService:
         docs: Sequence[SearchDoc],
         by_rev: dict[RecordId, SearchDoc],
         vectors: dict[RecordId, list[float]],
+        space: str,
     ) -> list[tuple[RecordId, RecordId, float]]:
         """Close same-kind, same-owner pairs that apply in a common place, each once."""
         seen: set[tuple[str, str]] = set()
@@ -107,6 +109,7 @@ class ConsolidationService:
             hits = await self.store.search_vector(
                 vector,
                 [doc.owner],
+                space=space,
                 kinds=[doc.kind],
                 reference=None,
                 limit=self.settings.neighbours + 1,

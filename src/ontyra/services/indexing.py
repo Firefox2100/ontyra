@@ -7,6 +7,7 @@ missing or slow embedder never blocks writing a memory.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable, Sequence
 from datetime import datetime
@@ -17,8 +18,9 @@ from pydantic import BaseModel
 from ontyra.models import RecordId
 from ontyra.models.core import Memory
 from ontyra.models.kinds import RevisionBase
-from ontyra.models.search import Embedding, SearchDoc
+from ontyra.models.search import SearchDoc
 from ontyra.ports import Embedder, Store, Upsert
+from ontyra.services.spaces import EmbeddingSpaces
 
 log = logging.getLogger(__name__)
 
@@ -80,17 +82,18 @@ def doc_id(rev: RecordId) -> RecordId:
     return RecordId("search_doc", rev.id)
 
 
-def embedding_id(rev: RecordId) -> RecordId:
-    return RecordId("embedding", rev.id)
-
-
 class IndexService:
     def __init__(
-        self, store: Store, embedder: Embedder | None, now: Callable[[], datetime]
+        self,
+        store: Store,
+        embedder: Embedder | None,
+        now: Callable[[], datetime],
+        spaces: EmbeddingSpaces | None = None,
     ) -> None:
         self.store = store
         self.embedder = embedder
         self.now = now
+        self.spaces = spaces or EmbeddingSpaces(store, embedder, now)
 
     async def embed(self, revs: Sequence[RecordId]) -> int:
         """Embed the live documents of `revs` (best effort: failures are logged, not raised)."""
@@ -98,48 +101,70 @@ class IndexService:
             return 0
         try:
             docs = await self.store.get_many([doc_id(r) for r in revs])
-            return await self._embed_docs([d for d in docs.values() if isinstance(d, SearchDoc)])
+            space = await self.spaces.active()
+            found = [d for d in docs.values() if isinstance(d, SearchDoc)]
+            return await self._embed_docs(space, found)
         except Exception:
             log.exception("embedding failed; documents stay searchable by text")
             return 0
 
-    async def _embed_docs(self, docs: Sequence[SearchDoc]) -> int:
-        if self.embedder is None or not docs:
+    async def _embed_docs(self, space: str | None, docs: Sequence[SearchDoc]) -> int:
+        if self.embedder is None or space is None or not docs:
             return 0
         vectors = await self.embedder.embed_documents([d.text for d in docs])
-        now = self.now()
-        await self.store.apply(
-            [
-                Upsert.of(
-                    embedding_id(d.rev),
-                    Embedding(
-                        rev=d.rev,
-                        owner=d.owner,
-                        kind=d.kind,
-                        scope=d.scope,
-                        model=self.embedder.name,
-                        vector=v,
-                        created_at=now,
-                    ),
-                )
-                for d, v in zip(docs, vectors, strict=True)
-            ]
-        )
+        await self.store.put_vectors(space, list(zip(docs, vectors, strict=True)), self.now())
         return len(docs)
 
-    async def backfill(self, batch: int = 64, max_batches: int = 100) -> int:
-        """Embed every live document that has no vector under the current model."""
+    async def backfill(
+        self,
+        batch: int = 64,
+        max_batches: int = 100,
+        *,
+        space: str | None = None,
+        progress: Callable[[int], None] | None = None,
+    ) -> int:
+        """Embed every live document that has no vector in the active space (or in `space`,
+        one being prepared). When the active space is complete, retired spaces are dropped."""
         if self.embedder is None:
             return 0
+        target = space or await self.spaces.active()
+        if target is None:
+            return 0
         total = 0
+        complete = False
         for _ in range(max_batches):
-            docs = await self.store.unembedded(self.embedder.name, limit=batch)
+            docs = await self.store.unembedded(target, limit=batch)
             if not docs:
+                complete = True
                 break
-            done = await self._embed_docs(docs)
+            done = await self._embed_docs(target, docs)
             if done == 0:  # nothing took: the same documents would come back for ever
                 break
             total += done
+            if progress is not None:
+                progress(total)
+        if complete and space is None:
+            await self.spaces.drop_retired_when_complete()
+        return total
+
+    async def catch_up(self) -> int:
+        """At start: activate the configured space and embed whatever it lacks (after a model
+        switch, everything; normally nothing), then drop spaces it has replaced. Runs in the
+        background; recall uses text and concepts for memories not embedded yet."""
+        if self.embedder is None:
+            return 0
+        total = 0
+        try:
+            await self.spaces.active()
+            while done := await self.backfill(progress=None):
+                total += done
+                log.info("embedding space catch-up: %d memories embedded", total)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.warning(
+                "embedding space catch-up failed; the scheduled backfill retries", exc_info=True
+            )
         return total
 
     async def rebuild_docs(self) -> int:

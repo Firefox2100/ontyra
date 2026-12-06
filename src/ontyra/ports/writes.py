@@ -63,6 +63,13 @@ class Delete:
 
 
 @dataclass(frozen=True)
+class DropVectors:
+    """Remove a revision's vectors from every embedding space (it is no longer live)."""
+
+    rev: RecordId
+
+
+@dataclass(frozen=True)
 class ExpectCurrent:
     """Optimistic-concurrency guard: abort the whole batch if the memory's current revision
     is no longer `revision`."""
@@ -79,4 +86,4 @@ class ExpectFields:
     expected: dict[str, Any]
 
 
-Write = Create | Update | Upsert | Delete | Relate | ExpectCurrent | ExpectFields
+Write = Create | Update | Upsert | Delete | DropVectors | Relate | ExpectCurrent | ExpectFields

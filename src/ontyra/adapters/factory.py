@@ -26,13 +26,22 @@ def _instantiate(class_path: str | None, kwargs: dict[str, Any]) -> Any:
     return cls(**kwargs)
 
 
+def embedder_name(settings: EmbeddingSettings) -> str | None:
+    """The name `build_embedder` gives the embedder (without loading it); None for `none`."""
+    if settings.provider == "none":
+        return None
+    if settings.provider == "hash":
+        return f"hash-{settings.dimension}"
+    return settings.name or str(settings.kwargs.get("model") or settings.class_path)
+
+
 def build_embedder(settings: EmbeddingSettings) -> Embedder | None:
     if settings.provider == "none":
         return None
     if settings.provider == "hash":
         return HashEmbedder(settings.dimension)
     emb = _instantiate(settings.class_path, settings.kwargs)
-    name = settings.name or str(settings.kwargs.get("model") or settings.class_path)
+    name = embedder_name(settings) or ""  # never empty for a langchain provider
     return LangChainEmbedder(
         emb,
         name=name,

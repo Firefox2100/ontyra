@@ -1,0 +1,3074 @@
+{
+ "format": 1,
+ "tables": {
+  "source_check": {
+   "define": "DEFINE TABLE OVERWRITE source_check SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON source_check TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "uri": {
+     "ddl": "DEFINE FIELD OVERWRITE uri ON source_check TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "state": {
+     "ddl": "DEFINE FIELD OVERWRITE state ON source_check TYPE 'ok' | 'changed' | 'missing'",
+     "type": "'ok' | 'changed' | 'missing'",
+     "default": null,
+     "readonly": false
+    },
+    "checked_at": {
+     "ddl": "DEFINE FIELD OVERWRITE checked_at ON source_check TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "checked_by": {
+     "ddl": "DEFINE FIELD OVERWRITE checked_by ON source_check TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    },
+    "content_hash": {
+     "ddl": "DEFINE FIELD OVERWRITE content_hash ON source_check TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "note": {
+     "ddl": "DEFINE FIELD OVERWRITE note ON source_check TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "source_check_owner_idx": "DEFINE INDEX OVERWRITE source_check_owner_idx ON source_check FIELDS owner",
+    "source_check_uri_idx": "DEFINE INDEX OVERWRITE source_check_uri_idx ON source_check FIELDS uri"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "fact_rev": {
+   "define": "DEFINE TABLE OVERWRITE fact_rev SCHEMAFULL",
+   "fields": {
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON fact_rev TYPE record<memory> READONLY",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": true
+    },
+    "seq": {
+     "ddl": "DEFINE FIELD OVERWRITE seq ON fact_rev TYPE int READONLY",
+     "type": "int",
+     "default": null,
+     "readonly": true
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON fact_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "recorded_at": {
+     "ddl": "DEFINE FIELD OVERWRITE recorded_at ON fact_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "proposed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE proposed_by ON fact_rev TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "confidence": {
+     "ddl": "DEFINE FIELD OVERWRITE confidence ON fact_rev TYPE float DEFAULT 1.0 READONLY",
+     "type": "float",
+     "default": "1.0",
+     "readonly": true
+    },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON fact_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "about": {
+     "ddl": "DEFINE FIELD OVERWRITE about ON fact_rev TYPE array<record<concept>> DEFAULT [] READONLY",
+     "type": "array<record<concept>>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors ON fact_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].uri ON fact_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "anchors[*].match": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].match ON fact_rev TYPE 'subtree' | 'exact' DEFAULT 'subtree' READONLY",
+     "type": "'subtree' | 'exact'",
+     "default": "'subtree'",
+     "readonly": true
+    },
+    "qualifiers": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers ON fact_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "qualifiers[*].concept": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].concept ON fact_rev TYPE record<concept> READONLY",
+     "type": "record<concept>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].role": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].role ON fact_rev TYPE 'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger' READONLY",
+     "type": "'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger'",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].op": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].op ON fact_rev TYPE 'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between' DEFAULT 'has' READONLY",
+     "type": "'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between'",
+     "default": "'has'",
+     "readonly": true
+    },
+    "qualifiers[*].value": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].value ON fact_rev TYPE option<string | float | bool | array<string> | array<float>> READONLY",
+     "type": "option<string | float | bool | array<string> | array<float>>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].unit": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].unit ON fact_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].group": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].group ON fact_rev TYPE int DEFAULT 0 READONLY",
+     "type": "int",
+     "default": "0",
+     "readonly": true
+    },
+    "sources": {
+     "ddl": "DEFINE FIELD OVERWRITE sources ON fact_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "sources[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].uri ON fact_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].medium": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].medium ON fact_rev TYPE 'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other' DEFAULT 'other' READONLY",
+     "type": "'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other'",
+     "default": "'other'",
+     "readonly": true
+    },
+    "sources[*].locator": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].locator ON fact_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].quote": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].quote ON fact_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].title": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].title ON fact_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].content_hash": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].content_hash ON fact_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].retrieved_at": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].retrieved_at ON fact_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON fact_rev TYPE 'contextual' | 'universal' | 'topical' | 'reference' DEFAULT 'contextual' READONLY",
+     "type": "'contextual' | 'universal' | 'topical' | 'reference'",
+     "default": "'contextual'",
+     "readonly": true
+    },
+    "subject": {
+     "ddl": "DEFINE FIELD OVERWRITE subject ON fact_rev TYPE record<concept|resource> READONLY",
+     "type": "record<concept|resource>",
+     "default": null,
+     "readonly": true
+    },
+    "predicate": {
+     "ddl": "DEFINE FIELD OVERWRITE predicate ON fact_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "object": {
+     "ddl": "DEFINE FIELD OVERWRITE object ON fact_rev TYPE string | record<concept|resource> READONLY",
+     "type": "string | record<concept|resource>",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "fact_rev_no_delete": "DEFINE EVENT OVERWRITE fact_rev_no_delete ON TABLE fact_rev WHEN $event = \"DELETE\" THEN { THROW \"fact_rev is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "directive_rev": {
+   "define": "DEFINE TABLE OVERWRITE directive_rev SCHEMAFULL",
+   "fields": {
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON directive_rev TYPE record<memory> READONLY",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": true
+    },
+    "seq": {
+     "ddl": "DEFINE FIELD OVERWRITE seq ON directive_rev TYPE int READONLY",
+     "type": "int",
+     "default": null,
+     "readonly": true
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON directive_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "recorded_at": {
+     "ddl": "DEFINE FIELD OVERWRITE recorded_at ON directive_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "proposed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE proposed_by ON directive_rev TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "confidence": {
+     "ddl": "DEFINE FIELD OVERWRITE confidence ON directive_rev TYPE float DEFAULT 1.0 READONLY",
+     "type": "float",
+     "default": "1.0",
+     "readonly": true
+    },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON directive_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "about": {
+     "ddl": "DEFINE FIELD OVERWRITE about ON directive_rev TYPE array<record<concept>> DEFAULT [] READONLY",
+     "type": "array<record<concept>>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors ON directive_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].uri ON directive_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "anchors[*].match": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].match ON directive_rev TYPE 'subtree' | 'exact' DEFAULT 'subtree' READONLY",
+     "type": "'subtree' | 'exact'",
+     "default": "'subtree'",
+     "readonly": true
+    },
+    "qualifiers": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers ON directive_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "qualifiers[*].concept": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].concept ON directive_rev TYPE record<concept> READONLY",
+     "type": "record<concept>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].role": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].role ON directive_rev TYPE 'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger' READONLY",
+     "type": "'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger'",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].op": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].op ON directive_rev TYPE 'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between' DEFAULT 'has' READONLY",
+     "type": "'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between'",
+     "default": "'has'",
+     "readonly": true
+    },
+    "qualifiers[*].value": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].value ON directive_rev TYPE option<string | float | bool | array<string> | array<float>> READONLY",
+     "type": "option<string | float | bool | array<string> | array<float>>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].unit": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].unit ON directive_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].group": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].group ON directive_rev TYPE int DEFAULT 0 READONLY",
+     "type": "int",
+     "default": "0",
+     "readonly": true
+    },
+    "sources": {
+     "ddl": "DEFINE FIELD OVERWRITE sources ON directive_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "sources[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].uri ON directive_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].medium": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].medium ON directive_rev TYPE 'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other' DEFAULT 'other' READONLY",
+     "type": "'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other'",
+     "default": "'other'",
+     "readonly": true
+    },
+    "sources[*].locator": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].locator ON directive_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].quote": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].quote ON directive_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].title": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].title ON directive_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].content_hash": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].content_hash ON directive_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].retrieved_at": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].retrieved_at ON directive_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON directive_rev TYPE 'contextual' | 'universal' | 'topical' | 'reference' DEFAULT 'contextual' READONLY",
+     "type": "'contextual' | 'universal' | 'topical' | 'reference'",
+     "default": "'contextual'",
+     "readonly": true
+    },
+    "strength": {
+     "ddl": "DEFINE FIELD OVERWRITE strength ON directive_rev TYPE 'must' | 'should' | 'prefer' READONLY",
+     "type": "'must' | 'should' | 'prefer'",
+     "default": null,
+     "readonly": true
+    },
+    "polarity": {
+     "ddl": "DEFINE FIELD OVERWRITE polarity ON directive_rev TYPE 'do' | 'avoid' DEFAULT 'do' READONLY",
+     "type": "'do' | 'avoid'",
+     "default": "'do'",
+     "readonly": true
+    },
+    "rule": {
+     "ddl": "DEFINE FIELD OVERWRITE rule ON directive_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "rationale": {
+     "ddl": "DEFINE FIELD OVERWRITE rationale ON directive_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "directive_rev_no_delete": "DEFINE EVENT OVERWRITE directive_rev_no_delete ON TABLE directive_rev WHEN $event = \"DELETE\" THEN { THROW \"directive_rev is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "decision_rev": {
+   "define": "DEFINE TABLE OVERWRITE decision_rev SCHEMAFULL",
+   "fields": {
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON decision_rev TYPE record<memory> READONLY",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": true
+    },
+    "seq": {
+     "ddl": "DEFINE FIELD OVERWRITE seq ON decision_rev TYPE int READONLY",
+     "type": "int",
+     "default": null,
+     "readonly": true
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON decision_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "recorded_at": {
+     "ddl": "DEFINE FIELD OVERWRITE recorded_at ON decision_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "proposed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE proposed_by ON decision_rev TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "confidence": {
+     "ddl": "DEFINE FIELD OVERWRITE confidence ON decision_rev TYPE float DEFAULT 1.0 READONLY",
+     "type": "float",
+     "default": "1.0",
+     "readonly": true
+    },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON decision_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "about": {
+     "ddl": "DEFINE FIELD OVERWRITE about ON decision_rev TYPE array<record<concept>> DEFAULT [] READONLY",
+     "type": "array<record<concept>>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors ON decision_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].uri ON decision_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "anchors[*].match": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].match ON decision_rev TYPE 'subtree' | 'exact' DEFAULT 'subtree' READONLY",
+     "type": "'subtree' | 'exact'",
+     "default": "'subtree'",
+     "readonly": true
+    },
+    "qualifiers": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers ON decision_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "qualifiers[*].concept": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].concept ON decision_rev TYPE record<concept> READONLY",
+     "type": "record<concept>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].role": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].role ON decision_rev TYPE 'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger' READONLY",
+     "type": "'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger'",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].op": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].op ON decision_rev TYPE 'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between' DEFAULT 'has' READONLY",
+     "type": "'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between'",
+     "default": "'has'",
+     "readonly": true
+    },
+    "qualifiers[*].value": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].value ON decision_rev TYPE option<string | float | bool | array<string> | array<float>> READONLY",
+     "type": "option<string | float | bool | array<string> | array<float>>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].unit": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].unit ON decision_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].group": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].group ON decision_rev TYPE int DEFAULT 0 READONLY",
+     "type": "int",
+     "default": "0",
+     "readonly": true
+    },
+    "sources": {
+     "ddl": "DEFINE FIELD OVERWRITE sources ON decision_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "sources[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].uri ON decision_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].medium": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].medium ON decision_rev TYPE 'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other' DEFAULT 'other' READONLY",
+     "type": "'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other'",
+     "default": "'other'",
+     "readonly": true
+    },
+    "sources[*].locator": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].locator ON decision_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].quote": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].quote ON decision_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].title": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].title ON decision_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].content_hash": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].content_hash ON decision_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].retrieved_at": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].retrieved_at ON decision_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON decision_rev TYPE 'contextual' | 'universal' | 'topical' | 'reference' DEFAULT 'contextual' READONLY",
+     "type": "'contextual' | 'universal' | 'topical' | 'reference'",
+     "default": "'contextual'",
+     "readonly": true
+    },
+    "chosen": {
+     "ddl": "DEFINE FIELD OVERWRITE chosen ON decision_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "alternatives": {
+     "ddl": "DEFINE FIELD OVERWRITE alternatives ON decision_rev TYPE array<string> DEFAULT [] READONLY",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": true
+    },
+    "rationale": {
+     "ddl": "DEFINE FIELD OVERWRITE rationale ON decision_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "decided_at": {
+     "ddl": "DEFINE FIELD OVERWRITE decided_at ON decision_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "decision_rev_no_delete": "DEFINE EVENT OVERWRITE decision_rev_no_delete ON TABLE decision_rev WHEN $event = \"DELETE\" THEN { THROW \"decision_rev is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "event_rev": {
+   "define": "DEFINE TABLE OVERWRITE event_rev SCHEMAFULL",
+   "fields": {
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON event_rev TYPE record<memory> READONLY",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": true
+    },
+    "seq": {
+     "ddl": "DEFINE FIELD OVERWRITE seq ON event_rev TYPE int READONLY",
+     "type": "int",
+     "default": null,
+     "readonly": true
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON event_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "recorded_at": {
+     "ddl": "DEFINE FIELD OVERWRITE recorded_at ON event_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "proposed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE proposed_by ON event_rev TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "confidence": {
+     "ddl": "DEFINE FIELD OVERWRITE confidence ON event_rev TYPE float DEFAULT 1.0 READONLY",
+     "type": "float",
+     "default": "1.0",
+     "readonly": true
+    },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON event_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "about": {
+     "ddl": "DEFINE FIELD OVERWRITE about ON event_rev TYPE array<record<concept>> DEFAULT [] READONLY",
+     "type": "array<record<concept>>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors ON event_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].uri ON event_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "anchors[*].match": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].match ON event_rev TYPE 'subtree' | 'exact' DEFAULT 'subtree' READONLY",
+     "type": "'subtree' | 'exact'",
+     "default": "'subtree'",
+     "readonly": true
+    },
+    "qualifiers": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers ON event_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "qualifiers[*].concept": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].concept ON event_rev TYPE record<concept> READONLY",
+     "type": "record<concept>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].role": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].role ON event_rev TYPE 'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger' READONLY",
+     "type": "'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger'",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].op": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].op ON event_rev TYPE 'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between' DEFAULT 'has' READONLY",
+     "type": "'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between'",
+     "default": "'has'",
+     "readonly": true
+    },
+    "qualifiers[*].value": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].value ON event_rev TYPE option<string | float | bool | array<string> | array<float>> READONLY",
+     "type": "option<string | float | bool | array<string> | array<float>>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].unit": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].unit ON event_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].group": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].group ON event_rev TYPE int DEFAULT 0 READONLY",
+     "type": "int",
+     "default": "0",
+     "readonly": true
+    },
+    "sources": {
+     "ddl": "DEFINE FIELD OVERWRITE sources ON event_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "sources[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].uri ON event_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].medium": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].medium ON event_rev TYPE 'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other' DEFAULT 'other' READONLY",
+     "type": "'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other'",
+     "default": "'other'",
+     "readonly": true
+    },
+    "sources[*].locator": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].locator ON event_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].quote": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].quote ON event_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].title": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].title ON event_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].content_hash": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].content_hash ON event_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].retrieved_at": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].retrieved_at ON event_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON event_rev TYPE 'contextual' | 'universal' | 'topical' | 'reference' DEFAULT 'contextual' READONLY",
+     "type": "'contextual' | 'universal' | 'topical' | 'reference'",
+     "default": "'contextual'",
+     "readonly": true
+    },
+    "occurred_at": {
+     "ddl": "DEFINE FIELD OVERWRITE occurred_at ON event_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "participants": {
+     "ddl": "DEFINE FIELD OVERWRITE participants ON event_rev TYPE array<string> DEFAULT [] READONLY",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": true
+    },
+    "outcome": {
+     "ddl": "DEFINE FIELD OVERWRITE outcome ON event_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "event_rev_no_delete": "DEFINE EVENT OVERWRITE event_rev_no_delete ON TABLE event_rev WHEN $event = \"DELETE\" THEN { THROW \"event_rev is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "procedure_rev": {
+   "define": "DEFINE TABLE OVERWRITE procedure_rev SCHEMAFULL",
+   "fields": {
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON procedure_rev TYPE record<memory> READONLY",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": true
+    },
+    "seq": {
+     "ddl": "DEFINE FIELD OVERWRITE seq ON procedure_rev TYPE int READONLY",
+     "type": "int",
+     "default": null,
+     "readonly": true
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON procedure_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "recorded_at": {
+     "ddl": "DEFINE FIELD OVERWRITE recorded_at ON procedure_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "proposed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE proposed_by ON procedure_rev TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "confidence": {
+     "ddl": "DEFINE FIELD OVERWRITE confidence ON procedure_rev TYPE float DEFAULT 1.0 READONLY",
+     "type": "float",
+     "default": "1.0",
+     "readonly": true
+    },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON procedure_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "about": {
+     "ddl": "DEFINE FIELD OVERWRITE about ON procedure_rev TYPE array<record<concept>> DEFAULT [] READONLY",
+     "type": "array<record<concept>>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors ON procedure_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].uri ON procedure_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "anchors[*].match": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].match ON procedure_rev TYPE 'subtree' | 'exact' DEFAULT 'subtree' READONLY",
+     "type": "'subtree' | 'exact'",
+     "default": "'subtree'",
+     "readonly": true
+    },
+    "qualifiers": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers ON procedure_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "qualifiers[*].concept": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].concept ON procedure_rev TYPE record<concept> READONLY",
+     "type": "record<concept>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].role": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].role ON procedure_rev TYPE 'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger' READONLY",
+     "type": "'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger'",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].op": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].op ON procedure_rev TYPE 'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between' DEFAULT 'has' READONLY",
+     "type": "'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between'",
+     "default": "'has'",
+     "readonly": true
+    },
+    "qualifiers[*].value": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].value ON procedure_rev TYPE option<string | float | bool | array<string> | array<float>> READONLY",
+     "type": "option<string | float | bool | array<string> | array<float>>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].unit": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].unit ON procedure_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].group": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].group ON procedure_rev TYPE int DEFAULT 0 READONLY",
+     "type": "int",
+     "default": "0",
+     "readonly": true
+    },
+    "sources": {
+     "ddl": "DEFINE FIELD OVERWRITE sources ON procedure_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "sources[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].uri ON procedure_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].medium": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].medium ON procedure_rev TYPE 'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other' DEFAULT 'other' READONLY",
+     "type": "'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other'",
+     "default": "'other'",
+     "readonly": true
+    },
+    "sources[*].locator": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].locator ON procedure_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].quote": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].quote ON procedure_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].title": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].title ON procedure_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].content_hash": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].content_hash ON procedure_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].retrieved_at": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].retrieved_at ON procedure_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON procedure_rev TYPE 'contextual' | 'universal' | 'topical' | 'reference' DEFAULT 'contextual' READONLY",
+     "type": "'contextual' | 'universal' | 'topical' | 'reference'",
+     "default": "'contextual'",
+     "readonly": true
+    },
+    "trigger": {
+     "ddl": "DEFINE FIELD OVERWRITE trigger ON procedure_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "steps": {
+     "ddl": "DEFINE FIELD OVERWRITE steps ON procedure_rev TYPE array<object> READONLY",
+     "type": "array<object>",
+     "default": null,
+     "readonly": true
+    },
+    "steps[*].text": {
+     "ddl": "DEFINE FIELD OVERWRITE steps[*].text ON procedure_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "steps[*].optional": {
+     "ddl": "DEFINE FIELD OVERWRITE steps[*].optional ON procedure_rev TYPE bool DEFAULT false READONLY",
+     "type": "bool",
+     "default": "false",
+     "readonly": true
+    },
+    "preconditions": {
+     "ddl": "DEFINE FIELD OVERWRITE preconditions ON procedure_rev TYPE array<string> DEFAULT [] READONLY",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "procedure_rev_no_delete": "DEFINE EVENT OVERWRITE procedure_rev_no_delete ON TABLE procedure_rev WHEN $event = \"DELETE\" THEN { THROW \"procedure_rev is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "task_rev": {
+   "define": "DEFINE TABLE OVERWRITE task_rev SCHEMAFULL",
+   "fields": {
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON task_rev TYPE record<memory> READONLY",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": true
+    },
+    "seq": {
+     "ddl": "DEFINE FIELD OVERWRITE seq ON task_rev TYPE int READONLY",
+     "type": "int",
+     "default": null,
+     "readonly": true
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON task_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "recorded_at": {
+     "ddl": "DEFINE FIELD OVERWRITE recorded_at ON task_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "proposed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE proposed_by ON task_rev TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "confidence": {
+     "ddl": "DEFINE FIELD OVERWRITE confidence ON task_rev TYPE float DEFAULT 1.0 READONLY",
+     "type": "float",
+     "default": "1.0",
+     "readonly": true
+    },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON task_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "about": {
+     "ddl": "DEFINE FIELD OVERWRITE about ON task_rev TYPE array<record<concept>> DEFAULT [] READONLY",
+     "type": "array<record<concept>>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors ON task_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].uri ON task_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "anchors[*].match": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].match ON task_rev TYPE 'subtree' | 'exact' DEFAULT 'subtree' READONLY",
+     "type": "'subtree' | 'exact'",
+     "default": "'subtree'",
+     "readonly": true
+    },
+    "qualifiers": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers ON task_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "qualifiers[*].concept": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].concept ON task_rev TYPE record<concept> READONLY",
+     "type": "record<concept>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].role": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].role ON task_rev TYPE 'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger' READONLY",
+     "type": "'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger'",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].op": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].op ON task_rev TYPE 'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between' DEFAULT 'has' READONLY",
+     "type": "'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between'",
+     "default": "'has'",
+     "readonly": true
+    },
+    "qualifiers[*].value": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].value ON task_rev TYPE option<string | float | bool | array<string> | array<float>> READONLY",
+     "type": "option<string | float | bool | array<string> | array<float>>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].unit": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].unit ON task_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].group": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].group ON task_rev TYPE int DEFAULT 0 READONLY",
+     "type": "int",
+     "default": "0",
+     "readonly": true
+    },
+    "sources": {
+     "ddl": "DEFINE FIELD OVERWRITE sources ON task_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "sources[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].uri ON task_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].medium": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].medium ON task_rev TYPE 'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other' DEFAULT 'other' READONLY",
+     "type": "'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other'",
+     "default": "'other'",
+     "readonly": true
+    },
+    "sources[*].locator": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].locator ON task_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].quote": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].quote ON task_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].title": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].title ON task_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].content_hash": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].content_hash ON task_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].retrieved_at": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].retrieved_at ON task_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON task_rev TYPE 'contextual' | 'universal' | 'topical' | 'reference' DEFAULT 'contextual' READONLY",
+     "type": "'contextual' | 'universal' | 'topical' | 'reference'",
+     "default": "'contextual'",
+     "readonly": true
+    },
+    "due": {
+     "ddl": "DEFINE FIELD OVERWRITE due ON task_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "state": {
+     "ddl": "DEFINE FIELD OVERWRITE state ON task_rev TYPE 'open' | 'done' | 'cancelled' DEFAULT 'open' READONLY",
+     "type": "'open' | 'done' | 'cancelled'",
+     "default": "'open'",
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "task_rev_no_delete": "DEFINE EVENT OVERWRITE task_rev_no_delete ON TABLE task_rev WHEN $event = \"DELETE\" THEN { THROW \"task_rev is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "lesson_rev": {
+   "define": "DEFINE TABLE OVERWRITE lesson_rev SCHEMAFULL",
+   "fields": {
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON lesson_rev TYPE record<memory> READONLY",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": true
+    },
+    "seq": {
+     "ddl": "DEFINE FIELD OVERWRITE seq ON lesson_rev TYPE int READONLY",
+     "type": "int",
+     "default": null,
+     "readonly": true
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON lesson_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "recorded_at": {
+     "ddl": "DEFINE FIELD OVERWRITE recorded_at ON lesson_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "proposed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE proposed_by ON lesson_rev TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "confidence": {
+     "ddl": "DEFINE FIELD OVERWRITE confidence ON lesson_rev TYPE float DEFAULT 1.0 READONLY",
+     "type": "float",
+     "default": "1.0",
+     "readonly": true
+    },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON lesson_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "about": {
+     "ddl": "DEFINE FIELD OVERWRITE about ON lesson_rev TYPE array<record<concept>> DEFAULT [] READONLY",
+     "type": "array<record<concept>>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors ON lesson_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "anchors[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].uri ON lesson_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "anchors[*].match": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors[*].match ON lesson_rev TYPE 'subtree' | 'exact' DEFAULT 'subtree' READONLY",
+     "type": "'subtree' | 'exact'",
+     "default": "'subtree'",
+     "readonly": true
+    },
+    "qualifiers": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers ON lesson_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "qualifiers[*].concept": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].concept ON lesson_rev TYPE record<concept> READONLY",
+     "type": "record<concept>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].role": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].role ON lesson_rev TYPE 'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger' READONLY",
+     "type": "'necessary' | 'sufficient' | 'exclusion' | 'prerequisite' | 'trigger'",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].op": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].op ON lesson_rev TYPE 'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between' DEFAULT 'has' READONLY",
+     "type": "'has' | '=' | '!=' | '<' | '<=' | '>' | '>=' | 'in' | 'between'",
+     "default": "'has'",
+     "readonly": true
+    },
+    "qualifiers[*].value": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].value ON lesson_rev TYPE option<string | float | bool | array<string> | array<float>> READONLY",
+     "type": "option<string | float | bool | array<string> | array<float>>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].unit": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].unit ON lesson_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "qualifiers[*].group": {
+     "ddl": "DEFINE FIELD OVERWRITE qualifiers[*].group ON lesson_rev TYPE int DEFAULT 0 READONLY",
+     "type": "int",
+     "default": "0",
+     "readonly": true
+    },
+    "sources": {
+     "ddl": "DEFINE FIELD OVERWRITE sources ON lesson_rev TYPE array<object> DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "sources[*].uri": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].uri ON lesson_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].medium": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].medium ON lesson_rev TYPE 'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other' DEFAULT 'other' READONLY",
+     "type": "'file' | 'web' | 'pdf' | 'code' | 'media' | 'data' | 'other'",
+     "default": "'other'",
+     "readonly": true
+    },
+    "sources[*].locator": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].locator ON lesson_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].quote": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].quote ON lesson_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].title": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].title ON lesson_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].content_hash": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].content_hash ON lesson_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "sources[*].retrieved_at": {
+     "ddl": "DEFINE FIELD OVERWRITE sources[*].retrieved_at ON lesson_rev TYPE option<datetime> READONLY",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": true
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON lesson_rev TYPE 'contextual' | 'universal' | 'topical' | 'reference' DEFAULT 'contextual' READONLY",
+     "type": "'contextual' | 'universal' | 'topical' | 'reference'",
+     "default": "'contextual'",
+     "readonly": true
+    },
+    "situation": {
+     "ddl": "DEFINE FIELD OVERWRITE situation ON lesson_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "insight": {
+     "ddl": "DEFINE FIELD OVERWRITE insight ON lesson_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "do_instead": {
+     "ddl": "DEFINE FIELD OVERWRITE do_instead ON lesson_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "evidence": {
+     "ddl": "DEFINE FIELD OVERWRITE evidence ON lesson_rev TYPE array<record<episode>> DEFAULT [] READONLY",
+     "type": "array<record<episode>>",
+     "default": "[]",
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "lesson_rev_no_delete": "DEFINE EVENT OVERWRITE lesson_rev_no_delete ON TABLE lesson_rev WHEN $event = \"DELETE\" THEN { THROW \"lesson_rev is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "actor": {
+   "define": "DEFINE TABLE OVERWRITE actor SCHEMAFULL",
+   "fields": {
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON actor TYPE 'human' | 'agent' | 'tool' | 'service' | 'model'",
+     "type": "'human' | 'agent' | 'tool' | 'service' | 'model'",
+     "default": null,
+     "readonly": false
+    },
+    "name": {
+     "ddl": "DEFINE FIELD OVERWRITE name ON actor TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "harness": {
+     "ddl": "DEFINE FIELD OVERWRITE harness ON actor TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "trust": {
+     "ddl": "DEFINE FIELD OVERWRITE trust ON actor TYPE float DEFAULT 0.5",
+     "type": "float",
+     "default": "0.5",
+     "readonly": false
+    },
+    "meta": {
+     "ddl": "DEFINE FIELD OVERWRITE meta ON actor TYPE object FLEXIBLE DEFAULT {}",
+     "type": "object",
+     "default": "{}",
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "actor_name_idx": "DEFINE INDEX OVERWRITE actor_name_idx ON actor FIELDS name UNIQUE"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "owner": {
+   "define": "DEFINE TABLE OVERWRITE owner SCHEMAFULL",
+   "fields": {
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON owner TYPE 'global' | 'user' | 'agent'",
+     "type": "'global' | 'user' | 'agent'",
+     "default": null,
+     "readonly": false
+    },
+    "name": {
+     "ddl": "DEFINE FIELD OVERWRITE name ON owner TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {},
+   "events": {},
+   "cleanup": []
+  },
+  "user": {
+   "define": "DEFINE TABLE OVERWRITE user SCHEMAFULL",
+   "fields": {
+    "name": {
+     "ddl": "DEFINE FIELD OVERWRITE name ON user TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON user TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "permissions": {
+     "ddl": "DEFINE FIELD OVERWRITE permissions ON user TYPE array<'global_write' | 'admin'> DEFAULT []",
+     "type": "array<'global_write' | 'admin'>",
+     "default": "[]",
+     "readonly": false
+    },
+    "disabled": {
+     "ddl": "DEFINE FIELD OVERWRITE disabled ON user TYPE bool DEFAULT false",
+     "type": "bool",
+     "default": "false",
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON user TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "user_name_idx": "DEFINE INDEX OVERWRITE user_name_idx ON user FIELDS name UNIQUE"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "credential": {
+   "define": "DEFINE TABLE OVERWRITE credential SCHEMAFULL",
+   "fields": {
+    "user": {
+     "ddl": "DEFINE FIELD OVERWRITE user ON credential TYPE record<user>",
+     "type": "record<user>",
+     "default": null,
+     "readonly": false
+    },
+    "name": {
+     "ddl": "DEFINE FIELD OVERWRITE name ON credential TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON credential TYPE 'human' | 'agent'",
+     "type": "'human' | 'agent'",
+     "default": null,
+     "readonly": false
+    },
+    "harness": {
+     "ddl": "DEFINE FIELD OVERWRITE harness ON credential TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "token_hash": {
+     "ddl": "DEFINE FIELD OVERWRITE token_hash ON credential TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "token_hint": {
+     "ddl": "DEFINE FIELD OVERWRITE token_hint ON credential TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON credential TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "revoked_at": {
+     "ddl": "DEFINE FIELD OVERWRITE revoked_at ON credential TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "last_used_at": {
+     "ddl": "DEFINE FIELD OVERWRITE last_used_at ON credential TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "credential_token_hash_idx": "DEFINE INDEX OVERWRITE credential_token_hash_idx ON credential FIELDS token_hash UNIQUE"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "episode": {
+   "define": "DEFINE TABLE OVERWRITE episode SCHEMAFULL",
+   "fields": {
+    "occurred_at": {
+     "ddl": "DEFINE FIELD OVERWRITE occurred_at ON episode TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "actor": {
+     "ddl": "DEFINE FIELD OVERWRITE actor ON episode TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON episode TYPE record<owner> READONLY",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": true
+    },
+    "session": {
+     "ddl": "DEFINE FIELD OVERWRITE session ON episode TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "role": {
+     "ddl": "DEFINE FIELD OVERWRITE role ON episode TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "content": {
+     "ddl": "DEFINE FIELD OVERWRITE content ON episode TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "meta": {
+     "ddl": "DEFINE FIELD OVERWRITE meta ON episode TYPE object FLEXIBLE DEFAULT {} READONLY",
+     "type": "object",
+     "default": "{}",
+     "readonly": true
+    }
+   },
+   "indexes": {
+    "episode_occurred_at_idx": "DEFINE INDEX OVERWRITE episode_occurred_at_idx ON episode FIELDS occurred_at",
+    "episode_owner_idx": "DEFINE INDEX OVERWRITE episode_owner_idx ON episode FIELDS owner"
+   },
+   "events": {},
+   "cleanup": [
+    "REMOVE EVENT IF EXISTS episode_no_delete ON TABLE episode"
+   ]
+  },
+  "memory": {
+   "define": "DEFINE TABLE OVERWRITE memory SCHEMAFULL",
+   "fields": {
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON memory TYPE 'fact' | 'directive' | 'decision' | 'event' | 'procedure' | 'task' | 'lesson'",
+     "type": "'fact' | 'directive' | 'decision' | 'event' | 'procedure' | 'task' | 'lesson'",
+     "default": null,
+     "readonly": false
+    },
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON memory TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "current": {
+     "ddl": "DEFINE FIELD OVERWRITE current ON memory TYPE option<record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>>",
+     "type": "option<record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>>",
+     "default": null,
+     "readonly": false
+    },
+    "status": {
+     "ddl": "DEFINE FIELD OVERWRITE status ON memory TYPE 'active' | 'superseded' | 'retracted' | 'expired' DEFAULT 'active'",
+     "type": "'active' | 'superseded' | 'retracted' | 'expired'",
+     "default": "'active'",
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON memory TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {},
+   "events": {},
+   "cleanup": []
+  },
+  "rev_state": {
+   "define": "DEFINE TABLE OVERWRITE rev_state SCHEMAFULL",
+   "fields": {
+    "rev": {
+     "ddl": "DEFINE FIELD OVERWRITE rev ON rev_state TYPE record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "type": "record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "default": null,
+     "readonly": false
+    },
+    "state": {
+     "ddl": "DEFINE FIELD OVERWRITE state ON rev_state TYPE 'proposed' | 'tentative' | 'committed' | 'rejected'",
+     "type": "'proposed' | 'tentative' | 'committed' | 'rejected'",
+     "default": null,
+     "readonly": false
+    },
+    "lifecycle": {
+     "ddl": "DEFINE FIELD OVERWRITE lifecycle ON rev_state TYPE 'active' | 'superseded' | 'retracted' | 'expired' DEFAULT 'active'",
+     "type": "'active' | 'superseded' | 'retracted' | 'expired'",
+     "default": "'active'",
+     "readonly": false
+    },
+    "valid_from": {
+     "ddl": "DEFINE FIELD OVERWRITE valid_from ON rev_state TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "valid_to": {
+     "ddl": "DEFINE FIELD OVERWRITE valid_to ON rev_state TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "retracted_at": {
+     "ddl": "DEFINE FIELD OVERWRITE retracted_at ON rev_state TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "retract_reason": {
+     "ddl": "DEFINE FIELD OVERWRITE retract_reason ON rev_state TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "vetting": {
+     "ddl": "DEFINE FIELD OVERWRITE vetting ON rev_state TYPE 'vetted' | 'auto' DEFAULT 'vetted'",
+     "type": "'vetted' | 'auto'",
+     "default": "'vetted'",
+     "readonly": false
+    },
+    "stale": {
+     "ddl": "DEFINE FIELD OVERWRITE stale ON rev_state TYPE bool DEFAULT false",
+     "type": "bool",
+     "default": "false",
+     "readonly": false
+    },
+    "stale_reason": {
+     "ddl": "DEFINE FIELD OVERWRITE stale_reason ON rev_state TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "rev_state_rev_idx": "DEFINE INDEX OVERWRITE rev_state_rev_idx ON rev_state FIELDS rev UNIQUE"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "supersedes": {
+   "define": "DEFINE TABLE OVERWRITE supersedes TYPE RELATION IN fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev OUT fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev ENFORCED SCHEMAFULL",
+   "fields": {
+    "reason_code": {
+     "ddl": "DEFINE FIELD OVERWRITE reason_code ON supersedes TYPE 'corrected' | 'outdated' | 'refined' | 'merged' | 'resolved_contradiction' | 'source_retracted' READONLY",
+     "type": "'corrected' | 'outdated' | 'refined' | 'merged' | 'resolved_contradiction' | 'source_retracted'",
+     "default": null,
+     "readonly": true
+    },
+    "reason": {
+     "ddl": "DEFINE FIELD OVERWRITE reason ON supersedes TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON supersedes TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON supersedes TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "supersedes_no_delete": "DEFINE EVENT OVERWRITE supersedes_no_delete ON TABLE supersedes WHEN $event = \"DELETE\" THEN { THROW \"supersedes is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "contradicts": {
+   "define": "DEFINE TABLE OVERWRITE contradicts TYPE RELATION IN fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev OUT fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev ENFORCED SCHEMAFULL",
+   "fields": {
+    "reason": {
+     "ddl": "DEFINE FIELD OVERWRITE reason ON contradicts TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON contradicts TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON contradicts TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "contradicts_no_delete": "DEFINE EVENT OVERWRITE contradicts_no_delete ON TABLE contradicts WHEN $event = \"DELETE\" THEN { THROW \"contradicts is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "overrides": {
+   "define": "DEFINE TABLE OVERWRITE overrides TYPE RELATION IN fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev OUT fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev ENFORCED SCHEMAFULL",
+   "fields": {
+    "reason": {
+     "ddl": "DEFINE FIELD OVERWRITE reason ON overrides TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON overrides TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON overrides TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "overrides_no_delete": "DEFINE EVENT OVERWRITE overrides_no_delete ON TABLE overrides WHEN $event = \"DELETE\" THEN { THROW \"overrides is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "refines": {
+   "define": "DEFINE TABLE OVERWRITE refines TYPE RELATION IN fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev OUT fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev ENFORCED SCHEMAFULL",
+   "fields": {
+    "reason": {
+     "ddl": "DEFINE FIELD OVERWRITE reason ON refines TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON refines TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON refines TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "refines_no_delete": "DEFINE EVENT OVERWRITE refines_no_delete ON TABLE refines WHEN $event = \"DELETE\" THEN { THROW \"refines is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "derived_from": {
+   "define": "DEFINE TABLE OVERWRITE derived_from TYPE RELATION IN fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev OUT episode|fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev ENFORCED SCHEMAFULL",
+   "fields": {
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON derived_from TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "derived_from_no_delete": "DEFINE EVENT OVERWRITE derived_from_no_delete ON TABLE derived_from WHEN $event = \"DELETE\" THEN { THROW \"derived_from is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "promoted_to": {
+   "define": "DEFINE TABLE OVERWRITE promoted_to TYPE RELATION IN lesson_rev OUT directive_rev|procedure_rev ENFORCED SCHEMAFULL",
+   "fields": {
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON promoted_to TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON promoted_to TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "promoted_to_no_delete": "DEFINE EVENT OVERWRITE promoted_to_no_delete ON TABLE promoted_to WHEN $event = \"DELETE\" THEN { THROW \"promoted_to is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "proposal": {
+   "define": "DEFINE TABLE OVERWRITE proposal SCHEMAFULL",
+   "fields": {
+    "actor": {
+     "ddl": "DEFINE FIELD OVERWRITE actor ON proposal TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    },
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON proposal TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "space": {
+     "ddl": "DEFINE FIELD OVERWRITE space ON proposal TYPE 'own' | 'global' DEFAULT 'own'",
+     "type": "'own' | 'global'",
+     "default": "'own'",
+     "readonly": false
+    },
+    "permissions": {
+     "ddl": "DEFINE FIELD OVERWRITE permissions ON proposal TYPE array<string> DEFAULT []",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": false
+    },
+    "status": {
+     "ddl": "DEFINE FIELD OVERWRITE status ON proposal TYPE 'pending' | 'changes_requested' | 'committed' | 'rejected' | 'withdrawn'",
+     "type": "'pending' | 'changes_requested' | 'committed' | 'rejected' | 'withdrawn'",
+     "default": null,
+     "readonly": false
+    },
+    "decision": {
+     "ddl": "DEFINE FIELD OVERWRITE decision ON proposal TYPE 'auto_commit' | 'review' | 'reject'",
+     "type": "'auto_commit' | 'review' | 'reject'",
+     "default": null,
+     "readonly": false
+    },
+    "decision_reason": {
+     "ddl": "DEFINE FIELD OVERWRITE decision_reason ON proposal TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "submitted_at": {
+     "ddl": "DEFINE FIELD OVERWRITE submitted_at ON proposal TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "decided_at": {
+     "ddl": "DEFINE FIELD OVERWRITE decided_at ON proposal TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "decided_by": {
+     "ddl": "DEFINE FIELD OVERWRITE decided_by ON proposal TYPE option<record<actor>>",
+     "type": "option<record<actor>>",
+     "default": null,
+     "readonly": false
+    },
+    "idempotency_key": {
+     "ddl": "DEFINE FIELD OVERWRITE idempotency_key ON proposal TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "note": {
+     "ddl": "DEFINE FIELD OVERWRITE note ON proposal TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "ops": {
+     "ddl": "DEFINE FIELD OVERWRITE ops ON proposal TYPE array<object> FLEXIBLE",
+     "type": "array<object>",
+     "default": null,
+     "readonly": false
+    },
+    "findings": {
+     "ddl": "DEFINE FIELD OVERWRITE findings ON proposal TYPE array<object> FLEXIBLE DEFAULT []",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": false
+    },
+    "result": {
+     "ddl": "DEFINE FIELD OVERWRITE result ON proposal TYPE object FLEXIBLE DEFAULT {}",
+     "type": "object",
+     "default": "{}",
+     "readonly": false
+    },
+    "version": {
+     "ddl": "DEFINE FIELD OVERWRITE version ON proposal TYPE option<int>",
+     "type": "option<int>",
+     "default": null,
+     "readonly": false
+    },
+    "history": {
+     "ddl": "DEFINE FIELD OVERWRITE history ON proposal TYPE option<array<object>> FLEXIBLE",
+     "type": "option<array<object>>",
+     "default": null,
+     "readonly": false
+    },
+    "decisions": {
+     "ddl": "DEFINE FIELD OVERWRITE decisions ON proposal TYPE option<array<object>> FLEXIBLE",
+     "type": "option<array<object>>",
+     "default": null,
+     "readonly": false
+    },
+    "comments": {
+     "ddl": "DEFINE FIELD OVERWRITE comments ON proposal TYPE option<array<object>> FLEXIBLE",
+     "type": "option<array<object>>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "proposal_idempotency_key_idx": "DEFINE INDEX OVERWRITE proposal_idempotency_key_idx ON proposal FIELDS idempotency_key"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "annotation": {
+   "define": "DEFINE TABLE OVERWRITE annotation SCHEMAFULL",
+   "fields": {
+    "target": {
+     "ddl": "DEFINE FIELD OVERWRITE target ON annotation TYPE record",
+     "type": "record",
+     "default": null,
+     "readonly": false
+    },
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON annotation TYPE 'comment' | 'tag' | 'flag'",
+     "type": "'comment' | 'tag' | 'flag'",
+     "default": null,
+     "readonly": false
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON annotation TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON annotation TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    },
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON annotation TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {},
+   "events": {},
+   "cleanup": []
+  },
+  "usage": {
+   "define": "DEFINE TABLE OVERWRITE usage SCHEMAFULL",
+   "fields": {
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON usage TYPE record<memory>",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": false
+    },
+    "recalls": {
+     "ddl": "DEFINE FIELD OVERWRITE recalls ON usage TYPE int DEFAULT 0",
+     "type": "int",
+     "default": "0",
+     "readonly": false
+    },
+    "last_recalled_at": {
+     "ddl": "DEFINE FIELD OVERWRITE last_recalled_at ON usage TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "helpful": {
+     "ddl": "DEFINE FIELD OVERWRITE helpful ON usage TYPE int DEFAULT 0",
+     "type": "int",
+     "default": "0",
+     "readonly": false
+    },
+    "unhelpful": {
+     "ddl": "DEFINE FIELD OVERWRITE unhelpful ON usage TYPE int DEFAULT 0",
+     "type": "int",
+     "default": "0",
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "usage_memory_idx": "DEFINE INDEX OVERWRITE usage_memory_idx ON usage FIELDS memory UNIQUE"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "task": {
+   "define": "DEFINE TABLE OVERWRITE task SCHEMAFULL",
+   "fields": {
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON task TYPE 'review_proposal' | 'review_stale_dependent' | 'review_feedback' | 'review_source' | 'review_contradiction' | 'review_ontology_change' | 'review_concept_drift' | 'consolidate' | 'summarize' | 'refresh_index' | 'expire_check' | 'resolve_mention'",
+     "type": "'review_proposal' | 'review_stale_dependent' | 'review_feedback' | 'review_source' | 'review_contradiction' | 'review_ontology_change' | 'review_concept_drift' | 'consolidate' | 'summarize' | 'refresh_index' | 'expire_check' | 'resolve_mention'",
+     "default": null,
+     "readonly": false
+    },
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON task TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "status": {
+     "ddl": "DEFINE FIELD OVERWRITE status ON task TYPE 'pending' | 'claimed' | 'done' | 'failed' | 'parked' DEFAULT 'pending'",
+     "type": "'pending' | 'claimed' | 'done' | 'failed' | 'parked'",
+     "default": "'pending'",
+     "readonly": false
+    },
+    "target": {
+     "ddl": "DEFINE FIELD OVERWRITE target ON task TYPE option<record>",
+     "type": "option<record>",
+     "default": null,
+     "readonly": false
+    },
+    "dedupe_key": {
+     "ddl": "DEFINE FIELD OVERWRITE dedupe_key ON task TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "payload": {
+     "ddl": "DEFINE FIELD OVERWRITE payload ON task TYPE object FLEXIBLE DEFAULT {}",
+     "type": "object",
+     "default": "{}",
+     "readonly": false
+    },
+    "result": {
+     "ddl": "DEFINE FIELD OVERWRITE result ON task TYPE object FLEXIBLE DEFAULT {}",
+     "type": "object",
+     "default": "{}",
+     "readonly": false
+    },
+    "min_tier": {
+     "ddl": "DEFINE FIELD OVERWRITE min_tier ON task TYPE option<int>",
+     "type": "option<int>",
+     "default": null,
+     "readonly": false
+    },
+    "created_by": {
+     "ddl": "DEFINE FIELD OVERWRITE created_by ON task TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    },
+    "claimed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE claimed_by ON task TYPE option<record<actor>>",
+     "type": "option<record<actor>>",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON task TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "updated_at": {
+     "ddl": "DEFINE FIELD OVERWRITE updated_at ON task TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "task_owner_idx": "DEFINE INDEX OVERWRITE task_owner_idx ON task FIELDS owner",
+    "task_dedupe_key_idx": "DEFINE INDEX OVERWRITE task_dedupe_key_idx ON task FIELDS dedupe_key"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "feedback": {
+   "define": "DEFINE TABLE OVERWRITE feedback SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON feedback TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON feedback TYPE record<memory>",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": false
+    },
+    "revision": {
+     "ddl": "DEFINE FIELD OVERWRITE revision ON feedback TYPE option<record>",
+     "type": "option<record>",
+     "default": null,
+     "readonly": false
+    },
+    "query": {
+     "ddl": "DEFINE FIELD OVERWRITE query ON feedback TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "label": {
+     "ddl": "DEFINE FIELD OVERWRITE label ON feedback TYPE 'applied' | 'helpful' | 'missed' | 'irrelevant' | 'outdated' | 'wrong'",
+     "type": "'applied' | 'helpful' | 'missed' | 'irrelevant' | 'outdated' | 'wrong'",
+     "default": null,
+     "readonly": false
+    },
+    "relevance": {
+     "ddl": "DEFINE FIELD OVERWRITE relevance ON feedback TYPE float",
+     "type": "float",
+     "default": null,
+     "readonly": false
+    },
+    "source": {
+     "ddl": "DEFINE FIELD OVERWRITE source ON feedback TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    },
+    "source_kind": {
+     "ddl": "DEFINE FIELD OVERWRITE source_kind ON feedback TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "weight": {
+     "ddl": "DEFINE FIELD OVERWRITE weight ON feedback TYPE float",
+     "type": "float",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON feedback TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON feedback TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "state": {
+     "ddl": "DEFINE FIELD OVERWRITE state ON feedback TYPE 'active' | 'superseded' | 'expired' | 'retracted' | 'vetoed' DEFAULT 'active'",
+     "type": "'active' | 'superseded' | 'expired' | 'retracted' | 'vetoed'",
+     "default": "'active'",
+     "readonly": false
+    },
+    "superseded_by": {
+     "ddl": "DEFINE FIELD OVERWRITE superseded_by ON feedback TYPE option<record>",
+     "type": "option<record>",
+     "default": null,
+     "readonly": false
+    },
+    "session": {
+     "ddl": "DEFINE FIELD OVERWRITE session ON feedback TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "trace": {
+     "ddl": "DEFINE FIELD OVERWRITE trace ON feedback TYPE option<record>",
+     "type": "option<record>",
+     "default": null,
+     "readonly": false
+    },
+    "note": {
+     "ddl": "DEFINE FIELD OVERWRITE note ON feedback TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "veto_reason": {
+     "ddl": "DEFINE FIELD OVERWRITE veto_reason ON feedback TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "vetoed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE vetoed_by ON feedback TYPE option<record<actor>>",
+     "type": "option<record<actor>>",
+     "default": null,
+     "readonly": false
+    },
+    "vetoed_at": {
+     "ddl": "DEFINE FIELD OVERWRITE vetoed_at ON feedback TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "feedback_owner_idx": "DEFINE INDEX OVERWRITE feedback_owner_idx ON feedback FIELDS owner",
+    "feedback_memory_idx": "DEFINE INDEX OVERWRITE feedback_memory_idx ON feedback FIELDS memory",
+    "feedback_state_idx": "DEFINE INDEX OVERWRITE feedback_state_idx ON feedback FIELDS state"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "learning_exclusion": {
+   "define": "DEFINE TABLE OVERWRITE learning_exclusion SCHEMAFULL",
+   "fields": {
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON learning_exclusion TYPE 'quarantine' | 'opt_out'",
+     "type": "'quarantine' | 'opt_out'",
+     "default": null,
+     "readonly": false
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON learning_exclusion TYPE 'source' | 'owner'",
+     "type": "'source' | 'owner'",
+     "default": null,
+     "readonly": false
+    },
+    "target": {
+     "ddl": "DEFINE FIELD OVERWRITE target ON learning_exclusion TYPE record",
+     "type": "record",
+     "default": null,
+     "readonly": false
+    },
+    "reason": {
+     "ddl": "DEFINE FIELD OVERWRITE reason ON learning_exclusion TYPE string DEFAULT ''",
+     "type": "string",
+     "default": "''",
+     "readonly": false
+    },
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON learning_exclusion TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON learning_exclusion TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "state": {
+     "ddl": "DEFINE FIELD OVERWRITE state ON learning_exclusion TYPE 'active' | 'lifted' DEFAULT 'active'",
+     "type": "'active' | 'lifted'",
+     "default": "'active'",
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "learning_exclusion_kind_idx": "DEFINE INDEX OVERWRITE learning_exclusion_kind_idx ON learning_exclusion FIELDS kind",
+    "learning_exclusion_target_idx": "DEFINE INDEX OVERWRITE learning_exclusion_target_idx ON learning_exclusion FIELDS target",
+    "learning_exclusion_state_idx": "DEFINE INDEX OVERWRITE learning_exclusion_state_idx ON learning_exclusion FIELDS state"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "reranker_run": {
+   "define": "DEFINE TABLE OVERWRITE reranker_run SCHEMAFULL",
+   "fields": {
+    "reranker": {
+     "ddl": "DEFINE FIELD OVERWRITE reranker ON reranker_run TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "version": {
+     "ddl": "DEFINE FIELD OVERWRITE version ON reranker_run TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "examples": {
+     "ddl": "DEFINE FIELD OVERWRITE examples ON reranker_run TYPE int",
+     "type": "int",
+     "default": null,
+     "readonly": false
+    },
+    "metrics": {
+     "ddl": "DEFINE FIELD OVERWRITE metrics ON reranker_run TYPE object FLEXIBLE DEFAULT {}",
+     "type": "object",
+     "default": "{}",
+     "readonly": false
+    },
+    "activated": {
+     "ddl": "DEFINE FIELD OVERWRITE activated ON reranker_run TYPE bool",
+     "type": "bool",
+     "default": null,
+     "readonly": false
+    },
+    "started_by": {
+     "ddl": "DEFINE FIELD OVERWRITE started_by ON reranker_run TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON reranker_run TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "note": {
+     "ddl": "DEFINE FIELD OVERWRITE note ON reranker_run TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "gate": {
+     "ddl": "DEFINE FIELD OVERWRITE gate ON reranker_run TYPE option<object> FLEXIBLE",
+     "type": "option<object>",
+     "default": null,
+     "readonly": false
+    },
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON reranker_run TYPE 'retrain' | 'live' DEFAULT 'retrain'",
+     "type": "'retrain' | 'live'",
+     "default": "'retrain'",
+     "readonly": false
+    }
+   },
+   "indexes": {},
+   "events": {},
+   "cleanup": []
+  },
+  "concept": {
+   "define": "DEFINE TABLE OVERWRITE concept SCHEMAFULL",
+   "fields": {
+    "label": {
+     "ddl": "DEFINE FIELD OVERWRITE label ON concept TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "scheme": {
+     "ddl": "DEFINE FIELD OVERWRITE scheme ON concept TYPE 'domain' | 'qualifier' DEFAULT 'domain'",
+     "type": "'domain' | 'qualifier'",
+     "default": "'domain'",
+     "readonly": false
+    },
+    "aliases": {
+     "ddl": "DEFINE FIELD OVERWRITE aliases ON concept TYPE array<string> DEFAULT []",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": false
+    },
+    "definition": {
+     "ddl": "DEFINE FIELD OVERWRITE definition ON concept TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "value_type": {
+     "ddl": "DEFINE FIELD OVERWRITE value_type ON concept TYPE 'bool' | 'version' | 'number' | 'enum' | 'string' DEFAULT 'bool'",
+     "type": "'bool' | 'version' | 'number' | 'enum' | 'string'",
+     "default": "'bool'",
+     "readonly": false
+    },
+    "version_scheme": {
+     "ddl": "DEFINE FIELD OVERWRITE version_scheme ON concept TYPE option<'semver' | 'pep440' | 'dotted' | 'distro'>",
+     "type": "option<'semver' | 'pep440' | 'dotted' | 'distro'>",
+     "default": null,
+     "readonly": false
+    },
+    "dimension": {
+     "ddl": "DEFINE FIELD OVERWRITE dimension ON concept TYPE option<'memory' | 'duration'>",
+     "type": "option<'memory' | 'duration'>",
+     "default": null,
+     "readonly": false
+    },
+    "values": {
+     "ddl": "DEFINE FIELD OVERWRITE values ON concept TYPE array<string> DEFAULT []",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": false
+    },
+    "status": {
+     "ddl": "DEFINE FIELD OVERWRITE status ON concept TYPE 'active' | 'deprecated' DEFAULT 'active'",
+     "type": "'active' | 'deprecated'",
+     "default": "'active'",
+     "readonly": false
+    },
+    "replaced_by": {
+     "ddl": "DEFINE FIELD OVERWRITE replaced_by ON concept TYPE option<record<concept>>",
+     "type": "option<record<concept>>",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON concept TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "updated_at": {
+     "ddl": "DEFINE FIELD OVERWRITE updated_at ON concept TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "version": {
+     "ddl": "DEFINE FIELD OVERWRITE version ON concept TYPE option<int>",
+     "type": "option<int>",
+     "default": null,
+     "readonly": false
+    },
+    "reason": {
+     "ddl": "DEFINE FIELD OVERWRITE reason ON concept TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {},
+   "events": {},
+   "cleanup": []
+  },
+  "concept_rev": {
+   "define": "DEFINE TABLE OVERWRITE concept_rev SCHEMAFULL",
+   "fields": {
+    "concept": {
+     "ddl": "DEFINE FIELD OVERWRITE concept ON concept_rev TYPE record<concept> READONLY",
+     "type": "record<concept>",
+     "default": null,
+     "readonly": true
+    },
+    "seq": {
+     "ddl": "DEFINE FIELD OVERWRITE seq ON concept_rev TYPE int READONLY",
+     "type": "int",
+     "default": null,
+     "readonly": true
+    },
+    "label": {
+     "ddl": "DEFINE FIELD OVERWRITE label ON concept_rev TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "aliases": {
+     "ddl": "DEFINE FIELD OVERWRITE aliases ON concept_rev TYPE array<string> DEFAULT [] READONLY",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": true
+    },
+    "definition": {
+     "ddl": "DEFINE FIELD OVERWRITE definition ON concept_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "status": {
+     "ddl": "DEFINE FIELD OVERWRITE status ON concept_rev TYPE 'active' | 'deprecated' DEFAULT 'active' READONLY",
+     "type": "'active' | 'deprecated'",
+     "default": "'active'",
+     "readonly": true
+    },
+    "replaced_by": {
+     "ddl": "DEFINE FIELD OVERWRITE replaced_by ON concept_rev TYPE option<record<concept>> READONLY",
+     "type": "option<record<concept>>",
+     "default": null,
+     "readonly": true
+    },
+    "reason": {
+     "ddl": "DEFINE FIELD OVERWRITE reason ON concept_rev TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "change": {
+     "ddl": "DEFINE FIELD OVERWRITE change ON concept_rev TYPE option<record> READONLY",
+     "type": "option<record>",
+     "default": null,
+     "readonly": true
+    },
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON concept_rev TYPE option<record<actor>> READONLY",
+     "type": "option<record<actor>>",
+     "default": null,
+     "readonly": true
+    },
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON concept_rev TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {
+    "concept_rev_concept_idx": "DEFINE INDEX OVERWRITE concept_rev_concept_idx ON concept_rev FIELDS concept"
+   },
+   "events": {
+    "concept_rev_no_delete": "DEFINE EVENT OVERWRITE concept_rev_no_delete ON TABLE concept_rev WHEN $event = \"DELETE\" THEN { THROW \"concept_rev is immutable\" }"
+   },
+   "cleanup": []
+  },
+  "related": {
+   "define": "DEFINE TABLE OVERWRITE related TYPE RELATION IN concept OUT concept ENFORCED SCHEMAFULL",
+   "fields": {
+    "relation": {
+     "ddl": "DEFINE FIELD OVERWRITE relation ON related TYPE 'is_a' | 'part_of' | 'instance_of' | 'same_as' | 'alternative_to' | 'replaced_by' | 'depends_on' | 'disjoint_with' | 'split_into'",
+     "type": "'is_a' | 'part_of' | 'instance_of' | 'same_as' | 'alternative_to' | 'replaced_by' | 'depends_on' | 'disjoint_with' | 'split_into'",
+     "default": null,
+     "readonly": false
+    },
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON related TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    },
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON related TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "ended_at": {
+     "ddl": "DEFINE FIELD OVERWRITE ended_at ON related TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "ended_by": {
+     "ddl": "DEFINE FIELD OVERWRITE ended_by ON related TYPE option<record<actor>>",
+     "type": "option<record<actor>>",
+     "default": null,
+     "readonly": false
+    },
+    "ended_by_change": {
+     "ddl": "DEFINE FIELD OVERWRITE ended_by_change ON related TYPE option<record>",
+     "type": "option<record>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {},
+   "events": {},
+   "cleanup": []
+  },
+  "resource": {
+   "define": "DEFINE TABLE OVERWRITE resource SCHEMAFULL",
+   "fields": {
+    "uri": {
+     "ddl": "DEFINE FIELD OVERWRITE uri ON resource TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON resource TYPE 'host' | 'account' | 'project' | 'dir' | 'file' | 'repo' | 'url' | 'harness' | 'other' DEFAULT 'other'",
+     "type": "'host' | 'account' | 'project' | 'dir' | 'file' | 'repo' | 'url' | 'harness' | 'other'",
+     "default": "'other'",
+     "readonly": false
+    },
+    "label": {
+     "ddl": "DEFINE FIELD OVERWRITE label ON resource TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "parents": {
+     "ddl": "DEFINE FIELD OVERWRITE parents ON resource TYPE array<string> DEFAULT []",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": false
+    },
+    "same_as": {
+     "ddl": "DEFINE FIELD OVERWRITE same_as ON resource TYPE array<string> DEFAULT []",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": false
+    },
+    "instance_of": {
+     "ddl": "DEFINE FIELD OVERWRITE instance_of ON resource TYPE array<record<concept>> DEFAULT []",
+     "type": "array<record<concept>>",
+     "default": "[]",
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON resource TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "resource_uri_idx": "DEFINE INDEX OVERWRITE resource_uri_idx ON resource FIELDS uri UNIQUE"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "ontology_change": {
+   "define": "DEFINE TABLE OVERWRITE ontology_change SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON ontology_change TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "change": {
+     "ddl": "DEFINE FIELD OVERWRITE change ON ontology_change TYPE object FLEXIBLE",
+     "type": "object",
+     "default": null,
+     "readonly": false
+    },
+    "op": {
+     "ddl": "DEFINE FIELD OVERWRITE op ON ontology_change TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "rationale": {
+     "ddl": "DEFINE FIELD OVERWRITE rationale ON ontology_change TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "status": {
+     "ddl": "DEFINE FIELD OVERWRITE status ON ontology_change TYPE 'pending' | 'changes_requested' | 'applied' | 'rejected' | 'withdrawn' DEFAULT 'pending'",
+     "type": "'pending' | 'changes_requested' | 'applied' | 'rejected' | 'withdrawn'",
+     "default": "'pending'",
+     "readonly": false
+    },
+    "proposed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE proposed_by ON ontology_change TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    },
+    "proposer_kind": {
+     "ddl": "DEFINE FIELD OVERWRITE proposer_kind ON ontology_change TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON ontology_change TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "decided_by": {
+     "ddl": "DEFINE FIELD OVERWRITE decided_by ON ontology_change TYPE option<record<actor>>",
+     "type": "option<record<actor>>",
+     "default": null,
+     "readonly": false
+    },
+    "decided_at": {
+     "ddl": "DEFINE FIELD OVERWRITE decided_at ON ontology_change TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "reason": {
+     "ddl": "DEFINE FIELD OVERWRITE reason ON ontology_change TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "advice": {
+     "ddl": "DEFINE FIELD OVERWRITE advice ON ontology_change TYPE array<string> DEFAULT []",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": false
+    },
+    "touched": {
+     "ddl": "DEFINE FIELD OVERWRITE touched ON ontology_change TYPE option<array<record>>",
+     "type": "option<array<record>>",
+     "default": null,
+     "readonly": false
+    },
+    "undo": {
+     "ddl": "DEFINE FIELD OVERWRITE undo ON ontology_change TYPE option<array<object>> FLEXIBLE",
+     "type": "option<array<object>>",
+     "default": null,
+     "readonly": false
+    },
+    "version": {
+     "ddl": "DEFINE FIELD OVERWRITE version ON ontology_change TYPE option<int>",
+     "type": "option<int>",
+     "default": null,
+     "readonly": false
+    },
+    "history": {
+     "ddl": "DEFINE FIELD OVERWRITE history ON ontology_change TYPE option<array<object>> FLEXIBLE",
+     "type": "option<array<object>>",
+     "default": null,
+     "readonly": false
+    },
+    "comments": {
+     "ddl": "DEFINE FIELD OVERWRITE comments ON ontology_change TYPE option<array<object>> FLEXIBLE",
+     "type": "option<array<object>>",
+     "default": null,
+     "readonly": false
+    },
+    "reverts": {
+     "ddl": "DEFINE FIELD OVERWRITE reverts ON ontology_change TYPE option<record>",
+     "type": "option<record>",
+     "default": null,
+     "readonly": false
+    },
+    "reverted_by": {
+     "ddl": "DEFINE FIELD OVERWRITE reverted_by ON ontology_change TYPE option<record>",
+     "type": "option<record>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "ontology_change_owner_idx": "DEFINE INDEX OVERWRITE ontology_change_owner_idx ON ontology_change FIELDS owner",
+    "ontology_change_op_idx": "DEFINE INDEX OVERWRITE ontology_change_op_idx ON ontology_change FIELDS op",
+    "ontology_change_status_idx": "DEFINE INDEX OVERWRITE ontology_change_status_idx ON ontology_change FIELDS status"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "search_doc": {
+   "define": "DEFINE TABLE OVERWRITE search_doc SCHEMAFULL",
+   "fields": {
+    "rev": {
+     "ddl": "DEFINE FIELD OVERWRITE rev ON search_doc TYPE record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "type": "record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "default": null,
+     "readonly": false
+    },
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON search_doc TYPE record<memory>",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": false
+    },
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON search_doc TYPE 'fact' | 'directive' | 'decision' | 'event' | 'procedure' | 'task' | 'lesson'",
+     "type": "'fact' | 'directive' | 'decision' | 'event' | 'procedure' | 'task' | 'lesson'",
+     "default": null,
+     "readonly": false
+    },
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON search_doc TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON search_doc TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "anchors": {
+     "ddl": "DEFINE FIELD OVERWRITE anchors ON search_doc TYPE array<string> DEFAULT []",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": false
+    },
+    "sources": {
+     "ddl": "DEFINE FIELD OVERWRITE sources ON search_doc TYPE array<string> DEFAULT []",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": false
+    },
+    "about": {
+     "ddl": "DEFINE FIELD OVERWRITE about ON search_doc TYPE array<record<concept>> DEFAULT []",
+     "type": "array<record<concept>>",
+     "default": "[]",
+     "readonly": false
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON search_doc TYPE 'contextual' | 'universal' | 'topical' | 'reference' DEFAULT 'contextual'",
+     "type": "'contextual' | 'universal' | 'topical' | 'reference'",
+     "default": "'contextual'",
+     "readonly": false
+    },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON search_doc TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON search_doc TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "search_doc_rev_idx": "DEFINE INDEX OVERWRITE search_doc_rev_idx ON search_doc FIELDS rev UNIQUE",
+    "search_doc_memory_idx": "DEFINE INDEX OVERWRITE search_doc_memory_idx ON search_doc FIELDS memory",
+    "search_doc_owner_idx": "DEFINE INDEX OVERWRITE search_doc_owner_idx ON search_doc FIELDS owner"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "embedding": {
+   "define": "DEFINE TABLE OVERWRITE embedding SCHEMAFULL",
+   "fields": {
+    "rev": {
+     "ddl": "DEFINE FIELD OVERWRITE rev ON embedding TYPE record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "type": "record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "default": null,
+     "readonly": false
+    },
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON embedding TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "kind": {
+     "ddl": "DEFINE FIELD OVERWRITE kind ON embedding TYPE 'fact' | 'directive' | 'decision' | 'event' | 'procedure' | 'task' | 'lesson'",
+     "type": "'fact' | 'directive' | 'decision' | 'event' | 'procedure' | 'task' | 'lesson'",
+     "default": null,
+     "readonly": false
+    },
+    "scope": {
+     "ddl": "DEFINE FIELD OVERWRITE scope ON embedding TYPE 'contextual' | 'universal' | 'topical' | 'reference' DEFAULT 'contextual'",
+     "type": "'contextual' | 'universal' | 'topical' | 'reference'",
+     "default": "'contextual'",
+     "readonly": false
+    },
+    "model": {
+     "ddl": "DEFINE FIELD OVERWRITE model ON embedding TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "vector": {
+     "ddl": "DEFINE FIELD OVERWRITE vector ON embedding TYPE array<float>",
+     "type": "array<float>",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON embedding TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "embedding_rev_idx": "DEFINE INDEX OVERWRITE embedding_rev_idx ON embedding FIELDS rev UNIQUE"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "delivery": {
+   "define": "DEFINE TABLE OVERWRITE delivery SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON delivery TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "session": {
+     "ddl": "DEFINE FIELD OVERWRITE session ON delivery TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "workspace": {
+     "ddl": "DEFINE FIELD OVERWRITE workspace ON delivery TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON delivery TYPE record<memory>",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": false
+    },
+    "rev": {
+     "ddl": "DEFINE FIELD OVERWRITE rev ON delivery TYPE record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "type": "record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "default": null,
+     "readonly": false
+    },
+    "delivered_at": {
+     "ddl": "DEFINE FIELD OVERWRITE delivered_at ON delivery TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "notified": {
+     "ddl": "DEFINE FIELD OVERWRITE notified ON delivery TYPE bool DEFAULT false",
+     "type": "bool",
+     "default": "false",
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "delivery_owner_idx": "DEFINE INDEX OVERWRITE delivery_owner_idx ON delivery FIELDS owner",
+    "delivery_session_idx": "DEFINE INDEX OVERWRITE delivery_session_idx ON delivery FIELDS session",
+    "delivery_workspace_idx": "DEFINE INDEX OVERWRITE delivery_workspace_idx ON delivery FIELDS workspace"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "recall_trace": {
+   "define": "DEFINE TABLE OVERWRITE recall_trace SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON recall_trace TYPE record<owner> READONLY",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": true
+    },
+    "actor": {
+     "ddl": "DEFINE FIELD OVERWRITE actor ON recall_trace TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "path": {
+     "ddl": "DEFINE FIELD OVERWRITE path ON recall_trace TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "session": {
+     "ddl": "DEFINE FIELD OVERWRITE session ON recall_trace TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "request": {
+     "ddl": "DEFINE FIELD OVERWRITE request ON recall_trace TYPE object FLEXIBLE READONLY",
+     "type": "object",
+     "default": null,
+     "readonly": true
+    },
+    "items": {
+     "ddl": "DEFINE FIELD OVERWRITE items ON recall_trace TYPE array<object> FLEXIBLE READONLY",
+     "type": "array<object>",
+     "default": null,
+     "readonly": true
+    },
+    "dropped": {
+     "ddl": "DEFINE FIELD OVERWRITE dropped ON recall_trace TYPE array<object> FLEXIBLE DEFAULT [] READONLY",
+     "type": "array<object>",
+     "default": "[]",
+     "readonly": true
+    },
+    "scoring": {
+     "ddl": "DEFINE FIELD OVERWRITE scoring ON recall_trace TYPE option<object> FLEXIBLE READONLY",
+     "type": "option<object>",
+     "default": null,
+     "readonly": true
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON recall_trace TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {
+    "recall_trace_owner_idx": "DEFINE INDEX OVERWRITE recall_trace_owner_idx ON recall_trace FIELDS owner"
+   },
+   "events": {},
+   "cleanup": [
+    "REMOVE EVENT IF EXISTS recall_trace_no_delete ON TABLE recall_trace"
+   ]
+  }
+ },
+ "search": {
+  "analyzer:ontyra_text": "DEFINE ANALYZER OVERWRITE ontyra_text TOKENIZERS class, punct FILTERS lowercase, ascii, snowball(english)",
+  "index:search_doc_text_ft": "DEFINE INDEX OVERWRITE search_doc_text_ft ON search_doc FIELDS text FULLTEXT ANALYZER ontyra_text BM25"
+ }
+}

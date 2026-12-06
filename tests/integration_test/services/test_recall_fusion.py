@@ -73,6 +73,23 @@ async def test_an_applicability_filter_runs_before_ranking(
     assert mine in got and other not in got
 
 
+async def test_silence_says_whether_nothing_matched_or_nothing_applies_here(
+    fusion: Application, agent: Caller, remember
+) -> None:
+    await remember(
+        "directive",
+        "run experiments against the staging cluster",
+        strength="must",
+        anchors=[{"uri": "file:///home/u/other"}],
+    )
+    await fusion.indexer.backfill()
+    here = RecallContext(uris=["file:///home/u/proj-a/x.py"])
+    elsewhere = await fusion.recall.recall(
+        agent, RecallRequest(query="which cluster do I run experiments against", context=here)
+    )
+    assert elsewhere.silent and elsewhere.abstain == "not_applicable_here"
+
+
 class _Boost:
     """A reranker that loves one text."""
 

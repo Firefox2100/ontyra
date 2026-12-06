@@ -68,7 +68,7 @@ async def world_app(profile: Profile) -> AsyncIterator[Callable[[World], Any]]:
         embedding = profile.embedding()
         db = await Database.connect("mem://", namespace="bench", database="b" + uuid4().hex[:10])
         opened.append(db)
-        await SchemaManager(db, embedding_dim=embedding.dimension).apply()
+        await SchemaManager(db).apply()
         settings = Settings(
             _env_file=None,  # type: ignore[call-arg]
             policy=PolicyConfig(default="auto_commit"),

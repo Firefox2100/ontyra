@@ -16,16 +16,35 @@ export ONTYRA_EMBEDDING__KWARGS='{"model":"qwen3-embedding-8b","base_url":"http:
 export ONTYRA_EMBEDDING__DIMENSION=4096        # the model's output size
 ```
 
-Changing the dimension changes the vector index. In this pre-release the way to apply it is to
-wipe and re-embed (`uv run ontyra db wipe --yes`, then restart).
-
 Some models want an instruction in front of the query. `ONTYRA_EMBEDDING__QUERY_PREFIX` sets it
 (for Qwen3-Embedding: `Instruct: Given a task or message from a developer, retrieve the stored notes that apply\nQuery:`).
 
+### Changing the embedding model
+
+Vectors from different models cannot be compared, so each model (its name, dimension and document
+prefix) gets its own *embedding space*. Recall searches only the space of the configured model.
+Changing the model never needs a wipe. There are two ways to switch:
+
+- **Prepared (no gap).** While the daemon keeps serving with the old model, run
+  `ontyra index prepare --yes` with the **new** embedding settings and the daemon's database
+  settings in the environment. It embeds every memory into the new space. Then restart the daemon
+  with the new settings: it switches at once and embeds the few memories written in between in
+  the background.
+- **Straight away.** Restart with the new settings. The new space starts empty and fills in the
+  background; until a memory has a vector there, recall finds it by text and concepts only.
+
+The old space is kept until the new one has a vector for every memory, so switching back in the
+meantime is instant. Then it is dropped. `ontyra index status` lists the spaces and how far each
+one is filled; `ontyra index drop SPACE --yes` removes a prepared space you decided not to use.
+`prepare` needs a database server (with an embedded database the daemon holds the files: stop it
+first).
+
 ## Recall engine and abstaining
 
-`ONTYRA_RECALL__ENGINE=fusion` is the engine the benchmarks favoured (`legacy` is the default in
-code). It stays silent when even the best match is not similar enough:
+With a real embedding model the default engine (`ONTYRA_RECALL__ENGINE=auto`) is `fusion`, the
+one the benchmarks favoured; with the built-in hash embedder it is `legacy`, which does better
+there. Set the variable to choose one yourself. `fusion` stays silent when even the best match is
+not similar enough:
 `ONTYRA_RECALL__ABSTAIN_COSINE`, which depends on the embedding model (0.452 was calibrated for
 qwen3-embedding-8b). If recall returns nothing, or returns noise, tune it.
 

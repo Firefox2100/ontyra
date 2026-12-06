@@ -10,8 +10,8 @@ from ontyra.models import Decision, RecordId, new_id
 from ontyra.models.core import Annotation, Memory, Proposal, RevState, Task
 from ontyra.models.kinds import RevisionBase
 from ontyra.models.proposals import Finding
-from ontyra.ports import Create, Delete, ExpectCurrent, Relate, Update, Write
-from ontyra.services.indexing import doc_for, doc_id, embedding_id
+from ontyra.ports import Create, Delete, DropVectors, ExpectCurrent, Relate, Update, Write
+from ontyra.services.indexing import doc_for, doc_id
 from ontyra.services.prepared import (
     Prepared,
     PreparedAdd,
@@ -27,7 +27,7 @@ Vetting = Literal["vetted", "auto"]
 
 def _unindex(rev: RecordId) -> list[Write]:
     """Remove a revision from the derived index (it is no longer the live one)."""
-    return [Delete(doc_id(rev)), Delete(embedding_id(rev))]
+    return [Delete(doc_id(rev)), DropVectors(rev)]
 
 
 def _evidence_edges(rev: RecordId, evidence: Sequence[Any], now: datetime) -> list[Write]:

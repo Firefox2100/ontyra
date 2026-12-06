@@ -14,13 +14,20 @@ export ONTYRA_EMBEDDING__KWARGS='{"model":"qwen3-embedding-8b","base_url":"http:
 export ONTYRA_EMBEDDING__DIMENSION=4096        # 模型的输出维度
 ```
 
-改变维度会改变向量索引。在这个发布前阶段，应用的办法是清空并重新嵌入（`uv run ontyra db wipe --yes`，然后重启）。
-
 有些模型希望在查询前面加一段指令。`ONTYRA_EMBEDDING__QUERY_PREFIX` 用来设置它（对 Qwen3-Embedding：`Instruct: Given a task or message from a developer, retrieve the stored notes that apply\nQuery:`）。
+
+### 更换嵌入模型 {/* #changing-the-embedding-model */}
+
+不同模型生成的向量无法相互比较，因此每个模型（按名称、维度和文档前缀区分）都有自己的*嵌入空间*。记忆调取只检索当前配置模型的空间。更换模型不需要清空数据，有两种切换方式：
+
+- **预先准备（无空档）。** 守护进程继续用旧模型提供服务时，在环境中设置**新**的嵌入配置和守护进程的数据库配置，运行 `ontyra index prepare --yes`。它会把所有记忆嵌入到新空间。然后用新配置重启守护进程：切换立即生效，期间新写入的少量记忆会在后台补充嵌入。
+- **直接切换。** 用新配置重启。新空间一开始是空的，在后台逐步填充；某条记忆在新空间里还没有向量时，只能通过文本和概念被调取。
+
+旧空间会一直保留，直到新空间为每条记忆都生成了向量，因此在此之前切回旧模型也是即时的；之后旧空间会被删除。`ontyra index status` 列出各个空间及其填充进度；`ontyra index drop SPACE --yes` 删除一个准备好但决定不用的空间。`prepare` 需要独立运行的数据库服务（使用内嵌数据库时，文件由守护进程占用，请先停止它）。
 
 ## 调取引擎与静默阈值
 
-基准测试中，`ONTYRA_RECALL__ENGINE=fusion` 的效果更好，但代码默认仍使用 `legacy`。当最佳匹配的相似度也不足时，`fusion` 不会返回结果。这个行为由 `ONTYRA_RECALL__ABSTAIN_COSINE` 控制，具体数值取决于嵌入模型；qwen3-embedding-8b 的校准值为 0.452。如果系统经常没有结果或返回无关内容，请调整该值。
+使用真实的嵌入模型时，默认引擎（`ONTYRA_RECALL__ENGINE=auto`）是 `fusion`，即基准测试中效果更好的引擎；使用内置的 hash 嵌入器时则是 `legacy`，它在那种情况下表现更好。也可以设置该变量自行选择。当最佳匹配的相似度也不足时，`fusion` 不会返回结果。这个行为由 `ONTYRA_RECALL__ABSTAIN_COSINE` 控制，具体数值取决于嵌入模型；qwen3-embedding-8b 的校准值为 0.452。如果系统经常没有结果或返回无关内容，请调整该值。
 
 ## 重排器（可选）
 

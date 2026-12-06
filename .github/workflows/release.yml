@@ -1,0 +1,233 @@
+name: Release
+
+# Pushing a tag v<version> is the release (prepare it with `scripts/release.py <version>`, which
+# also checks the one-time setup below before you tag). This workflow decides whether the release
+# is possible (the tag names the version in every artifact, the changelog has notes for it, every
+# artifact builds and passes its checks), then publishes:
+#   - the daemon image to Docker Hub (firefox2100/ontyra: <version>, <major>.<minor>, <major>, latest);
+#   - the DeepSeek Harness plugin to npm (dsh-ontyra-memory), with provenance;
+#   - a GitHub release with the changelog's notes and the npm tarball.
+# The Claude Code and Codex plugins are installed from this repository at the tag; the ingest
+# client is not published.
+#
+# Publishing jobs are independent (one failing never stops another) and idempotent (they skip what
+# is already published), so a failed one can be re-run alone. A job that cannot publish FAILS: the
+# run is red until every artifact is out (dsh-beancount 1.1.0 turned an npm refusal into a warning
+# and the release looked green).
+#
+# One-time setup, done by the owner:
+#   - Docker Hub: repository secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (push rights to the image).
+#   - npm: publish the first version of dsh-ontyra-memory by hand, then add this repository and the
+#     workflow file `release.yml` as its trusted publisher. Later versions publish with no token.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: firefox2100/ontyra
+  PACKAGE: dsh-ontyra-memory
+
+jobs:
+  prepare:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - name: Only a tag can be released
+        if: github.ref_type != 'tag'
+        run: |
+          echo "::error::run this workflow against a tag (v<version>), not a branch"
+          exit 1
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the version from the tag
+        id: tag
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::tag ${tag} is not v<major>.<minor>.<patch>[-prerelease]"
+            exit 1
+          fi
+          version="${tag#v}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Every artifact carries the tag's version
+        run: python3 scripts/sync_versions.py --check "${{ steps.tag.outputs.version }}"
+      - name: The changelog has notes for it
+        run: python3 scripts/changelog.py check "${{ steps.tag.outputs.version }}"
+
+  dsh:
+    name: Build the DeepSeek Harness package
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Test
+        working-directory: integrations/dsh
+        run: node --test test/*.test.js
+      - name: Pack
+        working-directory: integrations/dsh
+        run: npm pack --pack-destination "$GITHUB_WORKSPACE"
+      - name: The package is complete, names the tag's version and this repository
+        run: python3 scripts/check_npm_package.py "${PACKAGE}-${{ needs.prepare.outputs.version }}.tgz" "${{ needs.prepare.outputs.version }}"
+      - name: Keep the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-package
+          path: dsh-ontyra-memory-*.tgz
+          if-no-files-found: error
+
+  image:
+    name: Docker image
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build it
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: false
+          load: true
+          tags: ontyra:smoke
+          build-args: |
+            VERSION=${{ needs.prepare.outputs.version }}
+      - name: The image reports the tag's version and carries its migrations
+        run: |
+          reported="$(docker run --rm ontyra:smoke --version)"
+          test "$reported" = "ontyra ${{ needs.prepare.outputs.version }}" || { echo "::error::the image reports ${reported}"; exit 1; }
+          docker run --rm ontyra:smoke db history | grep -q '^0001 ' || { echo "::error::the image has no schema migrations"; exit 1; }
+      - name: The daemon starts, migrates an empty database and answers
+        run: |
+          docker run -d --name smoke-db -p 127.0.0.1:18000:8000 surrealdb/surrealdb:v4.0.1 start --user root --pass root --bind 0.0.0.0:8000 memory
+          docker run -d --name smoke --network host -e ONTYRA_DB__URL=ws://127.0.0.1:18000/rpc -e ONTYRA_SERVER__PORT=18080 ontyra:smoke
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:18080/health >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:18080/health || { docker logs smoke; echo "::error::the daemon did not start"; exit 1; }
+          docker run --rm --network host -e ONTYRA_DB__URL=ws://127.0.0.1:18000/rpc ontyra:smoke db check || { docker logs smoke; echo "::error::the database is not at the schema head"; exit 1; }
+      - name: Work out the tags
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: |
+            latest=auto
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref_name, 'v0.') }}
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Push it
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ needs.prepare.outputs.version }}
+
+  npm:
+    name: Publish to npm
+    needs: [prepare, dsh]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dsh-package
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: The npm client can publish with a trusted publisher
+        run: |
+          npm --version
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); if (a<11 || (a===11 && (b<5 || (b===5 && c<1)))) { console.error("::error::npm 11.5.1 or newer is needed for trusted publishing"); process.exit(1) }' "$(npm --version)"
+      - name: Publish unless this version is already there
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          if npm view "${PACKAGE}@${VERSION}" version >/dev/null 2>&1; then
+            echo "${PACKAGE}@${VERSION} is already published; nothing to do"
+            exit 0
+          fi
+          if ! npm view "${PACKAGE}" name >/dev/null 2>&1; then
+            echo "::error::npm has no package ${PACKAGE}: publish its first version by hand, add this workflow as its trusted publisher, then re-run this job"
+            exit 1
+          fi
+          tag=latest
+          if [ "$PRERELEASE" = "true" ]; then tag=next; fi
+          # A refusal fails this job (and the run): nothing here downgrades it to a warning.
+          npm publish "./${PACKAGE}-${VERSION}.tgz" --access public --provenance --tag "$tag"
+      - name: It is on the registry
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          for _ in $(seq 1 12); do
+            if npm view "${PACKAGE}@${VERSION}" version >/dev/null 2>&1; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::${PACKAGE}@${VERSION} was published but the registry does not list it"
+          exit 1
+
+  github-release:
+    name: GitHub release
+    needs: [prepare, dsh]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dsh-package
+          path: artifacts
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          python3 scripts/changelog.py notes "$VERSION" > notes.md
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+            gh release upload "$GITHUB_REF_NAME" artifacts/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" artifacts/* --title "$GITHUB_REF_NAME" --notes-file notes.md "${flags[@]}"
+          fi

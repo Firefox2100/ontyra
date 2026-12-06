@@ -65,7 +65,7 @@ async def build(
     w = world()
     embedding = profile.embedding()
     db = await Database.connect("mem://", namespace="bench", database="k" + uuid4().hex[:10])
-    await SchemaManager(db, embedding_dim=embedding.dimension).apply()
+    await SchemaManager(db).apply()
     recall: RecallSettings = profile.recall_settings().model_copy(
         update={"source_tiers": [SourceTier(**t) for t in w["tiers"]], **overrides}
     )

@@ -2,15 +2,14 @@
 title: 使用 Docker 部署
 ---
 
-仓库提供 `Dockerfile` 和 `compose.yaml`，用于同时运行 SurrealDB 与 Ontyra 服务。持久数据通过 bind mount 保存在 `./data` 目录中。
+每个版本都会把 Ontyra 服务发布为 Docker 镜像，即 Docker Hub 上的 `firefox2100/ontyra`（标签为 `1.2.3`、`1.2`、`1` 和 `latest`）。仓库中的 `compose.yaml` 把它与 SurrealDB 一起运行，持久数据通过 bind mount 保存在 `./data` 目录中。
 
 ## 运行
 
 ```bash
 git clone https://github.com/Firefox2100/ontyra.git ontyra && cd ontyra
 cp .env.example .env            # 设置 ONTYRA_DB_PASSWORD
-docker build --build-arg VERSION=0.1.0 -t ontyra:local .
-docker compose up -d
+docker compose up -d            # 拉取与此检出版本相同的 firefox2100/ontyra
 curl -s localhost:8787/health
 ```
 
@@ -18,7 +17,24 @@ curl -s localhost:8787/health
 
 Ontyra 会拒绝超过 `ONTYRA_SERVER__MAX_BODY_BYTES` 的请求体并返回 `413`。默认上限为 2 MiB，设为 `0` 可关闭该限制。请求模型还会限制文本长度和单个提案中的操作数量，上限为 100。反向代理仍应设置请求体大小、请求速率和连接数限制，这些属于边缘层的安全职责。
 
-若要把部署放在检出目录之外，把 `compose.yaml` 和 `.env` 复制到你选择的目录，保持 `image: ontyra:local`，然后在那里运行 `docker compose up -d`。拉取新版本之后，重新构建镜像并再次运行 `docker compose up -d`；数据保留在 `./data` 中。
+若要把部署放在检出目录之外，把 `compose.yaml` 和 `.env` 复制到你选择的目录，然后在那里运行 `docker compose up -d`。`.env` 中的 `ONTYRA_VERSION` 决定镜像版本（检出目录中的 compose 文件默认使用该检出自身的版本）。若要运行自己构建的镜像，`docker compose build` 会从检出目录构建。
+
+## 升级
+
+升级时，把 `ONTYRA_VERSION` 设为新版本（或检出该版本的标签），然后运行 `docker compose up -d`。数据保留在 `./data` 中。如果新版本的数据库结构更新，Ontyra 会在启动时迁移数据库：
+
+1. 如果启用了定时导出（`ONTYRA_BACKUP__DIR`，见下文），它会先把整个数据库导出到该目录中的 `upgrade-<原版本>-to-<新版本>-<时间>.surql`。这些文件不会被自动清理，恢复其中一份就是回退的办法。
+2. 它按顺序运行待执行的迁移，并把每一项记录在数据库中。
+
+迁移只向前进行。已被较新版本迁移过的数据库会被较旧的版本拒绝，数据库保持原样。若要回退，请重新运行较新的版本，或把升级前的导出导入一个空数据库。若要手动迁移，请设置 `ONTYRA_DB__MIGRATE=manual`，这时在运行迁移之前，Ontyra 会拒绝启动：
+
+```bash
+docker compose run --rm ontyra db status     # 数据库结构版本、待执行的迁移，以及结构之外的残留项
+docker compose run --rm ontyra db upgrade    # 运行待执行的迁移
+docker compose run --rm ontyra db history    # 此版本知道的全部迁移
+```
+
+数据库结构在 1.0 冻结（版本 `0001`）。在此之前创建的数据库由第一个迁移接管：补上旧版本尚未定义的字段，不删除任何内容。
 
 ## compose 默认配置
 
@@ -29,7 +45,7 @@ Ontyra 会拒绝超过 `ONTYRA_SERVER__MAX_BODY_BYTES` 的请求体并返回 `41
 
 ## 指向你自己的嵌入模型
 
-compose 默认通过 `ONTYRA_EMBED_URL` 连接嵌入模型，默认地址为 `http://127.0.0.1:8081/v1`，模型为 `qwen3-embedding-8b`，向量维度 `ONTYRA_EMBED_DIM` 为 4096。如果服务不可用，嵌入步骤会失败，记忆调取会回退到纯文本检索。请在 `.env` 中将这些变量改为自己的服务和模型，并设置对应的 `ONTYRA_ABSTAIN_COSINE`，详见[嵌入](./embeddings.md)。保存记忆后再更换模型，需要重新生成全部嵌入。在当前发布前阶段，可以清空数据后重新开始。
+compose 默认通过 `ONTYRA_EMBED_URL` 连接嵌入模型，默认地址为 `http://127.0.0.1:8081/v1`，模型为 `qwen3-embedding-8b`，向量维度 `ONTYRA_EMBED_DIM` 为 4096。如果服务不可用，嵌入步骤会失败，记忆调取会回退到纯文本检索。请在 `.env` 中将这些变量改为自己的服务和模型，并设置对应的 `ONTYRA_ABSTAIN_COSINE`，详见[嵌入](./embeddings.md)。之后更换模型不会丢失记忆：先在 `.env` 中设置新模型，运行 `docker compose run --rm ontyra index prepare --yes`（它会用新配置启动一个一次性容器，正在运行的守护进程仍使用旧配置），为新模型准备好向量，再运行 `docker compose up -d` 立即切换（见[更换嵌入模型](./embeddings.md#changing-the-embedding-model)）。
 
 ## 备份
 
@@ -41,10 +57,10 @@ ontyra db export /srv/backups --keep 14    # 导出到某个目录，保留最�
 ontyra db import backups/ontyra-....surql --yes   # 导入到一个空数据库（否则拒绝）
 ```
 
-导入和导出命令读取与 Ontyra 服务相同的 `ONTYRA_DB__*` 设置，并且需要独立运行的 SurrealDB，不能使用内嵌数据库。每次进行可能改变数据库结构的升级前，请先导出备份。
+导入和导出命令读取与 Ontyra 服务相同的 `ONTYRA_DB__*` 设置，并且需要独立运行的 SurrealDB，不能使用内嵌数据库。启用定时导出时，Ontyra 会在升级数据库结构前自动导出一份；未启用时，请在升级前自行导出。
 
 如需**定时导出**，先运行 `mkdir -p backups` 创建 `./backups`。否则 Docker 可能创建一个属于 root 的目录，导致 Ontyra 无法写入。设置 `ONTYRA_BACKUP__DIR` 后，服务会按 `ONTYRA_BACKUP__EVERY_HOURS` 的间隔导出，默认每 24 小时一次，并保留最近 `ONTYRA_BACKUP__KEEP` 份，默认 14 份。重启后会根据最新备份的时间继续计时，不会立即重复导出。compose 会挂载 `./backups`，并以 `ONTYRA_UID` 和 `ONTYRA_GID` 指定的用户运行服务。请在 `.env` 中将它们设为自己的用户 id 和组 id，确保目录可写且文件归你所有。备份包含全部记忆，应像数据库本身一样妥善保护。也可以先运行 `docker compose stop` 停止服务，再复制 `./data/surrealdb`。
 
 ## 不使用 Docker
 
-[快速开始](../quick-start.md)介绍如何从检出的代码运行 Ontyra，并使用内嵌数据库。若要改用独立的 SurrealDB，请将 `ONTYRA_DB__URL` 设为 `ws://host:port/rpc`，同时配置 `ONTYRA_DB__USERNAME` 和 `ONTYRA_DB__PASSWORD`。Ontyra 会在启动时应用数据库结构。
+[快速开始](../quick-start.md)介绍如何从检出的代码运行 Ontyra，并使用内嵌数据库。若要改用独立的 SurrealDB，请将 `ONTYRA_DB__URL` 设为 `ws://host:port/rpc`，同时配置 `ONTYRA_DB__USERNAME` 和 `ONTYRA_DB__PASSWORD`。Ontyra 会在启动时创建或迁移数据库结构（见[升级](#升级)；内嵌数据库不会自动导出，请先复制它的目录）。

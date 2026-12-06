@@ -6,8 +6,10 @@
 # networking and listen on loopback only (the default protection; set ONTYRA_AUTH_TOKEN to require
 # a bearer token): the daemon on ONTYRA_PORT, the database on ONTYRA_DB_PORT.
 # (Host networking also avoids creating a Docker network, and reaches a local model server at
-# localhost.) The image is built from this repository:
-#   docker build --build-arg VERSION=0.1.0 -t ontyra:local .
+# localhost.) The image is the released one from Docker Hub (firefox2100/ontyra), at this
+# checkout's version unless ONTYRA_VERSION names another; `docker compose build` builds it from
+# this repository instead. Upgrading migrates the schema at start (after an export into ./backups):
+# see the Deployment guide, "Upgrades".
 name: ontyra
 
 services:
@@ -26,11 +28,11 @@ services:
       retries: 10
 
   ontyra:
-    image: ontyra:local
+    image: firefox2100/ontyra:${ONTYRA_VERSION:-1.0.0}
     build:
       context: .
       args:
-        VERSION: ${ONTYRA_VERSION:-0.1.0}
+        VERSION: ${ONTYRA_VERSION:-1.0.0}
     restart: unless-stopped
     depends_on:
       surrealdb:

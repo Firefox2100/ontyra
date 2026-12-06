@@ -67,6 +67,16 @@ class BackupService:
         await asyncio.to_thread(self._prune)
         return path
 
+    async def export_named(self, name: str) -> Path:
+        """Export now into `name` (a file the scheduled pruning never removes, since it does not
+        start with the scheduled prefix): the copy taken before a schema upgrade."""
+        text = await self.export()
+        if not text.strip() or not any(m in text for m in MARKERS):
+            raise ValueError("the database returned something that is not an export")
+        path = self.directory / name
+        await asyncio.to_thread(self._write, path, text)
+        return path
+
     def _write(self, path: Path, text: str) -> None:
         """Write to a temporary name and rename it, so a half-written file (a full disk, a
         crash) never looks like the newest backup."""

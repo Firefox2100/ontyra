@@ -14,6 +14,7 @@ from ontyra.ports.storage import Hit
 from ontyra.ports.writes import (
     Create,
     Delete,
+    DropVectors,
     ExpectCurrent,
     ExpectFields,
     Relate,
@@ -23,6 +24,7 @@ from ontyra.ports.writes import (
 )
 from ontyra.storage.codec import decode
 from ontyra.storage.database import Database
+from ontyra.storage.schema import space_ddl
 
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
@@ -35,6 +37,16 @@ def _ident(name: str) -> str:
 
 def _model(table: str) -> type[Record]:
     return registry.tables[table].model
+
+
+_SPACE = re.compile(r"vec_[0-9a-f]{12}")
+
+
+def _space(name: str) -> str:
+    """An embedding space's table name (`vec_` and twelve hex digits): it goes into SurrealQL."""
+    if not _SPACE.fullmatch(name):
+        raise ValueError(f"not an embedding space: {name!r}")
+    return name
 
 
 def _parse(row: dict[str, Any]) -> Record:
@@ -60,6 +72,12 @@ def compile_writes(writes: Sequence[Write]) -> tuple[list[str], dict[str, Any]]:
         elif isinstance(w, Delete):
             params[f"i{i}"] = w.id
             stmts.append(f"DELETE $i{i}")
+        elif isinstance(w, DropVectors):
+            params[f"r{i}"] = w.rev.id
+            stmts.append(
+                "FOR $space IN (SELECT VALUE record::id(id) FROM embedding_space) "
+                f"{{ DELETE type::record($space, $r{i}) }}"
+            )
         elif isinstance(w, Relate):
             spec = registry.tables.get(w.edge)
             if spec is None or spec.edge is None:
@@ -208,21 +226,70 @@ class SurrealStore:
         vector: Sequence[float],
         owners: Sequence[RecordId],
         *,
+        space: str,
         kinds: Sequence[str] = (),
         reference: bool | None = False,
         limit: int = 50,
     ) -> list[Hit]:
+        t = _space(space)
         k, ef = int(limit), max(int(limit) * 3, 100)
         kind_clause = (" AND kind IN $kinds" if kinds else "") + _reference_clause(reference)
         rows = (
             await self.db.query(
-                "SELECT rev, vector::distance::knn() AS dist FROM embedding "
+                f"SELECT rev, vector::distance::knn() AS dist FROM {t} "
                 f"WHERE vector <|{k},{ef}|> $v AND owner IN $owners{kind_clause} "
                 "ORDER BY dist LIMIT $limit",
                 {"v": list(vector), "owners": list(owners), "kinds": list(kinds), "limit": k},
             )
         )[0]
         return [Hit(RecordId.parse(r["rev"]), 1.0 - float(r["dist"])) for r in rows]
+
+    async def define_space(self, space: str, dimension: int) -> None:
+        await self.db.run_atomic(space_ddl(_space(space), dimension))
+
+    async def drop_space(self, space: str) -> None:
+        await self.db.query(f"REMOVE TABLE IF EXISTS {_space(space)}")
+
+    async def put_vectors(
+        self, space: str, rows: Sequence[tuple[SearchDoc, Sequence[float]]], now: datetime
+    ) -> None:
+        t = _space(space)
+        if not rows:
+            return
+        statements: list[str] = []
+        params: dict[str, Any] = {}
+        for i, (doc, vector) in enumerate(rows):
+            assert doc.rev is not None
+            params[f"id{i}"] = RecordId(t, doc.rev.id)
+            params[f"c{i}"] = {
+                "rev": doc.rev,
+                "owner": doc.owner,
+                "kind": doc.kind,
+                "scope": doc.scope,
+                "vector": list(vector),
+                "created_at": now,
+            }
+            statements.append(f"UPSERT $id{i} CONTENT $c{i}")
+        await self.db.run_atomic(statements, params)
+
+    async def vectors(self, space: str, revs: Sequence[RecordId]) -> dict[RecordId, list[float]]:
+        t = _space(space)
+        if not revs:
+            return {}
+        rows = (
+            await self.db.query(
+                "SELECT rev, vector FROM $ids", {"ids": [RecordId(t, r.id) for r in revs]}
+            )
+        )[0]
+        return {RecordId.parse(str(decode(r)["rev"])): list(r["vector"]) for r in rows}
+
+    async def count_vectors(self, space: str) -> int:
+        rows = (await self.db.query(f"SELECT count() AS n FROM {_space(space)} GROUP ALL"))[0]
+        return int(rows[0]["n"]) if rows else 0
+
+    async def count_docs(self) -> int:
+        rows = (await self.db.query("SELECT count() AS n FROM search_doc GROUP ALL"))[0]
+        return int(rows[0]["n"]) if rows else 0
 
     async def docs(
         self,
@@ -373,12 +440,13 @@ class SurrealStore:
         )[0]
         return [decode(r)["id"] for r in rows]
 
-    async def unembedded(self, model: str, limit: int = 64) -> list[SearchDoc]:
+    async def unembedded(self, space: str, limit: int = 64) -> list[SearchDoc]:
+        t = _space(space)
         rows = (
             await self.db.query(
-                "SELECT * FROM search_doc WHERE rev NOT IN "
-                "(SELECT VALUE rev FROM embedding WHERE model = $m) LIMIT $limit",
-                {"m": model, "limit": limit},
+                f"SELECT * FROM search_doc WHERE rev NOT IN (SELECT VALUE rev FROM {t}) "
+                "LIMIT $limit",
+                {"limit": limit},
             )
         )[0]
         return [SearchDoc.model_validate(decode(r)) for r in rows]

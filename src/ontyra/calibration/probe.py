@@ -48,9 +48,13 @@ class Probe:
         pool = len(self.docs)
         bm25 = {h.rev: h.score for h in await store.search_text(text, owners, limit=pool)}
         cos: dict[Any, float] = {}
-        if self.app.embedder is not None:
+        space = await self.app.spaces.active()
+        if self.app.embedder is not None and space is not None:
             vector = await self.app.embedder.embed_query(text)
-            cos = {h.rev: h.score for h in await store.search_vector(vector, owners, limit=pool)}
+            cos = {
+                h.rev: h.score
+                for h in await store.search_vector(vector, owners, space=space, limit=pool)
+            }
         cands = await self.service.query_candidates(self.caller, text, resolved, [])
         for doc in self.docs:
             cands.setdefault(doc.rev, Candidate(doc.rev, doc=doc))
