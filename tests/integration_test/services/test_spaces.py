@@ -32,7 +32,7 @@ async def states(app: Application) -> dict[str, str]:
 
 
 def test_a_space_is_named_by_model_dimension_and_prefix() -> None:
-    assert space_table("m", 8) == space_table("m", 8)
+    assert space_table("m", 8) == "vec_3b2fd6163368"
     assert len({space_table("m", 8), space_table("m", 16), space_table("m", 8, "doc: ")}) == 3
     assert space_table("m", 8).startswith("vec_") and len(space_table("m", 8)) == 16
 
