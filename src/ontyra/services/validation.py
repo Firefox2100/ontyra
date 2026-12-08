@@ -57,6 +57,9 @@ def rev_state_id(rev: RecordId) -> RecordId:
     return RecordId("rev_state", rev.id)
 
 
+STALE_DEPTH = 3  # how far a change is followed through `derived_from` (conclusions of conclusions)
+
+
 def _tokens(text: str) -> set[str]:
     return set(re.findall(r"\w+", text.casefold()))
 
@@ -385,7 +388,24 @@ class _Ctx:
             )
 
     def _unscoped(self, i: int, model: Any, memory: RecordId | None = None) -> None:
-        """A directive tied to nothing is neither universal nor contextual: say so when written."""
+        """A directive tied to nothing is neither universal nor contextual: say so when written.
+        And the opposite: a `must` that is universal and tied to nothing is delivered in every
+        project and conversation, so a rule that is really about one of them leaks into the
+        others. Advice only: some rules (never claim a save before it commits) are meant so."""
+        if (
+            getattr(model, "scope", "contextual") == "universal"
+            and isinstance(model, DirectiveRev)
+            and model.strength == "must"
+            and not (model.anchors or model.qualifiers or model.about)
+        ):
+            self.warn(
+                i,
+                "broad_directive",
+                "this `must` directive is universal and tied to nothing: it will be delivered "
+                "in every project and conversation. If it is about one project, place or topic, "
+                "give it `anchors` or `about` and drop `scope: universal`",
+                alternatives=["anchors", "about", "qualifiers"],
+            )
         if (
             getattr(model, "scope", "contextual") == "contextual"
             and isinstance(model, DirectiveRev)
@@ -401,7 +421,7 @@ class _Ctx:
                             "memory": str(memory),
                             "fields": {"scope": "universal"},
                             "reason_code": "refined",
-                            "reason": "this rule holds everywhere",
+                            "reason": "this rule holds in every project",
                         }
                     ]
                     if memory is not None
@@ -414,7 +434,7 @@ class _Ctx:
                 "unscoped_directive",
                 "this directive has no anchors, qualifiers or `about` and is not "
                 "`scope: universal`: it will not appear in briefings or checks. Say where or "
-                "when it applies, or set `scope: universal` if it holds everywhere"
+                "when it applies; set `scope: universal` only if it holds in every project"
                 + (
                     f". It is saved as {memory} if the proposal commits: fix it with `revise` on "
                     "that id, do not add it a second time"
@@ -614,9 +634,13 @@ class _Ctx:
         if links is None:
             return
         model = links
+        self._unscoped(i, model, mem.id)
         new_rev = RecordId(spec.table, new_id())
+        deps = await self._stale_dependents(i, old.id, "revised")
         self.v.prepared.append(
-            PreparedRevise(i, mem, old.id, new_rev, model, op.reason_code, op.reason, evidence)
+            PreparedRevise(
+                i, mem, old.id, new_rev, model, op.reason_code, op.reason, evidence, deps
+            )
         )
 
     async def supersede(self, i: int, op: SupersedeMemory) -> None:
@@ -651,8 +675,37 @@ class _Ctx:
                 t_rev.id,
                 op.reason_code,
                 op.reason,
+                await self._stale_dependents(i, t_rev.id, "superseded"),
             )
         )
+
+    async def _stale_dependents(
+        self, i: int, rev: RecordId, change: str
+    ) -> list[tuple[RecordId, int]]:
+        """The live revisions derived from `rev`, and from those in turn (to `STALE_DEPTH`), each
+        once with its distance. They will be flagged stale; the finding says how many."""
+        found: dict[RecordId, int] = {}
+        frontier = [rev]
+        for depth in range(1, STALE_DEPTH + 1):
+            nxt: list[RecordId] = []
+            for source in frontier:
+                for dep in await self.o.store.dependents(source):
+                    if dep in found or dep == rev:
+                        continue
+                    state = await self.o.store.get(rev_state_id(dep))
+                    if isinstance(state, RevState) and state.lifecycle == "active":
+                        found[dep] = depth
+                        nxt.append(dep)
+            frontier = nxt
+        if found:
+            self.warn(
+                i,
+                "has_dependents",
+                f"{len(found)} revision(s) were derived from this memory and will be flagged "
+                f"stale ({change})",
+                dependents=[str(d) for d in found],
+            )
+        return list(found.items())
 
     async def retract(self, i: int, op: RetractMemory) -> None:
         found = await self._memory(i, op.memory, mutate=True)
@@ -660,14 +713,7 @@ class _Ctx:
             return
         mem, rev = found
         assert rev.id is not None
-        deps = await self.o.store.dependents(rev.id)
-        if deps:
-            self.warn(
-                i,
-                "has_dependents",
-                f"{len(deps)} revision(s) were derived from this memory and will be flagged stale",
-                dependents=[str(d) for d in deps],
-            )
+        deps = await self._stale_dependents(i, rev.id, "retracted")
         self.v.prepared.append(PreparedRetract(i, mem, rev.id, op.reason, deps))
 
     async def link(self, i: int, op: LinkMemories) -> None:

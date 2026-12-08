@@ -38,6 +38,42 @@ def _evidence_edges(rev: RecordId, evidence: Sequence[Any], now: datetime) -> li
     ]
 
 
+def _stale_writes(
+    dependents: Sequence[tuple[RecordId, int]],
+    source: RecordId,
+    change: str,
+    reason: str | None,
+    owner: RecordId,
+    actor: RecordId,
+    now: datetime,
+) -> list[Write]:
+    """Flag what was derived from `source` as stale and queue one review each: a conclusion does
+    not change when the fact it rests on does, so someone has to look at it."""
+    why = f"{source} was {change}" + (f": {reason}" if reason else "")
+    body: list[Write] = []
+    for dep, depth in dependents:
+        body += [
+            Update(rev_state_id(dep), {"stale": True, "stale_reason": why}),
+            Create.of(
+                RecordId("task", new_id()),
+                Task(
+                    kind="review_stale_dependent",
+                    owner=owner,
+                    target=dep,
+                    payload={
+                        "source": str(source),
+                        "change": change,
+                        "reason": reason or "",
+                        "distance": depth,
+                    },
+                    created_by=actor,
+                    created_at=now,
+                ),
+            ),
+        ]
+    return body
+
+
 def memory_writes(
     prepared: Sequence[Prepared],
     actor: RecordId,
@@ -97,6 +133,9 @@ def memory_writes(
                     _edge(p.reason_code, p.reason, actor, now),
                 ),
                 *_evidence_edges(p.new_rev, p.evidence, now),
+                *_stale_writes(
+                    p.dependents, p.old_rev, "revised", p.reason, p.memory.owner, actor, now
+                ),
             ]
         elif isinstance(p, PreparedSupersede):
             assert p.target.id is not None
@@ -113,6 +152,9 @@ def memory_writes(
                     p.target_rev,
                     _edge(p.reason_code, p.reason, actor, now),
                 ),
+                *_stale_writes(
+                    p.dependents, p.target_rev, "superseded", p.reason, p.target.owner, actor, now
+                ),
             ]
         elif isinstance(p, PreparedRetract):
             assert p.memory.id is not None
@@ -125,24 +167,9 @@ def memory_writes(
                 ),
                 Update(p.memory.id, {"status": "retracted"}),
             ]
-            for dep in p.dependents:
-                body += [
-                    Update(
-                        rev_state_id(dep),
-                        {"stale": True, "stale_reason": f"{p.rev} was retracted: {p.reason}"},
-                    ),
-                    Create.of(
-                        RecordId("task", new_id()),
-                        Task(
-                            kind="review_stale_dependent",
-                            owner=p.memory.owner,
-                            target=dep,
-                            payload={"source": str(p.rev), "reason": p.reason},
-                            created_by=actor,
-                            created_at=now,
-                        ),
-                    ),
-                ]
+            body += _stale_writes(
+                p.dependents, p.rev, "retracted", p.reason, p.memory.owner, actor, now
+            )
         elif isinstance(p, PreparedLink):
             body.append(Relate(p.relation, p.source_rev, p.target_rev, _link_edge(p, actor, now)))
         else:

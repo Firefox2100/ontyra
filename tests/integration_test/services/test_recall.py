@@ -683,6 +683,46 @@ async def test_unscoped_directive_is_flagged_when_written(app: Application, agen
     assert not ok.findings
 
 
+async def test_a_universal_must_tied_to_nothing_is_flagged_as_broad(
+    app: Application, agent: Caller
+) -> None:
+    from ontyra.models.proposals import AddMemory, ProposalRequest
+
+    def add(text: str, **fields: object) -> ProposalRequest:
+        body = {"text": text, "strength": "must", "rule": text, **fields}
+        return ProposalRequest(ops=[AddMemory(kind="directive", ref="m", fields=body)])  # type: ignore[arg-type]
+
+    broad = await app.memory.submit(
+        agent, add("show hidden state on three surfaces", scope="universal")
+    )
+    assert [f.code for f in broad.findings] == ["broad_directive"]
+    assert broad.status == "committed"  # advice, not a rejection
+    anchored = await app.memory.submit(
+        agent,
+        add(
+            "deploy through the staging cluster first",
+            scope="universal",
+            anchors=[{"uri": f"{PROJECT}", "match": "subtree"}],
+        ),
+    )
+    assert not anchored.findings
+    should = ProposalRequest(
+        ops=[
+            AddMemory(
+                kind="directive",
+                ref="m",
+                fields={  # type: ignore[arg-type]
+                    "text": "answer in plain words",
+                    "strength": "should",
+                    "rule": "x",
+                    "scope": "universal",
+                },
+            )
+        ]
+    )
+    assert not (await app.memory.submit(agent, should)).findings
+
+
 async def test_a_trigger_fires_in_input_driven_recall_whatever_the_message_says(
     app: Application, agent: Caller, remember, concepts
 ) -> None:
@@ -774,6 +814,24 @@ async def test_a_second_harness_in_the_same_workspace_is_not_handed_it_again(
         agent, RecallRequest(context=RecallContext(session="third", workspace="elsewhere"))
     )
     assert other.items()
+
+
+async def test_an_agents_own_recall_is_deduplicated_only_if_it_names_the_workspace(
+    app: Application, agent: Caller, remember
+) -> None:
+    """The hook pushes with its session and workspace; the agent's own `recall` tool call knows
+    neither unless it is told. Without them it is a new reader and gets the memory again."""
+    await remember("directive", "run the test suite with pytest", strength="must")
+    push = RecallContext(session="hook", workspace="repo", uris=[f"{PROJECT}/src/a.py"])
+    assert (await recall(app, agent, "how do I run the tests?", ctx=push)).delivered
+
+    bare = RecallContext(uris=[f"{PROJECT}/src/a.py"])
+    pull = await recall(app, agent, "how do I run the tests?", ctx=bare)
+    assert pull.delivered  # the gap: nothing says this reader is the one that was just served
+
+    named = RecallContext(workspace="repo", uris=[f"{PROJECT}/src/a.py"])
+    again = await recall(app, agent, "how do I run the tests?", ctx=named)
+    assert again.silent and again.abstain == "already_delivered"
 
 
 # ---- previews: asking what would come back changes nothing ------------------------------

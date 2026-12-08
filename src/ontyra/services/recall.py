@@ -30,6 +30,8 @@ from ontyra.models.recall import (
     RecallPack,
     RecallRequest,
     RecallSettings,
+    RecallUsage,
+    RecallUsageRow,
     Receipt,
 )
 from ontyra.models.search import Delivery, RecallTrace, SearchDoc
@@ -187,6 +189,24 @@ def _detail(rev: RevisionBase) -> dict[str, Any]:
     return {k: v for k, v in data.items() if v not in (None, [], "", {})}
 
 
+_USAGE_FIELDS = (
+    "calls",
+    "silent",
+    "no_match",
+    "not_applicable",
+    "already_delivered",
+    "repeated",
+    "without_session",
+)
+
+
+_ABSTAIN_COLUMN = {
+    "no_match": "no_match",
+    "not_applicable_here": "not_applicable",
+    "already_delivered": "already_delivered",
+}
+
+
 class RecallService:
     def __init__(
         self,
@@ -212,6 +232,43 @@ class RecallService:
         self.reranker = reranker
         self.rerank_top_n = rerank_top_n
         self._last_prune: datetime | None = None
+
+    async def usage(self, caller: Caller, *, days: int = 30) -> RecallUsage:
+        """How this owner's recall, briefing and check calls fared over the last `days`: per
+        operation and transport, how many were silent, why, and how many repeated a query the
+        session had already asked. The measure of pull that was not needed."""
+        since = self.now() - timedelta(days=days)
+        rows = await self.store.select(
+            "recall_trace",
+            {"owner": caller.owner},
+            limit=50000,
+            order_by="created_at",
+        )
+        seen: set[tuple[str, str, str]] = set()
+        counts: dict[tuple[str, str], dict[str, int]] = {}
+        for t in rows:
+            if not isinstance(t, RecallTrace) or t.created_at < since:
+                continue
+            key = (t.path, t.via or "unknown")
+            c = counts.setdefault(key, dict.fromkeys(_USAGE_FIELDS, 0))
+            c["calls"] += 1
+            if not t.items:
+                c["silent"] += 1
+                reason = _ABSTAIN_COLUMN.get(t.abstain or "")
+                if reason:
+                    c[reason] += 1
+            if t.session is None:
+                c["without_session"] += 1
+                continue
+            query = " ".join(str(t.request.get("query") or "").lower().split())
+            if (t.session, t.path, query) in seen:
+                c["repeated"] += 1
+            seen.add((t.session, t.path, query))
+        return RecallUsage(
+            days=days,
+            since=since,
+            rows=[RecallUsageRow(path=p, via=v, **c) for (p, v), c in sorted(counts.items())],
+        )
 
     async def deliveries(
         self,
@@ -736,6 +793,8 @@ class RecallService:
                     actor=caller.actor_id,
                     path=path,
                     session=request.context.session,
+                    via=caller.via or None,
+                    abstain=pack.abstain,
                     request=request.model_dump(mode="json"),
                     items=[i.model_dump(mode="json", exclude={"detail"}) for i in items],
                     dropped=dropped,
@@ -1019,7 +1078,7 @@ class RecallService:
         cautions += [
             Caution(
                 memory=i.memory,
-                message=f"{i.memory} is stale: a source it was derived from was retracted",
+                message=f"{i.memory} is stale: what it was derived from changed or was retracted",
             )
             for i in items
             if "stale" in i.flags

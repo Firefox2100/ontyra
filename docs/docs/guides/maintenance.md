@@ -53,8 +53,13 @@ rejected is refused.
 - `expire_check`: a live memory whose `expires_at` has passed or falls within
   `ONTYRA_TASKS__EXPIRY_WARN_DAYS` (14) days, found by `detect`. Recall already ignores an expired
   memory; the task asks whether to extend it (`revise`), retract it, or let it lapse (`keep`).
-- `review_stale_dependent`: a memory derived from one that was retracted (created by the
-  retraction itself).
+- `review_stale_dependent`: a memory derived (`derived_from`) from one that was retracted, revised
+  or superseded, and a memory derived from those in turn (up to three steps; the card says which
+  change and the distance). Created by the change itself; recall flags the memory `stale` until
+  it is decided. `keep` (the conclusion still holds) clears the flag once no other review of the
+  same memory is open; `revise` or `retract` replaces or removes it. A conclusion cannot be
+  re-derived by the daemon, so someone has to look. Only memories that cite what they were
+  derived from are covered: say so when writing a conclusion.
 
 `review_proposal` and `review_ontology_change` tasks are created too; you decide those with
 approve and reject, in the console or through their endpoints. They are listed only to someone who

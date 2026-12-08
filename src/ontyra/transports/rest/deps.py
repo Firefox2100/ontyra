@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Annotated, Literal, Protocol
 
 from fastapi import Depends, Header, Request
@@ -199,13 +200,14 @@ async def get_caller(
     middleware) the account decides the owner, kind and permissions; the headers above are then
     ignored. Without one (single-user, no token) they are trusted labels and the owner is global.
     The owner is never a request parameter."""
-    return await resolve_caller(
+    caller = await resolve_caller(
         services.auth,
         request.scope,
         label=x_ontyra_actor,
         kind=x_ontyra_actor_kind,
         harness=x_ontyra_harness,
     )
+    return replace(caller, via="rest")
 
 
 CallerDep = Annotated[Caller, Depends(get_caller)]

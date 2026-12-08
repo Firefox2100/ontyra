@@ -18,5 +18,9 @@
   "sidebar.docsSidebar.category.reference": {
     "message": "参考",
     "description": "The label for category 'reference' in sidebar 'docsSidebar'"
+  },
+  "sidebar.docsSidebar.category.research": {
+    "message": "研究",
+    "description": "The label for category 'research' in sidebar 'docsSidebar'"
   }
 }

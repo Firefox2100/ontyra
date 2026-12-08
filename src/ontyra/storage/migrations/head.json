@@ -3019,6 +3019,18 @@
      "default": null,
      "readonly": true
     },
+    "via": {
+     "ddl": "DEFINE FIELD OVERWRITE via ON recall_trace TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "abstain": {
+     "ddl": "DEFINE FIELD OVERWRITE abstain ON recall_trace TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
     "request": {
      "ddl": "DEFINE FIELD OVERWRITE request ON recall_trace TYPE object FLEXIBLE READONLY",
      "type": "object",

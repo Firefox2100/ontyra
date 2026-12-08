@@ -29,7 +29,7 @@ from ontyra.models.tasks import (
     TaskResult,
     TaskView,
 )
-from ontyra.ports import Create, ExpectFields, Store, StoreConflictError, Update
+from ontyra.ports import Create, ExpectFields, Store, StoreConflictError, Update, Write
 from ontyra.services import errors
 from ontyra.services.consolidation import ConsolidationService
 from ontyra.services.context import GLOBAL_OWNER, Caller
@@ -426,6 +426,9 @@ class TaskService:
         expected: dict[str, Any] = {"status": task.status}
         if task.status == "claimed":
             expected["claimed_by"] = caller.actor_id
+        extra: list[Write] = []
+        if task.kind == "review_stale_dependent" and result.decision == "keep" and task.target:
+            extra = await self._clear_stale(task)
         await self._transition(
             task_id,
             expected,
@@ -435,14 +438,37 @@ class TaskService:
                 "claimed_by": caller.actor_id,
                 "updated_at": self.now(),
             },
+            extra,
         )
         return await self.get(caller, task_id)
 
+    async def _clear_stale(self, task: Task) -> list[Write]:
+        """`keep` says the conclusion still holds: unflag it, unless another review of the same
+        revision (a second source changed) is still open."""
+        assert task.target is not None and task.id is not None
+        others = await self.store.select(
+            "task", {"kind": "review_stale_dependent", "target": task.target}, limit=1000
+        )
+        if any(
+            isinstance(t, Task) and t.id != task.id and t.status in ("pending", "claimed", "parked")
+            for t in others
+        ):
+            return []
+        return [
+            Update(RecordId("rev_state", task.target.id), {"stale": False, "stale_reason": None})
+        ]
+
     async def _transition(
-        self, task_id: RecordId, expected: dict[str, Any], patch: dict[str, Any]
+        self,
+        task_id: RecordId,
+        expected: dict[str, Any],
+        patch: dict[str, Any],
+        extra: Sequence[Write] = (),
     ) -> None:
         try:
-            await self.store.apply([ExpectFields(task_id, expected), Update(task_id, patch)])
+            await self.store.apply(
+                [ExpectFields(task_id, expected), Update(task_id, patch), *extra]
+            )
         except StoreConflictError as exc:
             raise errors.ConflictError(f"{task_id} changed while it was being updated") from exc
 

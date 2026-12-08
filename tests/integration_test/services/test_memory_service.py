@@ -9,6 +9,7 @@ from ontyra.app import Application
 from ontyra.models import PolicyConfig, PolicyRule, RecordId
 from ontyra.models.core import Annotation, Task
 from ontyra.models.proposals import ProposalRequest
+from ontyra.models.tasks import TaskResult
 from ontyra.services import Caller
 from ontyra.services.errors import (
     ConflictError,
@@ -314,6 +315,97 @@ async def test_retract_hides_the_memory_and_flags_dependents_stale(
         and isinstance(tasks[0], Task)
         and tasks[0].payload["reason"] == "was a tool error"
     )
+
+
+async def derive(app: Application, agent: Caller, ref: str, *sources: RecordId) -> RecordId:
+    created = await commit(
+        app,
+        agent,
+        {"op": "add", "ref": ref, "kind": "event",
+         "fields": {"text": f"conclusion {ref}", "occurred_at": "2026-11-01T00:00:00Z"},
+         "derived_from": [str(s) for s in sources]},
+    )  # fmt: skip
+    return created[ref]
+
+
+async def stale_tasks(app: Application) -> list[Task]:
+    rows = await app.memory.store.select("task", {"kind": "review_stale_dependent"})
+    return [t for t in rows if isinstance(t, Task)]
+
+
+async def test_revise_flags_what_was_derived_from_the_old_value(
+    app: Application, agent: Caller
+) -> None:
+    src = (await commit(app, agent, add_fact("the api listens on 8080", ref="src")))["src"]
+    child = await derive(app, agent, "child", src)
+    result = await app.memory.submit(
+        agent,
+        req({"op": "revise", "memory": str(src), "fields": {"text": "the api listens on 9090"}}),
+    )
+    assert result.status == "committed"
+    assert any(f.code == "has_dependents" for f in result.findings)
+    assert (await app.memory.get_memory(agent, child)).stale is True
+    [task] = await stale_tasks(app)
+    assert task.payload["change"] == "revised" and task.payload["distance"] == 1
+
+
+async def test_supersede_flags_dependents_of_the_target_only(
+    app: Application, agent: Caller
+) -> None:
+    made = await commit(
+        app, agent, add_fact("port is 8080", ref="old"), add_fact("port is 9090", ref="new")
+    )
+    on_old = await derive(app, agent, "on_old", made["old"])
+    on_new = await derive(app, agent, "on_new", made["new"])
+    await commit(
+        app,
+        agent,
+        {"op": "supersede", "new": str(made["new"]), "target": str(made["old"]),
+         "reason_code": "outdated"},
+    )  # fmt: skip
+    assert (await app.memory.get_memory(agent, on_old)).stale is True
+    assert (await app.memory.get_memory(agent, on_new)).stale is False
+    [task] = await stale_tasks(app)
+    assert task.payload["change"] == "superseded"
+
+
+async def test_a_change_reaches_conclusions_of_conclusions_with_their_distance(
+    app: Application, agent: Caller
+) -> None:
+    src = (await commit(app, agent, add_fact("source", ref="src")))["src"]
+    mid = await derive(app, agent, "mid", src)
+    leaf = await derive(app, agent, "leaf", mid)
+    await commit(app, agent, {"op": "retract", "memory": str(src), "reason": "wrong"})
+    assert (await app.memory.get_memory(agent, mid)).stale is True
+    assert (await app.memory.get_memory(agent, leaf)).stale is True
+    assert sorted(t.payload["distance"] for t in await stale_tasks(app)) == [1, 2]
+
+
+async def test_only_live_dependents_are_flagged(app: Application, agent: Caller) -> None:
+    src = (await commit(app, agent, add_fact("source", ref="src")))["src"]
+    gone = await derive(app, agent, "gone", src)
+    await commit(app, agent, {"op": "retract", "memory": str(gone), "reason": "no"})
+    await commit(
+        app, agent, {"op": "revise", "memory": str(src), "fields": {"text": "source, again"}}
+    )
+    assert await stale_tasks(app) == []
+
+
+async def test_keep_clears_the_flag_unless_another_review_is_open(
+    app: Application, agent: Caller
+) -> None:
+    a = (await commit(app, agent, add_fact("a", ref="a")))["a"]
+    b = (await commit(app, agent, add_fact("b", ref="b")))["b"]
+    child = await derive(app, agent, "child", a, b)
+    for memory in (a, b):
+        await commit(
+            app, agent, {"op": "revise", "memory": str(memory), "fields": {"text": "changed"}}
+        )
+    first, second = await stale_tasks(app)
+    await app.tasks.complete(agent, first.id, TaskResult(decision="keep"))  # type: ignore[arg-type]
+    assert (await app.memory.get_memory(agent, child)).stale is True  # the other is still open
+    await app.tasks.complete(agent, second.id, TaskResult(decision="keep"))  # type: ignore[arg-type]
+    assert (await app.memory.get_memory(agent, child)).stale is False
 
 
 # ---- links, annotations, evidence -------------------------------------------------------

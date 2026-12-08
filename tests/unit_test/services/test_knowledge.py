@@ -44,6 +44,9 @@ def test_the_best_source_sets_the_weight_and_extra_sources_corroborate_up_to_a_c
     many = [ref(f"file://h/{i}.md") for i in range(9)]
     assert abs(source_factor(many, [], 0.1)[0] - 1.3) < 1e-9  # three extra count, no more
     assert corroboration([ref("file://h/a"), ref("file://h/a")]) == 1
+    # one page spelled two ways is not two sources; two pages of one site are
+    assert corroboration([ref("http://example.org/a"), ref("https://www.example.org/a")]) == 1
+    assert corroboration([ref("https://example.org/a"), ref("https://example.org/b")]) == 2
 
 
 def test_age_of_the_latest_reading() -> None:

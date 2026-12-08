@@ -86,6 +86,10 @@ class RecallTrace(Record):
     actor: ActorRef
     path: str
     session: str | None = None
+    via: str | None = (
+        None  # the transport: `rest` (a hook pushes), `mcp` (the agent pulls), `console`
+    )
+    abstain: str | None = None  # why a silent answer was silent (`no_match`, ...)
     request: dict[str, Any]
     items: list[dict[str, Any]]
     dropped: list[dict[str, Any]] = []

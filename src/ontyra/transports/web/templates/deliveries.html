@@ -24,6 +24,18 @@ normally omitted from later recall, so a relevant answer may be silent after it 
 <div class="card small"><strong>Filter by session or workspace before clearing delivery markers.</strong>
   <span class="muted"> This prevents unrelated readers from receiving the same memories again.</span></div>
 {% endif %}
+<h2>How recall calls fared (last {{ usage.days }} days)</h2>
+<p class="muted small">Per operation and transport: <code>rest</code> is a hook's push, <code>mcp</code> the agent's own call,
+<code>console</code> this page's playground, <code>unknown</code> was recorded before transports were noted. A call
+that came back silent, or asked what the session had already asked, was not needed. Calls without a session
+cannot be deduplicated by the ledger. Recorded traces are pruned, so older days are missing.</p>
+<div class="card"><table><thead>
+<tr><th>Operation</th><th>Via</th><th>Calls</th><th>Silent</th><th>no match</th><th>not applicable</th><th>already delivered</th><th>Repeated</th><th>No session</th></tr></thead><tbody>
+{% for r in usage.rows %}
+<tr><td>{{ r.path }}</td><td>{{ r.via }}</td><td>{{ r.calls }}</td><td>{{ r.silent }}</td><td>{{ r.no_match }}</td><td>{{ r.not_applicable }}</td><td>{{ r.already_delivered }}</td><td>{{ r.repeated }}</td><td>{{ r.without_session }}</td></tr>
+{% else %}<tr><td colspan="9" class="empty">No recall calls recorded.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2>What was delivered</h2>
 <div class="card"><table><thead>
 <tr><th>Delivered</th><th>Memory</th><th>Session</th><th>Workspace</th></tr></thead><tbody>
 {% for d in ledger.deliveries %}

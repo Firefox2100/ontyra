@@ -20,6 +20,9 @@ class Caller:
     actor: Actor
     owner: RecordId = GLOBAL_OWNER
     permissions: frozenset[str] = frozenset()
+    via: str = (
+        ""  # the transport the request came in on (`rest`, `mcp`, `console`): for the counters
+    )
 
     @property
     def actor_id(self) -> RecordId:

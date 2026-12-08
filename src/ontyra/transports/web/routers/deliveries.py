@@ -36,11 +36,13 @@ async def deliveries(
         caller, [delivery.memory for delivery in ledger.deliveries]
     )
     memory_names = {view.memory.id: view.text for view in memories}
+    usage = await recall.usage(caller, days=30)
     return templates.TemplateResponse(
         request,
         "deliveries.html",
         {
             "ledger": ledger,
+            "usage": usage,
             "memory_names": memory_names,
             "session": session,
             "workspace": workspace,

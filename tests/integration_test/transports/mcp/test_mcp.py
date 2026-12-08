@@ -11,6 +11,7 @@ from fastmcp.exceptions import ToolError
 
 from ontyra.app import Application, create_rest_app
 from ontyra.config import Settings
+from ontyra.models.search import RecallTrace
 from ontyra.transports.mcp import create_mcp
 
 PROPOSAL = {
@@ -82,6 +83,8 @@ async def test_remember_then_recall_round_trip(app: Application) -> None:
             "recall", {"request": {"query": "when is the staging database reset"}}
         )
     assert "reset every night" in pack.data.rendered
+    traces = await app.recall.store.select("recall_trace")
+    assert [t.via for t in traces if isinstance(t, RecallTrace)] == ["mcp"]  # the agent's own call
 
 
 async def test_the_lite_remember_offers_only_the_ops_an_agent_needs(app: Application) -> None:

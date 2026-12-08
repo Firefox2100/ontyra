@@ -105,7 +105,7 @@ class RevState(Record):
     # `vetted`: a human wrote it or approved it. `auto`: committed by policy without a human
     # having looked (which levels recall uses is configured: `ONTYRA_RECALL__MIN_VETTING`).
     vetting: Literal["vetted", "auto"] = "vetted"
-    stale: bool = False  # a source it was derived from was retracted
+    stale: bool = False  # a source it was derived from changed or was retracted
     stale_reason: str | None = None
 
 

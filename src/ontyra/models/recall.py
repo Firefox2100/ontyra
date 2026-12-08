@@ -237,6 +237,27 @@ class DeliveryLedger(Model):
     count: int
 
 
+class RecallUsageRow(Model):
+    """Calls of one operation over one transport: how many were answered, and how many were not
+    worth making. Only recorded traces count; old ones are pruned."""
+
+    path: str  # recall | briefing | check
+    via: str  # rest (a hook), mcp (the agent's own call), console, or `unknown` (recorded earlier)
+    calls: int
+    silent: int  # nothing delivered
+    no_match: int
+    not_applicable: int
+    already_delivered: int  # silent because the session already had it
+    repeated: int  # the same query again in the same session
+    without_session: int  # the ledger cannot deduplicate these
+
+
+class RecallUsage(Model):
+    days: int
+    since: datetime
+    rows: list[RecallUsageRow]
+
+
 class ClearDeliveriesResult(Model):
     cleared: int
 

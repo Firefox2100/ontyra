@@ -30,6 +30,16 @@ the operator console or over the API. See [Review and policy](../guides/review.m
 Revisions are immutable. Correcting a memory creates a new revision; replacing one supersedes it.
 Facts are superseded, not decayed. History stays available.
 
+**What forgetting removes and what it keeps.** Forgetting (`forget`, or a `retract` proposal) retires
+the memory: it is no longer recalled, searched, counted as a duplicate, or held in the search index
+or the vector space, and what was derived from it is flagged stale. It does not erase it. The
+revision itself and the proposal that wrote it stay, because history is the point of immutable
+revisions; so do the recall traces that delivered it (debugging and calibration data, pruned when no
+feedback cites them), and the scheduled backups, which are full exports. If you need the words gone from
+the store, that is a deliberate purge of those records, not `forget`; the daemon has no such command.
+An integration test (`test_deletion.py`) lists the tables that may still hold a forgotten memory's
+words and fails when a new one does.
+
 ## Where a memory applies
 
 - Anchors tie a memory to a place: a URI such as `file://host/path/to/repo`, `ssh://user@host`,
@@ -68,7 +78,8 @@ for automatic approval. See [The ontology](../guides/ontology.md).
   one-time correction if a delivered memory was later revised or retracted. A workspace can share
   recent deliveries across harnesses in the same working copy. Operators can inspect the current
   owner's entries with `GET /v1/deliveries` and reset a bounded session or workspace with
-  `DELETE /v1/deliveries`; an unfiltered reset is refused.
+  `DELETE /v1/deliveries`; an unfiltered reset is refused. `GET /v1/recall/usage` counts recall,
+  briefing and check calls by transport, with how many were silent and how many repeated a query.
 
 ## Optional model services
 

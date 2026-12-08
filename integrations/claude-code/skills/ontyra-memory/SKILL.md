@@ -39,8 +39,13 @@ Reference material (facts that cite a source) is never delivered by recall or br
 Injected context is matched on the user's literal words only. When the message is short or
 refers back ("yes, do it", "the second one", "and the other server"), assume it missed the point:
 call `recall` yourself with a **standalone** `query` that names the subject ("deploy the staging
-server", not "do it"). Call it also when you start a task and nothing was injected. Do not recall
-for the same thing twice, for pleasantries, or for a mechanical edit.
+server", not "do it"). Do not recall for the same thing twice, for pleasantries, or for a mechanical
+edit.
+
+Where a hook runs recall on every prompt (a briefing arrived at session start, or injected context
+appears on some prompts), **a prompt with nothing injected means Ontyra checked and nothing matched**:
+do not recall for that message. Call `recall` yourself when the message refers back, when the
+working location changed, or when no hook runs here (you never saw injected context).
 
 A line that starts "Ontyra:" after the injected context is a receipt: the daemon says the outcome
 changes your next step. Either the message seemed to refer back and nothing matched (call `recall`
@@ -90,8 +95,9 @@ for the whole procedure); `task` something to do later; `lesson` what a failure 
 | `event` | `text`, `occurred_at` (ISO), optional `participants`, `outcome` |
 | `task` | `text`, optional `due` (ISO), `state` (`open`/`done`/`cancelled`) |
 
-**Say where it applies** or it will not be found by context: `scope: "universal"` for a standing
-preference that holds everywhere; otherwise `anchors` (`{"uri": "file:///D:/path", "match":
+**Say where it applies** or it will not be found by context: `scope: "universal"` only for a
+standing preference that holds in every project (a `must` that is universal and tied to nothing gets
+a `broad_directive` warning: a rule about one project belongs to that project's anchor); otherwise `anchors` (`{"uri": "file:///D:/path", "match":
 "subtree"}`), `about` (concept ids) and `qualifiers`. Write path anchors without a host: the hook
 declares the machine and the daemon fills it in; a typed host name is replaced. A directive with
 none of these gets an `unscoped_directive` warning: it is saved, so `revise` it rather than
@@ -103,6 +109,11 @@ exactly or leave evidence out). The result says `committed` or `pending` (a huma
 **never claim a memory is saved until it says `committed`.** Read the findings: a duplicate
 warning usually means `supersede`. A credential-looking value is masked and flagged
 `secret_redacted`: tell the user, and resend with `redaction: "off"` only for a test value.
+
+When a memory is a conclusion drawn from other memories (a computed date, a summary, a decision that
+rests on a fact), put their ids in that op's `derived_from`. When one of them is later revised,
+superseded or retracted, the conclusion is flagged stale and queued for review; without the ids
+nobody is told.
 
 `correct` (memory id plus only the fields that change) and `forget` (a memory id, or a `uri` for
 everything anchored under it; it retracts, and answers `pending` when a human must approve) have

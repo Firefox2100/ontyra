@@ -4,10 +4,26 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from ontyra.models.recall import ClearDeliveriesResult, DeliveryLedger
+from ontyra.models.recall import ClearDeliveriesResult, DeliveryLedger, RecallUsage
 from ontyra.transports.rest.deps import CallerDep, RecallServiceDep
 
 router = APIRouter(tags=["recall"])
+
+
+@router.get(
+    "/recall/usage",
+    summary="How recall calls fared: silent, repeated, per transport",
+    description="Counts of recall, briefing and check calls over the last `days` for this "
+    "owner, by transport (`rest` is a hook's push, `mcp` the agent's own call): how many were "
+    "silent and why, and how many repeated a query the session had already asked. Shows "
+    "how much pull was not needed. Drawn from recorded traces, which are pruned.",
+)
+async def recall_usage(
+    caller: CallerDep,
+    service: RecallServiceDep,
+    days: Annotated[int, Query(ge=1, le=365)] = 30,
+) -> RecallUsage:
+    return await service.usage(caller, days=days)
 
 
 @router.get(

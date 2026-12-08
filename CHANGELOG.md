@@ -9,6 +9,18 @@ when its own code did not change.
 
 ## [Unreleased]
 
+### Added
+- `GET /v1/recall/usage` and a table on the console's Deliveries page: recall, briefing and check calls by transport (a hook's push or the agent's own call), with how many were silent and why, how many repeated a query in the same session, and how many had no session. Traces now record the transport and the reason for silence (schema migration 0003).
+- Documentation of what forgetting removes (recall, search, index, vectors) and keeps (the immutable revision, its proposal, recall traces, backups), with a test that fails when another table starts holding a forgotten memory's words.
+
+### Changed
+
+- Corroboration counts one web page once, whether cited as `http` or `https`, with or without `www.`.
+- A universal `must` directive tied to no anchor, qualifier or concept now gets a `broad_directive` warning (advice only), on add and on revise: it is delivered in every project, which is wrong for a rule about one. The unscoped-directive hint now says to use `scope: universal` only for what holds in every project.
+- Revising or superseding a memory now flags what was derived from it as stale and queues a review, as retraction already did; the flag follows conclusions of conclusions (up to three steps), and only live ones.
+- The skill and the MCP instruction now say that, where a hook recalls on every prompt, a prompt with nothing injected means nothing matched, so the agent does not recall for it (it used to be told to recall when nothing was injected).
+- A `keep` decision on a stale-dependent review now clears the stale flag (it stayed set before) unless another review of the same memory is open.
+
 ## [1.0.0] - 2026-12-06
 
 The first release.

@@ -4620,6 +4620,89 @@
         "title": "RecallRequest",
         "type": "object"
       },
+      "RecallUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RecallUsageRow"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "since",
+          "rows"
+        ],
+        "title": "RecallUsage",
+        "type": "object"
+      },
+      "RecallUsageRow": {
+        "additionalProperties": false,
+        "description": "Calls of one operation over one transport: how many were answered, and how many were not\nworth making. Only recorded traces count; old ones are pruned.",
+        "properties": {
+          "already_delivered": {
+            "title": "Already Delivered",
+            "type": "integer"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "no_match": {
+            "title": "No Match",
+            "type": "integer"
+          },
+          "not_applicable": {
+            "title": "Not Applicable",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "repeated": {
+            "title": "Repeated",
+            "type": "integer"
+          },
+          "silent": {
+            "title": "Silent",
+            "type": "integer"
+          },
+          "via": {
+            "title": "Via",
+            "type": "string"
+          },
+          "without_session": {
+            "title": "Without Session",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "via",
+          "calls",
+          "silent",
+          "no_match",
+          "not_applicable",
+          "already_delivered",
+          "repeated",
+          "without_session"
+        ],
+        "title": "RecallUsageRow",
+        "type": "object"
+      },
       "Receipt": {
         "additionalProperties": false,
         "description": "Why a recall's outcome should change the agent's next step; set only then, never to narrate\na normal success. `note` is one line a harness shows the agent.",
@@ -12406,6 +12489,101 @@
           }
         },
         "summary": "Input-driven recall (path B)",
+        "tags": [
+          "recall"
+        ]
+      }
+    },
+    "/v1/recall/usage": {
+      "get": {
+        "description": "Counts of recall, briefing and check calls over the last `days` for this owner, by transport (`rest` is a hook's push, `mcp` the agent's own call): how many were silent and why, and how many repeated a query the session had already asked. Shows how much pull was not needed. Drawn from recorded traces, which are pruned.",
+        "operationId": "recall_usage_v1_recall_usage_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 365,
+              "minimum": 1,
+              "title": "Days",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "A name for the caller. Only a label: used when no account system is active (single-user mode); ignored when accounts are on.",
+            "in": "header",
+            "name": "x-ontyra-actor",
+            "required": false,
+            "schema": {
+              "default": "anonymous",
+              "description": "A name for the caller. Only a label: used when no account system is active (single-user mode); ignored when accounts are on.",
+              "title": "X-Ontyra-Actor",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Declared kind. Single-user mode only; accounts set it.",
+            "in": "header",
+            "name": "x-ontyra-actor-kind",
+            "required": false,
+            "schema": {
+              "default": "agent",
+              "description": "Declared kind. Single-user mode only; accounts set it.",
+              "enum": [
+                "human",
+                "agent",
+                "tool",
+                "service",
+                "model"
+              ],
+              "title": "X-Ontyra-Actor-Kind",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Harness the actor runs in, e.g. `claude-code`.",
+            "in": "header",
+            "name": "x-ontyra-harness",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Harness the actor runs in, e.g. `claude-code`.",
+              "title": "X-Ontyra-Harness"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallUsage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "How recall calls fared: silent, repeated, per transport",
         "tags": [
           "recall"
         ]

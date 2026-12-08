@@ -34,6 +34,7 @@ class PreparedRevise:
     reason_code: ReasonCode
     reason: str | None
     evidence: list[Evidence] = field(default_factory=lambda: [])
+    dependents: list[tuple[RecordId, int]] = field(default_factory=lambda: [])
 
 
 @dataclass
@@ -46,6 +47,7 @@ class PreparedSupersede:
     target_rev: RecordId
     reason_code: ReasonCode
     reason: str | None
+    dependents: list[tuple[RecordId, int]] = field(default_factory=lambda: [])
 
 
 @dataclass
@@ -54,7 +56,7 @@ class PreparedRetract:
     memory: Memory
     rev: RecordId
     reason: str
-    dependents: list[RecordId]
+    dependents: list[tuple[RecordId, int]]  # (live revision, distance from `rev`)
 
 
 @dataclass

@@ -158,3 +158,22 @@ async def test_search_ask_overview_detail_neighbors(client: httpx.AsyncClient) -
     nb = (await client.get("/v1/neighbors/concept/pytest", headers=AGENT)).json()
     assert nb["memories"][0]["memory"] == mem
     assert (await client.get("/v1/neighbors/memory/nope", headers=AGENT)).status_code == 404
+
+
+async def test_recall_usage_counts_silent_and_repeated_calls_per_transport(
+    client: httpx.AsyncClient,
+) -> None:
+    await propose(
+        client, "directive", "run the linter before every commit", strength="must", rule="x"
+    )
+    ctx = {"uris": [f"{PROJECT}/src/a.py"], "session": "s1"}
+    for query in ("lint before commit", "lint before commit", "what is the weather like"):
+        await client.post("/v1/recall", json={"query": query, "context": ctx}, headers=AGENT)
+    await client.post("/v1/recall", json={"query": "lint before commit"}, headers=AGENT)
+
+    usage = (await client.get("/v1/recall/usage", headers=AGENT)).json()
+    [row] = [r for r in usage["rows"] if r["path"] == "recall"]
+    assert row["via"] == "rest" and row["calls"] == 4
+    assert row["silent"] == row["no_match"] + row["not_applicable"] + row["already_delivered"] == 2
+    assert row["already_delivered"] == 1  # the repeat in the same session
+    assert row["repeated"] == 1 and row["without_session"] == 1

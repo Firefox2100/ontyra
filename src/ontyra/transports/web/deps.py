@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import secrets
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated
@@ -58,7 +59,8 @@ async def get_ui_caller(request: Request, services: ServicesDep) -> Caller:
     without one the browser is sent to the sign-in page."""
     name = getattr(request.app.state, "ui_actor", "owner")
     if not services.auth.required:
-        return await services.auth.caller(Principal(), label=name, kind="human", harness="web-ui")
+        caller = await services.auth.caller(Principal(), label=name, kind="human", harness="web-ui")
+        return replace(caller, via="console")
     entry = sessions(request).get(request.cookies.get(SESSION_COOKIE, ""))
     if entry is None or entry[1] < datetime.now(UTC):
         raise HTTPException(303, headers={"Location": "/ui/login"})
@@ -66,7 +68,8 @@ async def get_ui_caller(request: Request, services: ServicesDep) -> Caller:
     if principal is None:
         sessions(request).pop(request.cookies.get(SESSION_COOKIE, ""), None)
         raise HTTPException(303, headers={"Location": "/ui/login"})
-    return await services.auth.caller(principal, label=name, kind="human", harness="web-ui")
+    caller = await services.auth.caller(principal, label=name, kind="human", harness="web-ui")
+    return replace(caller, via="console")
 
 
 UiCallerDep = Annotated[Caller, Depends(get_ui_caller)]

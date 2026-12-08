@@ -18,9 +18,18 @@ def tier_of(uri: str, tiers: Sequence[SourceTier]) -> SourceTier | None:
     return next((t for t in tiers if uri.startswith(t.match)), None)
 
 
+def _document(uri: str) -> str:
+    """The page a web URI names, whichever way it was spelled: `http` and `https`, and a leading
+    `www.`, are one page, so citing both is not a second source."""
+    scheme, sep, rest = uri.partition("://")
+    if sep and scheme in ("http", "https"):
+        return rest.removeprefix("www.")
+    return uri
+
+
 def corroboration(sources: Sequence[SourceRef]) -> int:
-    """How many distinct sources the memory cites."""
-    return len({s.uri for s in sources})
+    """How many distinct sources the memory cites (one page cited twice counts once)."""
+    return len({_document(s.uri) for s in sources})
 
 
 def source_factor(

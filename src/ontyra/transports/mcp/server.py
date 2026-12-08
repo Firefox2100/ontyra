@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping, MutableMapping
+from dataclasses import replace
 from typing import Annotated, Any, Literal, cast
 
 from fastmcp import FastMCP
@@ -62,8 +63,9 @@ Profile = Literal["lite", "full"]
 
 INSTRUCTIONS = """\
 Ontyra is long-term memory. Memories may already be in your context (a briefing at session
-start, recall on each prompt): use them, and do not recall again for the same thing. With none
-in your context, call `recall` with the user's message and where you are working before you
+start, recall on each prompt): use them, and do not recall again for the same thing. Where a hook
+recalls on every prompt, a prompt with nothing injected means nothing matched: do not recall for
+it. Where none does, call `recall` with the user's message and where you are working before you
 start a task. Injected memory is matched on the user's literal words only: when the message is
 short or refers back ("yes, do it", "and the other server", "send it to them", "what about that
 one"), assume it missed the point and call `recall` yourself with a standalone `query` that
@@ -129,13 +131,14 @@ async def caller_for_request(services: Services) -> Caller:
     if kind not in ACTOR_KINDS:
         raise ToolError(f"unknown actor kind {kind!r}")
     try:
-        return await resolve_caller(
+        caller = await resolve_caller(
             services.auth,
             scope,
             label=headers.get("x-ontyra-actor", "mcp"),
             kind=kind,
             harness=headers.get("x-ontyra-harness"),
         )
+        return replace(caller, via="mcp")
     except errors.ServiceError as exc:
         raise ToolError(str(exc)) from exc
 
