@@ -382,12 +382,34 @@ class FeedbackService:
 Anchors = Callable[[], tuple[list[RerankExample], list[GateRequest]]]
 
 
+# Training from the same feedback with another seed moved MRR on the trusted requests by this much
+# (three seeds, plans/30): a change smaller than that cannot be told from the seed.
+SEED_SPREAD = 0.012
+
+
+def request_changes(before: dict[str, Any], after: dict[str, Any]) -> tuple[int, int] | None:
+    """(requests that got better, requests that got worse) between two scorings of the same
+    trusted requests; None when either one carries no per-request ranks."""
+    a, b = before.get("reciprocal"), after.get("reciprocal")
+    if not a or not b or len(a) != len(b):
+        return None
+    return sum(y > x for x, y in zip(a, b, strict=True)), sum(
+        y < x for x, y in zip(a, b, strict=True)
+    )
+
+
 def metric_gate(metrics: dict[str, Any], tolerance: float) -> GateVerdict | None:
-    """The verdict from the trusted requests scored before and after (None when none were)."""
+    """The verdict from the trusted requests scored before and after (None when none were). The
+    detail says how many requests got better and worse, and whether the change in MRR is within
+    what a different training seed alone moves (still a pass or a fail by the tolerance)."""
     before, after = metrics.get("gate_before"), metrics.get("gate_after")
     if not before or not after:
         return None
-    detail = {"before": before, "after": after, "tolerance": tolerance}
+    detail: dict[str, Any] = {"before": before, "after": after, "tolerance": tolerance}
+    changes = request_changes(before, after)
+    if changes is not None:
+        detail["repaired"], detail["regressed"] = changes
+    detail["within_seed_variation"] = abs(after["mrr"] - before["mrr"]) < SEED_SPREAD
     passed = all(after[k] >= before[k] - tolerance for k in ("mrr", "pairwise"))
     return GateVerdict(passed=passed, detail=detail)
 
@@ -482,6 +504,12 @@ class RerankTrainingService:
             raise InvalidRequestError(str(error)) from error
         verdict = metric_gate(result.metrics, self.cfg.gate_tolerance)
         activated, note = False, result.note
+        if verdict is not None and verdict.detail.get("within_seed_variation"):
+            note = "; ".join(
+                x
+                for x in (note, "the change in MRR is within what another training seed gives")
+                if x
+            )
         if verdict is not None and not verdict.passed:
             note = "; ".join(x for x in (note, "rejected by the promotion gate") if x)
         elif opts.activate:
@@ -497,7 +525,7 @@ class RerankTrainingService:
             reranker=trainable.name,
             version=result.version,
             examples=len(examples),
-            metrics=result.metrics | {"anchors": len(mixed) - len(examples)},
+            metrics=result.metrics | {"anchors": len(mixed) - len(examples), "seed": opts.seed},
             activated=activated,
             started_by=caller.actor_id,
             created_at=self.now(),

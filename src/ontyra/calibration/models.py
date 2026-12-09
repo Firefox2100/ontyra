@@ -86,6 +86,15 @@ class MemorySpec(Strict):
     # recall tolerates it wherever the original is allowed, and the consolidation scan must
     # put the two in one cluster
     duplicate_of: str | None = None
+    # Labels for the scan's other findings, each the key of an earlier memory of the same kind:
+    # `update_of`: the same claim about the same thing with a changed value (the scan reports an
+    # update); `agrees_with`: the same claim and values about a different but related thing (it
+    # reports a corroboration, and neither replaces the other); `sibling_of`: the same frame about
+    # another instance (a pin, a table row, another board) with its own value: never paired.
+    update_of: str | None = None
+    agrees_with: str | None = None
+    sibling_of: str | None = None
+    source: str | None = None  # the document it was read from (a uri), for entries of one source
     note: str | None = None  # why it exists in the world
     domain: str = ""  # set by the loader: the part file's stem
 

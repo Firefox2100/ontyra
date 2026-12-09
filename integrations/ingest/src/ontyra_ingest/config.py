@@ -31,7 +31,7 @@ class Settings(BaseSettings):
 
     # The extraction model: any OpenAI-compatible chat endpoint.
     llm_url: str = "http://127.0.0.1:8081/v1"
-    llm_model: str = "qwen3.6-35b-a3b-uncensored-1m"
+    llm_model: str = "qwen4-35b-a3b-heretic"
     llm_key: SecretStr | None = None
     llm_timeout: float = 600.0
     llm_extra: dict[str, object] = Field(default_factory=dict)  # merged into every request body

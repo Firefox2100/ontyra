@@ -177,3 +177,41 @@ async def test_recall_usage_counts_silent_and_repeated_calls_per_transport(
     assert row["silent"] == row["no_match"] + row["not_applicable"] + row["already_delivered"] == 2
     assert row["already_delivered"] == 1  # the repeat in the same session
     assert row["repeated"] == 1 and row["without_session"] == 1
+
+
+async def test_a_session_view_shows_what_was_delivered_and_what_was_used(
+    client: httpx.AsyncClient,
+) -> None:
+    mem = await propose(
+        client, "directive", "run the linter before every commit", strength="must", rule="x"
+    )
+    ctx = {"uris": [f"{PROJECT}/src/a.py"], "session": "s-view"}
+    first = (
+        await client.post(
+            "/v1/recall", json={"query": "lint before commit", "context": ctx}, headers=AGENT
+        )
+    ).json()
+    await client.post(
+        "/v1/recall", json={"query": "what is the weather like", "context": ctx}, headers=AGENT
+    )
+    await client.post(
+        "/v1/feedback",
+        json={
+            "memory": mem,
+            "query": "lint before commit",
+            "label": "applied",
+            "trace": first["trace"],
+            "session": "s-view",
+        },
+        headers=AGENT,
+    )
+    view = (await client.get("/v1/recall/sessions/s-view", headers=AGENT)).json()
+    delivered, silent = view["calls"]
+    assert delivered["query"] == "lint before commit" and delivered["via"] == "rest"
+    assert delivered["items"][0]["text"] == "run the linter before every commit"
+    assert delivered["items"][0]["feedback"] == "applied"
+    assert silent["items"] == [] and silent["abstain"]
+    assert (await client.get("/v1/recall/sessions/nobody", headers=AGENT)).json()["calls"] == []
+    usage = (await client.get("/v1/recall/usage", headers=AGENT)).json()
+    [row] = [r for r in usage["rows"] if r["path"] == "recall"]
+    assert row["used"] == 1

@@ -303,8 +303,9 @@ class SurrealStore:
         expires_before: datetime | None = None,
         reference: bool | None = None,
         limit: int = 500,
+        offset: int = 0,
     ) -> list[SearchDoc]:
-        params: dict[str, Any] = {"owners": list(owners), "limit": limit}
+        params: dict[str, Any] = {"owners": list(owners), "limit": limit, "offset": offset}
         selectors: list[str] = []
         if anchors:
             selectors.append("anchors CONTAINSANY $anchors")
@@ -329,7 +330,7 @@ class SurrealStore:
             sql += " AND (" + " OR ".join(selectors) + ")"
         elif anchors is not None or about is not None or sources is not None:
             return []  # selectors were requested but all were empty: nothing can match
-        sql += " ORDER BY created_at DESC LIMIT $limit"
+        sql += " ORDER BY created_at DESC, id LIMIT $limit START $offset"
         rows = (await self.db.query(sql, params))[0]
         return [SearchDoc.model_validate(decode(r)) for r in rows]
 

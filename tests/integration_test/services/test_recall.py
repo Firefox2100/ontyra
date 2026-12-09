@@ -879,3 +879,58 @@ async def test_a_preview_ignores_the_callers_seen_list(
     assert hidden.abstain == "already_delivered"
     shown = await recall(app, agent, "how do I tag a release?", seen=seen, preview=True)
     assert shown.items() and shown.preview
+
+
+async def test_a_conclusion_that_cites_nothing_is_nudged_toward_what_it_was_just_shown(
+    app: Application, agent: Caller, remember
+) -> None:
+    from ontyra.models.proposals import AddMemory, ProposalRequest
+
+    fact = await remember("fact", "the staging database runs PostgreSQL version fourteen")
+    await app.indexer.backfill()
+    ctx = RecallContext(session="s-derive")
+
+    def decision(**extra: object) -> ProposalRequest:
+        fields = {
+            "text": "upgrade the staging database postgresql version before the migration",
+            "chosen": "upgrade first",
+            "rationale": "the staging database runs PostgreSQL version fourteen, too old",
+            "decided_at": "2026-12-01T00:00:00Z",
+            **extra,
+        }
+        return ProposalRequest(ops=[AddMemory(kind="decision", ref="d", fields=fields)])  # type: ignore[arg-type]
+
+    # nothing was shown to this caller yet: no hint
+    other = await app.memory.submit(
+        agent,
+        ProposalRequest(
+            ops=[
+                AddMemory(
+                    kind="lesson", ref="l", fields={"text": "x", "situation": "x", "insight": "y"}
+                )
+            ]
+        ),  # type: ignore[arg-type]
+    )
+    assert "derived_from_missing" not in [f.code for f in other.findings]
+
+    shown = await recall(app, agent, "which PostgreSQL version does staging run?", ctx)
+    assert shown.items()
+    hinted = await app.memory.submit(agent, decision())
+    hint = next(f for f in hinted.findings if f.code == "derived_from_missing")
+    assert hint.severity == "warning"
+    assert str(fact) in [c["memory"] for c in hint.data["candidates"]]
+    assert hinted.status == "committed"  # advice only
+    cited = await app.memory.submit(
+        agent,
+        ProposalRequest(
+            ops=[
+                AddMemory(
+                    kind="decision",
+                    ref="d",
+                    derived_from=[str(fact)],
+                    fields=decision().ops[0].fields,  # type: ignore[union-attr]
+                )
+            ]
+        ),
+    )
+    assert "derived_from_missing" not in [f.code for f in cited.findings]

@@ -9,12 +9,24 @@ when its own code did not change.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-09
+
 ### Added
+- A `corroborates` link between two memories that make the same claim with the same values about different but related things (a module and its chip, two boards of one family). The duplicate scan reports them as corroborations, `detect` records the link once, and an agent can add one with `link`. Nothing is merged and recall does not read it yet (schema migration 0004).
 - `GET /v1/recall/usage` and a table on the console's Deliveries page: recall, briefing and check calls by transport (a hook's push or the agent's own call), with how many were silent and why, how many repeated a query in the same session, and how many had no session. Traces now record the transport and the reason for silence (schema migration 0003).
 - Documentation of what forgetting removes (recall, search, index, vectors) and keeps (the immutable revision, its proposal, recall traces, backups), with a test that fails when another table starts holding a forgotten memory's words.
 
+- `GET /v1/recall/sessions/{session}` and a console page (reached from the Deliveries ledger): what one session was shown, call by call, with the text delivered, why a call was silent and what was reported about each memory. The usage table gains a `used` column (calls whose memory was later marked `applied` or `helpful`).
+- A `work_claim_unverified` warning (advice only) on an agent's event or fact that says work passed, was fixed, deployed or completed when its only evidence is the agent's own reply, or none.
+- A `derived_from_missing` warning (advice only) on a decision, lesson or event written without `derived_from` soon after memories sharing its words were recalled for the same caller, naming them. In the deployed store no conclusion yet cites another memory.
+
 ### Changed
 
+- The reranker promotion gate also counts the trusted requests that got better and worse, and says when the change in MRR is within what another training seed gives (about 0.012); the run records its seed.
+- A repeat duplicate scan asks the decision model only about pairs it has not judged before: the answer for each pair is stored per model (`pair_verdict`, schema migration 0005) stored as the scan goes (so a scan cut short keeps them) and reported as `cached`; pairs are put to the model a few at a time (`PARALLEL`); the 300-pair budget counts new questions only, so a large store is covered over a few scans.
+- The duplicate scan reads every memory in batches (it stopped at the newest 2,000), can also find candidates through words that are rare in the store (`LEXICAL_NEIGHBOURS`, off by default: on a copy of the deployed store it found no missed duplicate and added two wrong ones), and asks the decision model about at most 300 pairs per scan, the most alike first, saying how many were left.
+- The duplicate and update scan no longer pairs memories about different things (it needs a shared concept when both name one) and no longer calls two entries read from the same document updates of each other. Rows of one table (GPIO17 and GPIO1, a pin 44 and a pin 45) were reported as thousands of changed values, and a module datasheet's figures were set against the chip's as if one replaced the other.
+- The ingest client and the evaluation suite default to the LocalAI model `qwen4-35b-a3b-heretic` (was `qwen3.6-35b-a3b-uncensored-1m`); the ingestion guide says so in both languages.
 - Corroboration counts one web page once, whether cited as `http` or `https`, with or without `www.`.
 - A universal `must` directive tied to no anchor, qualifier or concept now gets a `broad_directive` warning (advice only), on add and on revise: it is delivered in every project, which is wrong for a rule about one. The unscoped-directive hint now says to use `scope: universal` only for what holds in every project.
 - Revising or superseding a memory now flags what was derived from it as stale and queues a review, as retraction already did; the flag follows conclusions of conclusions (up to three steps), and only live ones.

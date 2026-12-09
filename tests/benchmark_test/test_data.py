@@ -26,6 +26,13 @@ def recall_cases() -> list[Case]:
     return load_cases("recall")
 
 
+@pytest.fixture(scope="module")
+def recall_worlds(all_worlds: dict[str, World], recall_cases: list[Case]) -> dict[str, World]:
+    """The worlds recall is measured on; a world without cases exists for the duplicate scan."""
+    used = {c.world for c in recall_cases}
+    return {w: world for w, world in all_worlds.items() if w in used}
+
+
 def test_worlds_are_consistent(all_worlds: dict[str, World]) -> None:
     assert all_worlds
     problems = [p for w in all_worlds.values() for p in world_problems(w)]
@@ -41,16 +48,18 @@ def test_recall_cases_are_consistent(
 
 
 def test_every_memory_is_used_by_some_case(
-    recall_cases: list[Case], all_worlds: dict[str, World]
+    recall_cases: list[Case], recall_worlds: dict[str, World]
 ) -> None:
-    report = {w: coverage_report(recall_cases, world) for w, world in all_worlds.items()}
+    report = {w: coverage_report(recall_cases, world) for w, world in recall_worlds.items()}
     unused = {w: r["unused"] for w, r in report.items() if r["unused"]}
     assert not unused, f"memories no case includes, excludes or allows: {unused}"
 
 
-def test_the_world_covers_every_kind_in_every_domain_group(all_worlds: dict[str, World]) -> None:
+def test_the_world_covers_every_kind_in_every_domain_group(
+    recall_worlds: dict[str, World],
+) -> None:
     kinds = {"fact", "directive", "decision", "event", "procedure", "task", "lesson"}
-    for world in all_worlds.values():
+    for world in recall_worlds.values():
         table = matrix(world)
         totals = {k: sum(row.get(k, 0) for row in table.values()) for k in kinds}
         assert all(n >= 8 for n in totals.values()), f"too few memories of some kind: {totals}"
@@ -59,10 +68,10 @@ def test_the_world_covers_every_kind_in_every_domain_group(all_worlds: dict[str,
         assert len(table) >= 5, f"too few domain groups: {sorted(table)}"
 
 
-def test_every_planted_trap_is_present_often_enough(all_worlds: dict[str, World]) -> None:
+def test_every_planted_trap_is_present_often_enough(recall_worlds: dict[str, World]) -> None:
     from ontyra.calibration.models import TRAPS
 
-    for world in all_worlds.values():
+    for world in recall_worlds.values():
         counts = trap_counts(world)
         assert all(counts.get(t, 0) >= 3 for t in TRAPS), (
             f"traps with fewer than 3 memories: {counts}"
@@ -105,3 +114,20 @@ def test_dialogues_are_spread_over_realms_kinds_and_shapes(
     assert len(turns) >= 60
     assert sum(t.needs_history for t in turns) >= 15
     assert {d.split for d in dialogues} == {"tune", "holdout"}
+
+
+def test_the_scan_world_plants_every_kind_of_finding_and_its_hard_negatives(
+    all_worlds: dict[str, World],
+) -> None:
+    """The look-alike world must keep what makes it a test: an update, an agreement across
+    subjects, a restated row hidden among sibling rows, and siblings that must stay apart."""
+    world = all_worlds["families"]
+    assert sum(1 for m in world.memories if m.update_of) >= 1
+    assert sum(1 for m in world.memories if m.agrees_with) >= 2
+    assert sum(1 for m in world.memories if m.sibling_of) >= 10
+    assert sum(1 for m in world.memories if m.duplicate_of) >= 1
+    about = {m.key: set(world.fields_of(m).get("about", [])) for m in world.memories}
+    # siblings and agreements are about different things; a row's siblings share a source
+    assert all(about[m.key] != about[m.agrees_with] for m in world.memories if m.agrees_with)
+    rows = [m for m in world.memories if m.key.startswith("pin-") and m.source]
+    assert len({m.source for m in rows}) == 1  # one document: rows, not versions

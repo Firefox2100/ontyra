@@ -81,9 +81,11 @@ def class_weights(examples: Sequence[Example]) -> list[float]:
 def mrr_and_accuracy(
     requests: Sequence[dict[str, Any]],
     score: Callable[[Sequence[tuple[str, str]]], list[float]],
-) -> dict[str, float]:
+) -> dict[str, Any]:
     """Mean reciprocal rank of the first relevant candidate and the share of relevant-over-not
-    relevant pairs ordered right, over `requests` (`{query, candidates: [{text, relevant}]}`)."""
+    relevant pairs ordered right, over `requests` (`{query, candidates: [{text, relevant}]}`).
+    `reciprocal` lists each request's own reciprocal rank (same order every time), so two runs
+    can be compared request by request."""
     rr: list[float] = []
     acc: list[float] = []
     for r in requests:
@@ -101,6 +103,7 @@ def mrr_and_accuracy(
         "mrr": round(sum(rr) / len(rr), 4) if rr else 0.0,
         "pairwise": round(sum(acc) / len(acc), 4) if acc else 0.0,
         "requests": float(len(rr)),
+        "reciprocal": [round(x, 4) for x in rr],
     }
 
 

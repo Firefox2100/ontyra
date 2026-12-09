@@ -13,7 +13,7 @@ from pathlib import Path
 
 from benchmark_test.conftest import STAMP
 from benchmark_test.framework.config import BenchSettings, Profile
-from benchmark_test.framework.duplicates import score
+from benchmark_test.framework.duplicates import score, score_scan
 from benchmark_test.framework.results import RESULTS, git_state
 from ontyra.calibration.models import world_ids
 from ontyra.models.consolidation import ScanRequest
@@ -23,11 +23,14 @@ async def test_duplicate_scan(world_app, worlds, bench: BenchSettings, profile: 
     out: dict[str, object] = {}
     for world_id in world_ids():
         world = worlds(world_id)
-        if not any(m.duplicate_of for m in world.memories):
+        if not any(
+            m.duplicate_of or m.update_of or m.agrees_with or m.sibling_of for m in world.memories
+        ):
             continue
         app, caller, keys = await world_app(world)
         report = await app.consolidation.scan(caller, ScanRequest())
         s = score(world, report, keys)
+        scan = score_scan(world, report, keys)
         out[world_id] = {
             "planted": s.planted,
             "found": s.found,
@@ -43,6 +46,22 @@ async def test_duplicate_scan(world_app, worlds, bench: BenchSettings, profile: 
             "judged_by_model": sum(
                 p.judged_by == "model" for c in report.duplicates for p in c.pairs
             ),
+            "updates": {
+                "planted": scan.updates_planted,
+                "found": scan.updates_found,
+                "recall": round(scan.update_recall, 3),
+                "precision": round(scan.update_precision, 3),
+                "false": scan.updates_false,
+            },
+            "corroborations": {
+                "planted": scan.corroborations_planted,
+                "found": scan.corroborations_found,
+                "recall": round(scan.corroboration_recall, 3),
+                "precision": round(scan.corroboration_precision, 3),
+                "false": scan.corroborations_false,
+            },
+            "siblings": {"planted": scan.siblings_planted, "errors": scan.sibling_errors},
+            "unjudged": report.unjudged,
             "decision_model": report.decision_model,
             "scanned": report.scanned,
             "unembedded": report.unembedded,
@@ -56,6 +75,17 @@ async def test_duplicate_scan(world_app, worlds, bench: BenchSettings, profile: 
             )
             for pair in s.false:
                 print("  false:", pair)
+            if scan.siblings_planted or scan.updates_planted or scan.corroborations_planted:
+                print(
+                    f"  updates {scan.updates_found}/{scan.updates_planted} "
+                    f"(precision {scan.update_precision:.2f}); corroborations "
+                    f"{scan.corroborations_found}/{scan.corroborations_planted} "
+                    f"(precision {scan.corroboration_precision:.2f}); "
+                    f"siblings kept apart {scan.siblings_planted - len(scan.sibling_errors)}"
+                    f"/{scan.siblings_planted}"
+                )
+                for error in scan.sibling_errors:
+                    print("  paired siblings:", error)
         assert report.unembedded == 0
         # the same findings become tasks once: one per cluster (and per update), then none
         queued = await app.tasks.detect(caller)
@@ -66,6 +96,11 @@ async def test_duplicate_scan(world_app, worlds, bench: BenchSettings, profile: 
         assert (await app.tasks.detect(caller)).created == []
         if profile.baseline:  # the lexical embedder: only never merge things that differ
             assert s.precision >= 0.9, s.false
+            if scan.siblings_planted or scan.updates_planted or scan.corroborations_planted:
+                # what the subject and one-document rules guarantee whatever the embedder
+                assert scan.sibling_errors == [], scan.sibling_errors
+                assert scan.updates_false == [], scan.updates_false
+                assert scan.corroborations_false == [], scan.corroborations_false
 
     directory = Path(bench.results_dir) if bench.results_dir else RESULTS
     directory.mkdir(parents=True, exist_ok=True)

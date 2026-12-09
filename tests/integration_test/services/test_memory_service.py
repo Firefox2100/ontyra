@@ -828,3 +828,50 @@ async def test_listing_by_path_keeps_the_subtree_and_not_a_lookalike(
     assert sorted(v.text for v in bare) == sorted(v.text for v in under)
     # Unanchored memories ("everywhere") are not part of any path.
     assert all(v.text != "this rule holds everywhere" for v in under)
+
+
+async def test_an_agents_claim_of_success_backed_only_by_its_own_reply_is_flagged(
+    app: Application, agent: Caller, human: Caller
+) -> None:
+    said = await app.memory.record_episode(
+        agent, session="w1", role="user", content="please run the migration on staging"
+    )
+    replied = await app.memory.record_episode(
+        agent, session="w1", role="assistant", content="The migration passed on staging."
+    )
+
+    def event(text: str, **extra: object) -> dict[str, object]:
+        return {
+            "op": "add",
+            "kind": "event",
+            "ref": "e",
+            "fields": {"text": text, "occurred_at": "2026-12-01T00:00:00Z"},
+            **extra,
+        }
+
+    claim = "The migration passed on staging"
+    own = await app.memory.submit(
+        agent, req(event(claim, evidence=[{"episode": str(replied), "quote": claim}]))
+    )
+    assert "work_claim_unverified" in [f.code for f in own.findings]
+    assert own.status == "committed"  # advice only
+    bare = await app.memory.submit(agent, req(event(claim)))
+    assert "work_claim_unverified" in [f.code for f in bare.findings]
+    # what a person said, a cited source, a person writing it, or no claim of success: no warning
+    person = await app.memory.submit(
+        agent,
+        req(
+            event(
+                "Staging migration was completed",
+                evidence=[{"episode": str(said), "quote": "run the migration on staging"}],
+            )
+        ),
+    )
+    sourced = await app.memory.submit(
+        agent,
+        req(event(claim, evidence=[{"source": {"uri": "file:///logs/ci.txt", "quote": "ok"}}])),
+    )
+    by_human = await app.memory.submit(human, req(event(claim)))
+    plain = await app.memory.submit(agent, req(event("Ran the migration on staging")))
+    for result in (person, sourced, by_human, plain):
+        assert "work_claim_unverified" not in [f.code for f in result.findings], result.findings

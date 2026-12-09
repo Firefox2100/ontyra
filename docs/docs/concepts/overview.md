@@ -79,7 +79,9 @@ for automatic approval. See [The ontology](../guides/ontology.md).
   recent deliveries across harnesses in the same working copy. Operators can inspect the current
   owner's entries with `GET /v1/deliveries` and reset a bounded session or workspace with
   `DELETE /v1/deliveries`; an unfiltered reset is refused. `GET /v1/recall/usage` counts recall,
-  briefing and check calls by transport, with how many were silent and how many repeated a query.
+  briefing and check calls by transport, with how many were silent, how many repeated a query and how many
+  were later reported as used (`applied` or `helpful`); `GET /v1/recall/sessions/{session}` (and the
+  console page it feeds) shows what one session was handed, call by call, with what was reported about it.
 
 ## Optional model services
 

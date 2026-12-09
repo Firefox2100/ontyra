@@ -1,0 +1,174 @@
+{
+  "concepts": [
+    {
+      "label": "Quillon Q3"
+    },
+    {
+      "label": "Quillon M3"
+    },
+    {
+      "label": "Quillon board A"
+    },
+    {
+      "label": "Quillon board B"
+    }
+  ],
+  "relations": [
+    {
+      "source": "quillon_m3",
+      "relation": "depends_on",
+      "target": "quillon_q3"
+    }
+  ],
+  "memories": [
+    {
+      "key": "c-i2c",
+      "kind": "fact",
+      "text": "The Quillon Q3 runs its I2C bus at 400 kHz with 2 retries by default.",
+      "about": [
+        "quillon_q3"
+      ],
+      "fields": {
+        "subject": "quillon_q3",
+        "predicate": "i2c default",
+        "object": "400 kHz, 2 retries"
+      },
+      "source": "file:///data/quillon-q3-datasheet.pdf"
+    },
+    {
+      "key": "c-sleep",
+      "kind": "fact",
+      "text": "The Quillon Q3 deep-sleep current is typically 7 uA.",
+      "about": [
+        "quillon_q3"
+      ],
+      "fields": {
+        "subject": "quillon_q3",
+        "predicate": "deep-sleep current",
+        "object": "7 uA"
+      },
+      "source": "file:///data/quillon-q3-datasheet.pdf"
+    },
+    {
+      "key": "c-uart",
+      "kind": "fact",
+      "text": "The Quillon Q3 provides 2 UART interfaces.",
+      "about": [
+        "quillon_q3"
+      ],
+      "fields": {
+        "subject": "quillon_q3",
+        "predicate": "uart count",
+        "object": "2"
+      },
+      "source": "file:///data/quillon-q3-datasheet.pdf"
+    },
+    {
+      "key": "m-i2c",
+      "kind": "fact",
+      "text": "The Quillon M3 module runs its I2C bus at 400 kHz with 2 retries by default.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "i2c default",
+        "object": "400 kHz, 2 retries"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "agrees_with": "c-i2c",
+      "note": "the module repeats the chip's figure: same claim, same values, different subject"
+    },
+    {
+      "key": "m-sleep",
+      "kind": "fact",
+      "text": "The Quillon M3 module deep-sleep current is typically 9 uA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "deep-sleep current",
+        "object": "9 uA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "c-sleep",
+      "note": "the module's own value for the chip's quantity: both true, neither replaces the other"
+    },
+    {
+      "key": "m-uart",
+      "kind": "fact",
+      "text": "The Quillon M3 module provides 2 UART interfaces.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "uart count",
+        "object": "2"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "agrees_with": "c-uart"
+    },
+    {
+      "key": "a-flash",
+      "kind": "fact",
+      "text": "Board A of the Quillon family has 4 MB of flash and 2 I2C interfaces.",
+      "about": [
+        "quillon_board_a"
+      ],
+      "fields": {
+        "subject": "quillon_board_a",
+        "predicate": "flash and i2c",
+        "object": "4 MB, 2 I2C"
+      },
+      "source": "file:///data/quillon-board-a.pdf"
+    },
+    {
+      "key": "b-flash",
+      "kind": "fact",
+      "text": "Board B of the Quillon family has 8 MB of flash and 3 I2C interfaces.",
+      "about": [
+        "quillon_board_b"
+      ],
+      "fields": {
+        "subject": "quillon_board_b",
+        "predicate": "flash and i2c",
+        "object": "8 MB, 3 I2C"
+      },
+      "source": "file:///data/quillon-board-b.pdf",
+      "sibling_of": "a-flash",
+      "note": "two boards of one family with different properties"
+    },
+    {
+      "key": "m-supply",
+      "kind": "fact",
+      "text": "The Quillon M3 module needs a supply voltage of 3.0 to 3.6 V.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "supply voltage",
+        "object": "3.0 to 3.6 V"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf"
+    },
+    {
+      "key": "m-supply-2",
+      "kind": "fact",
+      "text": "The Quillon M3 module needs a supply voltage of 3.0 to 3.4 V.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "supply voltage",
+        "object": "3.0 to 3.4 V"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.2.pdf",
+      "update_of": "m-supply",
+      "note": "a later datasheet revision narrows the range"
+    }
+  ]
+}

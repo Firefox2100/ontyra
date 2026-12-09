@@ -547,7 +547,8 @@
                           "contradicts",
                           "overrides",
                           "refines",
-                          "promoted_to"
+                          "promoted_to",
+                          "corroborates"
                         ],
                         "type": "string"
                       },
@@ -4696,7 +4697,8 @@
                           "contradicts",
                           "overrides",
                           "refines",
-                          "promoted_to"
+                          "promoted_to",
+                          "corroborates"
                         ],
                         "type": "string"
                       },

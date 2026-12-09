@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from ontyra.models.anchors import Scalar
-from ontyra.models.base import Model, RecordId
+from ontyra.models.base import MemoryRef, Model, RecordId, RevRef
 from ontyra.models.kinds import KindName
 from ontyra.models.sources import SourceRef
 
@@ -250,12 +250,42 @@ class RecallUsageRow(Model):
     already_delivered: int  # silent because the session already had it
     repeated: int  # the same query again in the same session
     without_session: int  # the ledger cannot deduplicate these
+    used: int = 0  # calls whose delivered memory was later marked `applied` or `helpful`
 
 
 class RecallUsage(Model):
     days: int
     since: datetime
     rows: list[RecallUsageRow]
+
+
+class SessionItem(Model):
+    memory: MemoryRef
+    revision: RevRef
+    kind: str
+    text: str
+    feedback: str | None = (
+        None  # what was reported about it for this call (`applied`, `helpful`, ...)
+    )
+
+
+class SessionCall(Model):
+    """One recall, briefing or check as the agent received it."""
+
+    trace: RecordId
+    at: datetime
+    path: str
+    via: str | None  # rest (a hook's push), mcp (the agent's own call), console
+    query: str | None
+    abstain: str | None  # why nothing came back
+    items: list[SessionItem]
+
+
+class SessionView(Model):
+    """What one session was shown, oldest first: the answer to "what did the agent see"."""
+
+    session: str
+    calls: list[SessionCall]
 
 
 class ClearDeliveriesResult(Model):

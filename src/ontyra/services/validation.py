@@ -30,6 +30,7 @@ from ontyra.models.proposals import (
     ReviseMemory,
     SupersedeMemory,
 )
+from ontyra.models.search import Delivery
 from ontyra.models.uri import canonical_source
 from ontyra.ports import Store
 from ontyra.services import errors
@@ -85,6 +86,23 @@ class Validation:
     @property
     def ok(self) -> bool:
         return not any(f.severity == "error" for f in self.findings)
+
+
+# a claim that work succeeded (a plain word list: advice only, see `_work_claim`)
+WORK_KINDS = ("event", "fact")
+WORK_CLAIM = re.compile(
+    r"\b(passed|passes|fixed|deployed|completed|finished|resolved|merged|released|migrated|"
+    r"verified|succeeded|works now|working now|is done|are done)\b",
+    re.IGNORECASE,
+)
+# a write that concludes something from what the agent was shown (see `_derived_hint`)
+CONCLUSION_KINDS = ("decision", "lesson", "event")
+DERIVED_WINDOW = timedelta(minutes=30)
+DERIVED_SHARED = 3  # long words the two statements must share
+
+
+def _long_words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z][a-z0-9_\-]{4,}", text.lower()))
 
 
 class ProposalValidator:
@@ -481,6 +499,8 @@ class _Ctx:
                 sources.append(src[1])
         self._unscoped(i, model, mem)
         self._topical(i, model)
+        await self._work_claim(i, op.kind, model, evidence)
+        await self._derived_hint(i, op.kind, model, sources)
         await self._similar(i, op.kind, model, ref=op.ref or f"op{i}")
         self.v.prepared.append(
             PreparedAdd(
@@ -494,6 +514,77 @@ class _Ctx:
                 evidence,
                 sources,
             )
+        )
+
+    async def _work_claim(
+        self, i: int, kind: str, model: Record, evidence: Sequence[Evidence]
+    ) -> None:
+        """An agent's event or fact that says work succeeded, backed only by the agent's own reply.
+        Agents overstate success in their reports (plans/31), so the claim needs something that
+        can be checked: a source (a tool output, a commit, a test log) or something a person said.
+        Advice only; the wording is a plain word list, not a judgement."""
+        if (
+            kind not in WORK_KINDS
+            or self.caller.actor.kind == "human"
+            or not isinstance(model, RevisionBase)
+            or not WORK_CLAIM.search(model.text)
+            or any(ev.source is not None for ev in evidence)
+        ):
+            return
+        cited = [await self.o.store.get(ev.episode) for ev in evidence if ev.episode is not None]
+        replies = [e for e in cited if isinstance(e, Episode)]
+        if not evidence or (replies and all(e.role != "user" for e in replies)):
+            self.warn(
+                i,
+                "work_claim_unverified",
+                f"this {kind} says work succeeded, and it has no evidence but your own reply. "
+                "Cite something that can be checked (a source: a test run, a commit, a tool "
+                "output) or something the person said; otherwise state it as what you did, "
+                "not as a result",
+            )
+
+    async def _derived_hint(
+        self, i: int, kind: str, model: Record, sources: Sequence[RecordId]
+    ) -> None:
+        """A decision, lesson or event that names no memory it rests on, written soon after the
+        caller was handed memories that share its words: suggest citing them in `derived_from`,
+        which is what flags the conclusion when one of them changes. Advice only, and only from
+        what was delivered to this caller (never a search of the store)."""
+        if kind not in CONCLUSION_KINDS or sources or not isinstance(model, RevisionBase):
+            return
+        since = self.o.now() - DERIVED_WINDOW
+        rows = await self.o.store.select(
+            "delivery",
+            {"owner": self.caller.owner},
+            limit=100,
+            order_by="delivered_at",
+            descending=True,
+        )
+        recent = {
+            d.memory: d.rev for d in rows if isinstance(d, Delivery) and d.delivered_at >= since
+        }
+        if not recent:
+            return
+        mine = _long_words(model.text)
+        found = await self.o.store.get_many(list(recent.values()))
+        ranked: list[tuple[int, RecordId, str]] = []
+        for memory, rev in recent.items():
+            shown = found.get(rev)
+            if not isinstance(shown, RevisionBase):
+                continue
+            shared = len(mine & _long_words(shown.text))
+            if shared >= DERIVED_SHARED:
+                ranked.append((shared, memory, shown.text))
+        if not ranked:
+            return
+        ranked.sort(key=lambda r: -r[0])
+        self.warn(
+            i,
+            "derived_from_missing",
+            f"this {kind} shares words with memories recalled for you in the last half hour but "
+            "cites none in `derived_from`. If it rests on one, add its id there: it is then "
+            "flagged for review when that memory changes. Ignore this if it does not",
+            candidates=[{"memory": str(m), "text": t[:160]} for _, m, t in ranked[:3]],
         )
 
     async def _links(self, i: int, model: Record) -> Record | None:

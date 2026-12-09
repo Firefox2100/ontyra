@@ -1,0 +1,4 @@
+{
+  "id": "families",
+  "description": "Entries read from the datasheets of one invented product family: a chip, a module that carries it, two boards of the family and a table of pins. Built to measure what the duplicate scan does with look-alikes: the same claim about different things (agreement, never a merge), a changed value about the same thing (an update), the rows of one table or two boards with their own values (never paired), and a restated entry hidden among near-identical rows (a duplicate)."
+}

@@ -17,7 +17,7 @@ cites. Search over the full text remains a job for a document-search system.
 cd integrations/ingest && uv sync
 export ONTYRA_URL=http://127.0.0.1:8787 ONTYRA_TOKEN=...      # same names the plugins use
 export ONTYRA_INGEST_LLM_URL=http://127.0.0.1:8081/v1          # any OpenAI-compatible endpoint
-export ONTYRA_INGEST_LLM_MODEL=qwen3.6-35b-a3b-uncensored-1m
+export ONTYRA_INGEST_LLM_MODEL=qwen4-35b-a3b-heretic
 
 uv run ontyra-ingest run papers/ --dry-run        # extract and check, write nothing
 uv run ontyra-ingest run papers/ -p claims -p datasets

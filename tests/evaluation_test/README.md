@@ -26,7 +26,7 @@ BENCH_LIVE=1 BENCH_ONLY=t-remember uv run pytest tests/evaluation_test -s  # cas
 
 Environment (all `BENCH_*`, see `framework/config.py`): `BENCH_LLM_URL` (default
 `http://127.0.0.1:8081/v1`, the owner's LocalAI), `BENCH_LLM_MODEL` (default
-`qwen3.6-35b-a3b-uncensored-1m`), `BENCH_LLM_API_KEY`, `BENCH_LLM_TEMPERATURE` (0),
+`qwen4-35b-a3b-heretic`), `BENCH_LLM_API_KEY`, `BENCH_LLM_TEMPERATURE` (0),
 `BENCH_LLM_MAX_TOKENS`, `BENCH_LLM_THINKING` (off: Qwen3 style reasoning is slow and noisy; sent as `reasoning_effort: "none"`, which LocalAI honours, plus the `enable_thinking` kwarg),
 `BENCH_ARMS` (scenario arms, default all four), `BENCH_REPEAT` (samples per case; useful only above temperature 0), `BENCH_LABEL`, `BENCH_ONLY`,
 `BENCH_RESULTS_DIR`. The world-based areas use the benchmark's embedder (`BENCH_EMBED_*`, hash by

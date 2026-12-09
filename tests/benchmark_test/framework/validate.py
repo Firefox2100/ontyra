@@ -37,6 +37,7 @@ def world_problems(world: World) -> list[str]:
                 )
     seen: set[str] = set()
     kinds = {m.key: m.kind for m in world.memories}
+    about_of = {m.key: world.fields_of(m).get("about", []) for m in world.memories}
     for mem in world.memories:
         if mem.duplicate_of and mem.duplicate_of not in seen:
             problems.append(
@@ -46,6 +47,16 @@ def world_problems(world: World) -> list[str]:
             problems.append(
                 f"{mem.key}: a duplicate must be of the same kind as {mem.duplicate_of!r}"
             )
+        for label in ("update_of", "agrees_with", "sibling_of"):
+            target = getattr(mem, label)
+            if target and target not in seen:
+                problems.append(f"{mem.key}: {label} {target!r} is not an earlier memory")
+            elif target and kinds[target] != mem.kind:
+                problems.append(f"{mem.key}: {label} {target!r} is of another kind")
+        if mem.update_of and set(about_of[mem.update_of]) != set(about_of[mem.key]):
+            problems.append(f"{mem.key}: an update is about the same things as {mem.update_of!r}")
+        if mem.agrees_with and set(about_of[mem.agrees_with]) & set(about_of[mem.key]):
+            problems.append(f"{mem.key}: agreement is across subjects, but it shares one")
         if mem.key in seen:
             problems.append(f"duplicate memory key {mem.key}")
         for ref in [mem.supersedes, *[link.target for link in mem.links]]:

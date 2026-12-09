@@ -11,7 +11,9 @@ from ontyra.ports.errors import DecisionError
 from ontyra.services import Caller
 
 # the built-in hash embedder is lexical: word overlap stands in for meaning
-SETTINGS = ConsolidationSettings(candidate_cosine=0.4, duplicate_cosine=0.75, confirm=0.85)
+SETTINGS = ConsolidationSettings(
+    candidate_cosine=0.4, duplicate_cosine=0.75, confirm=0.85, retry_wait=0.0
+)
 A = "Use uv for Python dependency management in tidewatch and never run pip install directly."
 B = "Use uv for Python dependency management in tidewatch, never run pip install directly."
 OTHER = "Water the ferns every Sunday morning before the market opens."
@@ -136,3 +138,170 @@ async def test_kinds_never_mix_and_a_kind_filter_narrows_the_scan(make_app, agen
     await app.indexer.backfill()
     assert (await app.consolidation.scan(agent, ScanRequest())).duplicates == []
     assert (await app.consolidation.scan(agent, ScanRequest(kinds=["lesson"]))).scanned == 1
+
+
+async def test_a_scan_reads_every_memory_in_batches(make_app, agent: Caller) -> None:
+    app, *_ = await _seed_pair(
+        make_app, agent, ConsolidationSettings(**{**SETTINGS.model_dump(), "batch": 2})
+    )
+    report = await app.consolidation.scan(agent, ScanRequest())
+    assert report.scanned == 5  # more than one batch, none lost
+    assert len(report.duplicates) == 1
+
+
+async def test_the_model_is_asked_about_the_closest_pairs_first_and_the_rest_are_counted(
+    make_app, agent: Caller
+) -> None:
+    app, *_ = await _seed_pair(
+        make_app, agent, ConsolidationSettings(**{**SETTINGS.model_dump(), "max_judged": 0})
+    )
+    comparer = Comparer(0.95)
+    app.consolidation.comparer = comparer  # type: ignore[assignment]
+    report = await app.consolidation.scan(agent, ScanRequest())
+    assert comparer.asked == [] and report.unjudged >= 1 and report.duplicates == []
+
+
+async def test_a_repeat_scan_does_not_ask_the_model_again(seeded, agent: Caller) -> None:
+    app, *_ = seeded
+    comparer = Comparer(0.95)
+    app.consolidation.comparer = comparer  # type: ignore[assignment]
+    first = await app.consolidation.scan(agent, ScanRequest())
+    asked = len(comparer.asked)
+    assert asked >= 2 and first.cached == 0
+    second = await app.consolidation.scan(agent, ScanRequest())
+    assert len(comparer.asked) == asked  # nothing new to ask
+    assert second.cached >= 1
+    assert (
+        second.duplicates[0].pairs[0].same == 0.95
+        and second.duplicates[0].pairs[0].judged_by == "model"
+    )
+
+
+async def test_a_stored_rejection_is_kept_and_a_new_confirm_threshold_applies(
+    seeded, agent: Caller
+) -> None:
+    app, *_ = seeded
+    app.consolidation.comparer = Comparer(0.8)  # type: ignore[assignment]
+    first = await app.consolidation.scan(agent, ScanRequest())
+    assert first.duplicates == [] and first.rejected >= 1
+    # the same answer, judged against a lower threshold, without asking again
+    app.consolidation.settings = ConsolidationSettings(**{**SETTINGS.model_dump(), "confirm": 0.75})
+    again = Comparer(0.1)
+    app.consolidation.comparer = again  # type: ignore[assignment]
+    second = await app.consolidation.scan(agent, ScanRequest())
+    assert again.asked == [] and second.duplicates and second.duplicates[0].pairs[0].same == 0.8
+
+
+async def test_cached_answers_do_not_use_the_budget_and_another_model_starts_over(
+    make_app, agent: Caller
+) -> None:
+    app, *_ = await _seed_pair(
+        make_app, agent, ConsolidationSettings(**{**SETTINGS.model_dump(), "max_judged": 1})
+    )
+    comparer = Comparer(0.95)
+    app.consolidation.comparer = comparer  # type: ignore[assignment]
+    first = await app.consolidation.scan(agent, ScanRequest())
+    second = await app.consolidation.scan(agent, ScanRequest())
+    # each scan answers one new pair; what the first answered is read back, not asked again
+    assert second.cached >= first.cached + 1 or second.unjudged < first.unjudged
+    other = Comparer(0.95)
+    other.name = "another-model"
+    app.consolidation.comparer = other  # type: ignore[assignment]
+    third = await app.consolidation.scan(agent, ScanRequest())
+    assert third.cached == 0 and other.asked
+    rows = await app.consolidation.store.select("pair_verdict", limit=1000)
+    assert rows and {getattr(r, "model", None) for r in rows} == {
+        "another-model"
+    }  # the old model's rows are gone
+
+
+async def _seed_pair(make_app, agent: Caller, settings: ConsolidationSettings):
+    from ontyra.models.proposals import AddMemory, ProposalRequest
+
+    app: Application = await make_app(consolidation=settings)
+    for text in (A, B, OTHER, OLD, NEW):
+        result = await app.memory.submit(
+            agent,
+            ProposalRequest(
+                ops=[
+                    AddMemory(
+                        kind="directive",
+                        ref="m",
+                        fields={"text": text, "strength": "should", "rule": text},  # type: ignore[arg-type]
+                    )
+                ]
+            ),
+        )
+        assert result.status == "committed", result.findings
+    await app.indexer.backfill()
+    return (app,)
+
+
+async def test_agreeing_claims_about_different_things_are_linked_not_merged(
+    make_app, agent: Caller, human: Caller
+) -> None:
+    from ontyra.models.ontology import ConceptDefinition
+    from ontyra.models.proposals import AddMemory, ProposalRequest
+
+    app: Application = await make_app(consolidation=SETTINGS)
+    for label in ("Orchid chip", "Orchid module"):
+        await app.ontology.define(human, ConceptDefinition(label=label))  # type: ignore[arg-type]
+    texts = (
+        ("orchid_chip", "The Orchid runs its sensor bus at 400 kHz with 2 retries by default."),
+        ("orchid_module", "The Orchid runs its sensor bus at 400 kHz with 2 retries by default."),
+        ("orchid_module", "The Orchid runs its sensor bus at 100 kHz with 3 retries by default."),
+    )
+    for about, text in texts:
+        result = await app.memory.submit(
+            agent,
+            ProposalRequest(
+                ops=[
+                    AddMemory(
+                        kind="fact",
+                        ref="m",
+                        fields={
+                            "text": text,
+                            "subject": f"concept:{about}",
+                            "predicate": "default setting",
+                            "object": "sensor bus",
+                            "about": [f"concept:{about}"],
+                        },  # type: ignore[arg-type]
+                    )
+                ]
+            ),
+        )
+        assert result.status == "committed", result.findings
+    await app.indexer.backfill()
+
+    report = await app.consolidation.scan(agent, ScanRequest())
+    assert report.duplicates == []
+    # the module's own changed value is an update; across subjects there is none
+    assert len(report.updates) == 1 and "100 kHz" in report.updates[0].newer.text
+    assert len(report.corroborations) == 1  # the pair with equal values; the third differs
+    first = await app.tasks.detect(agent)
+    assert first.corroborated == 1
+    assert (await app.tasks.detect(agent)).corroborated == 0  # recorded once
+    pair = report.corroborations[0]
+    edges = await app.memory.store.edges(  # type: ignore[attr-defined]
+        "corroborates", sources=[pair.a.revision], targets=[pair.b.revision]
+    )
+    assert len(edges) == 1
+
+
+async def test_a_refused_request_is_tried_again_before_the_pair_falls_back_to_cosine(
+    seeded, agent: Caller
+) -> None:
+    app, *_ = seeded
+
+    class Flaky(Comparer):
+        async def same(self, a: str, b: str) -> float:
+            self.asked.append((a, b))
+            if len(self.asked) % 2 == 1:  # every first try is refused (a busy model server)
+                raise DecisionError("503: decision admission capacity reached")
+            return 0.95
+
+    comparer = Flaky(0.95)
+    app.consolidation.comparer = comparer  # type: ignore[assignment]
+    report = await app.consolidation.scan(agent, ScanRequest())
+    assert report.model_errors == 0
+    assert report.duplicates and report.duplicates[0].pairs[0].judged_by == "model"

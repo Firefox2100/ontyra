@@ -9,11 +9,13 @@ from ontyra.models import RecordId
 from ontyra.models.ontology import RelationRequest
 from ontyra.models.proposals import (
     AddMemory,
+    Evidence,
     LinkMemories,
     ProposalRequest,
     RetractMemory,
     SupersedeMemory,
 )
+from ontyra.models.sources import SourceRef
 from ontyra.services import Caller
 
 
@@ -40,7 +42,12 @@ async def populate(
     ids: dict[str, RecordId] = {}
     for mem in world.memories:
         ops: list[AddMemory | SupersedeMemory | LinkMemories] = [
-            AddMemory(kind=mem.kind, ref=mem.key, fields={"text": mem.text, **world.fields_of(mem)})
+            AddMemory(
+                kind=mem.kind,
+                ref=mem.key,
+                fields={"text": mem.text, **world.fields_of(mem)},
+                evidence=[Evidence(source=SourceRef(uri=mem.source))] if mem.source else [],
+            )
         ]
         if mem.supersedes:
             ops.append(

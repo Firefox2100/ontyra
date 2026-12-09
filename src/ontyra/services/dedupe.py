@@ -7,8 +7,12 @@ limit -> 500 EUR). Cosine similarity cannot tell them apart; the values can.
 
 from __future__ import annotations
 
+import math
 import re
+from collections import Counter
 from collections.abc import Sequence
+
+from ontyra.models import RecordId
 
 _NUMBER_WORDS = {
     "one": "1",
@@ -56,6 +60,23 @@ def values(text: str) -> set[str]:
     return out
 
 
+def claim_values(text: str, about: Sequence[object]) -> set[str]:
+    """The values a statement claims, without its subject's own name. A product called `Q3` or
+    `ESP32-S3-WROOM-1` carries digits that `values` would count, so the same claim about a chip
+    and about its module would never agree. A name is the words of the concepts the memory is
+    `about`; a bare number is never part of one."""
+    words = {w for concept in about for w in str(concept).partition(":")[2].split("_") if w}
+
+    def keep(match: re.Match[str]) -> str:
+        token = match.group(0)
+        if not any(char.isalpha() for char in token):
+            return token
+        pieces = [p for p in token.split("-") if p]
+        return " " if pieces and all(p in words for p in pieces) else token
+
+    return values(_TOKEN.sub(keep, text.casefold()))
+
+
 def conflicting_values(a: str, b: str) -> bool:
     """Each text carries a value the other lacks. A paraphrase that merely adds or spells out a
     number (one side only) is not a conflict."""
@@ -88,3 +109,60 @@ def anchors_compatible(a: Sequence[str], b: Sequence[str]) -> bool:
         return x == y or x.startswith(y + "/") or y.startswith(x + "/")
 
     return any(within(x, y) for x in a for y in b)
+
+
+def same_subject(a: Sequence[object], b: Sequence[object]) -> bool:
+    """Are two memories about the same thing? Memories that name no concept are not told apart;
+    otherwise they must share one. A module and the chip it carries, or two boards of one family,
+    state the same kind of fact with different values, and neither replaces the other."""
+    if not a or not b:
+        return True
+    return bool({str(x) for x in a} & {str(y) for y in b})
+
+
+def one_document(a: Sequence[str], b: Sequence[str]) -> bool:
+    """Do both cite exactly the same sources? Two entries read out of one document at once are
+    its rows or its sections, not an older and a newer statement of one claim."""
+    return bool(a) and set(a) == set(b)
+
+
+_WORD = re.compile(r"[a-z0-9][a-z0-9_.\-]+")
+
+
+def lexical_pairs(
+    texts: Sequence[tuple[RecordId, str]], *, neighbours: int, floor: float, common: float
+) -> list[tuple[RecordId, RecordId, float]]:
+    """Pairs that talk about the same thing by their words: an IDF-weighted overlap (Jaccard over
+    the words, each weighted by how rare it is in this store), found through the rare words only.
+
+    A word in more than `common` of the memories (never fewer than three) points at nothing and
+    is not followed, so a datasheet's own name or "the" cannot pair everything with everything;
+    the weights still count it. Each memory keeps its `neighbours` best partners at or above
+    `floor`. The result says nothing about meaning: use it next to the embedding index."""
+    n = len(texts)
+    words = [set(_WORD.findall(text.lower())) for _, text in texts]
+    frequency = Counter(w for ws in words for w in ws)
+    weight = {w: math.log((n + 1) / (c + 1)) + 1.0 for w, c in frequency.items()}
+    cap = max(3.0, common * n)
+    postings: dict[str, list[int]] = {}
+    for i, ws in enumerate(words):
+        for w in ws:
+            if frequency[w] <= cap:
+                postings.setdefault(w, []).append(i)
+    found: dict[tuple[int, int], float] = {}
+    for i, ws in enumerate(words):
+        shared: set[int] = set()
+        for w in ws:
+            shared.update(postings.get(w, ()))
+        shared.discard(i)
+        scored: list[tuple[float, int]] = []
+        for j in shared:
+            other = words[j]
+            union = sum(weight[w] for w in ws | other)
+            overlap = sum(weight[w] for w in ws & other) / union if union else 0.0
+            if overlap >= floor:
+                scored.append((overlap, j))
+        scored.sort(reverse=True)
+        for overlap, j in scored[:neighbours]:
+            found[(min(i, j), max(i, j))] = overlap
+    return [(texts[i][0], texts[j][0], v) for (i, j), v in found.items()]

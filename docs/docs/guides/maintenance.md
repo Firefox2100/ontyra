@@ -59,7 +59,9 @@ rejected is refused.
   it is decided. `keep` (the conclusion still holds) clears the flag once no other review of the
   same memory is open; `revise` or `retract` replaces or removes it. A conclusion cannot be
   re-derived by the daemon, so someone has to look. Only memories that cite what they were
-  derived from are covered: say so when writing a conclusion.
+  derived from are covered: say so when writing a conclusion. When a decision, lesson or event is
+  written without `derived_from` soon after memories sharing its words were recalled for the same
+  caller, the proposal carries a `derived_from_missing` warning naming them (advice only).
 
 `review_proposal` and `review_ontology_change` tasks are created too; you decide those with
 approve and reject, in the console or through their endpoints. They are listed only to someone who

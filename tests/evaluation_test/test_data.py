@@ -82,9 +82,7 @@ def test_decision_cases_use_real_memories_and_choices() -> None:
 
 
 def test_the_skill_has_the_section_the_decisions_quote() -> None:
-    assert "claim_task" in skill_section(
-        "Maintenance tasks (full MCP profile, or `/v1/tasks` over REST)"
-    )
+    assert "claim_task" in skill_section("Maintenance tasks (full tool profile)")
 
 
 @pytest.mark.parametrize("profile", ["compact", "rich"])

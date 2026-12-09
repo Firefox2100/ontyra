@@ -1797,6 +1797,34 @@
    },
    "cleanup": []
   },
+  "corroborates": {
+   "define": "DEFINE TABLE OVERWRITE corroborates TYPE RELATION IN fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev OUT fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev ENFORCED SCHEMAFULL",
+   "fields": {
+    "reason": {
+     "ddl": "DEFINE FIELD OVERWRITE reason ON corroborates TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "by": {
+     "ddl": "DEFINE FIELD OVERWRITE by ON corroborates TYPE record<actor> READONLY",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": true
+    },
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON corroborates TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    }
+   },
+   "indexes": {},
+   "events": {
+    "corroborates_no_delete": "DEFINE EVENT OVERWRITE corroborates_no_delete ON TABLE corroborates WHEN $event = \"DELETE\" THEN { THROW \"corroborates is immutable\" }"
+   },
+   "cleanup": []
+  },
   "overrides": {
    "define": "DEFINE TABLE OVERWRITE overrides TYPE RELATION IN fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev OUT fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev ENFORCED SCHEMAFULL",
    "fields": {
@@ -2172,6 +2200,53 @@
    "indexes": {
     "task_owner_idx": "DEFINE INDEX OVERWRITE task_owner_idx ON task FIELDS owner",
     "task_dedupe_key_idx": "DEFINE INDEX OVERWRITE task_dedupe_key_idx ON task FIELDS dedupe_key"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "pair_verdict": {
+   "define": "DEFINE TABLE OVERWRITE pair_verdict SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON pair_verdict TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "a": {
+     "ddl": "DEFINE FIELD OVERWRITE a ON pair_verdict TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "b": {
+     "ddl": "DEFINE FIELD OVERWRITE b ON pair_verdict TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "model": {
+     "ddl": "DEFINE FIELD OVERWRITE model ON pair_verdict TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "same": {
+     "ddl": "DEFINE FIELD OVERWRITE same ON pair_verdict TYPE float",
+     "type": "float",
+     "default": null,
+     "readonly": false
+    },
+    "judged_at": {
+     "ddl": "DEFINE FIELD OVERWRITE judged_at ON pair_verdict TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "pair_verdict_owner_idx": "DEFINE INDEX OVERWRITE pair_verdict_owner_idx ON pair_verdict FIELDS owner",
+    "pair_verdict_model_idx": "DEFINE INDEX OVERWRITE pair_verdict_model_idx ON pair_verdict FIELDS model"
    },
    "events": {},
    "cleanup": []

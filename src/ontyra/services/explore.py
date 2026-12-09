@@ -228,7 +228,14 @@ class ExplorationService:
     async def _links(self, memory: RecordId) -> list[dict[str, Any]]:
         """Links of a memory across all its revisions (supersession edges are per revision)."""
         out: list[dict[str, Any]] = []
-        for edge in ("supersedes", "contradicts", "overrides", "refines", "promoted_to"):
+        for edge in (
+            "supersedes",
+            "contradicts",
+            "overrides",
+            "refines",
+            "promoted_to",
+            "corroborates",
+        ):
             for e in await self.store.memory_edges(edge, [memory]):
                 outgoing = e["in_memory"] == memory
                 other = e["out"] if outgoing else e["in"]

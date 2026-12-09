@@ -56,6 +56,19 @@ Settings that change the pipeline are the production ones (`ONTYRA_RECALL__*`), 
 - `results/<suite>-<label>-<profile>.json` (git-ignored): configuration, git rev, per-tag and
   per-split cells, every case with what came back, ranks, scores and `why`. Never overwritten.
 
+- `src/ontyra/calibration/data/worlds/families/` (the duplicate scan only, no recall cases): the
+  datasheets of one invented product family (a chip, the module that carries it, two boards with
+  different properties, a 30-row pin table). A memory may carry labels beside `duplicate_of`:
+  `update_of` (the same claim about the same thing, value changed: an update), `agrees_with` (the
+  same claim and values about a different related thing: a corroboration, never a merge),
+  `sibling_of` (the same frame about another instance, such as a table row or the other board:
+  must appear in no finding), and `source` (the document it was read from, so rows of one document
+  are not versions of each other). `test_consolidation.py` scores update and corroboration recall
+  and precision, and counts the sibling pairs the scan kept apart (hash baseline: no sibling paired,
+  no false update or corroboration, whatever the embedder). Run it with a real embedder through
+  `BENCH_PROFILES`; a profile's `consolidation` takes the scan settings, for example
+  `{"lexical_neighbours": 8}` to switch the word-overlap candidates on (off by default: it found nothing the embedding index missed).
+
 `test_knowledge.py` (small separate world of facts that cite sources, `data/knowledge/`): recall of cited knowledge beside a directive, tiers, stale sources and silence, run under three variants (default, no tiers, no own knowledge budget) and written to `results/knowledge-<label>.json`; it measures, and asserts only that its data is consistent.
 
 Test files: `test_data.py` (data is consistent and covers the matrix), `test_framework.py`

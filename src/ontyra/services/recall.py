@@ -17,6 +17,7 @@ from typing import Any, Literal
 
 from ontyra.models import RecordId, new_id
 from ontyra.models.core import Memory, RevState, Usage
+from ontyra.models.feedback import Feedback
 from ontyra.models.kinds import DirectiveRev, EventRev, RevisionBase, TaskRev
 from ontyra.models.recall import (
     Caution,
@@ -33,6 +34,9 @@ from ontyra.models.recall import (
     RecallUsage,
     RecallUsageRow,
     Receipt,
+    SessionCall,
+    SessionItem,
+    SessionView,
 )
 from ontyra.models.search import Delivery, RecallTrace, SearchDoc
 from ontyra.models.sources import SourceCheck, source_check_id
@@ -197,6 +201,7 @@ _USAGE_FIELDS = (
     "already_delivered",
     "repeated",
     "without_session",
+    "used",
 )
 
 
@@ -244,6 +249,16 @@ class RecallService:
             limit=50000,
             order_by="created_at",
         )
+        applied = {
+            f.trace
+            for f in await self.store.select(
+                "feedback",
+                {"owner": caller.owner, "state": "active"},
+                where_in={"label": ["applied", "helpful"]},
+                limit=50000,
+            )
+            if isinstance(f, Feedback) and f.trace is not None
+        }
         seen: set[tuple[str, str, str]] = set()
         counts: dict[tuple[str, str], dict[str, int]] = {}
         for t in rows:
@@ -252,6 +267,8 @@ class RecallService:
             key = (t.path, t.via or "unknown")
             c = counts.setdefault(key, dict.fromkeys(_USAGE_FIELDS, 0))
             c["calls"] += 1
+            if t.id in applied:
+                c["used"] += 1
             if not t.items:
                 c["silent"] += 1
                 reason = _ABSTAIN_COLUMN.get(t.abstain or "")
@@ -269,6 +286,54 @@ class RecallService:
             since=since,
             rows=[RecallUsageRow(path=p, via=v, **c) for (p, v), c in sorted(counts.items())],
         )
+
+    async def session_view(self, caller: Caller, session: str) -> SessionView:
+        """Every recall, briefing and check this owner's session received, oldest first, with the
+        text delivered and what was reported about it afterwards."""
+        traces = await self.store.select(
+            "recall_trace",
+            {"owner": caller.owner, "session": session},
+            limit=1000,
+            order_by="created_at",
+        )
+        judged: dict[tuple[RecordId | None, str], str] = {
+            (f.trace, str(f.memory)): f.label
+            for f in await self.store.select(
+                "feedback",
+                {"owner": caller.owner, "session": session, "state": "active"},
+                limit=5000,
+            )
+            if isinstance(f, Feedback)
+        }
+        calls: list[SessionCall] = []
+        for t in traces:
+            if not isinstance(t, RecallTrace) or t.id is None:
+                continue
+            items: list[SessionItem] = []
+            for raw in t.items:
+                memory = str(raw.get("memory", ""))
+                items.append(
+                    SessionItem(
+                        memory=RecordId.parse(memory),
+                        revision=RecordId.parse(raw.get("revision")),
+                        kind=str(raw.get("kind", "")),
+                        text=str(raw.get("text", "")),
+                        feedback=judged.get((t.id, memory)),
+                    )
+                )
+            query = t.request.get("query")
+            calls.append(
+                SessionCall(
+                    trace=t.id,
+                    at=t.created_at,
+                    path=t.path,
+                    via=t.via,
+                    query=str(query) if query else None,
+                    abstain=t.abstain,
+                    items=items,
+                )
+            )
+        return SessionView(session=session, calls=calls)
 
     async def deliveries(
         self,

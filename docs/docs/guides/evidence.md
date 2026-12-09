@@ -26,6 +26,16 @@ nowhere is a `grounding_failed` error and the proposal is rejected: a memory can
 sentence nobody said. An explicit `episode` id is still accepted, and the quote must then occur
 in that episode.
 
+## Claims that work succeeded
+
+Agents tend to overstate how their own work went. When an agent writes an `event` or `fact` whose
+text says something succeeded (passed, fixed, deployed, completed, merged, verified, ...) and the
+only evidence is its own reply, or none, the proposal carries a `work_claim_unverified` warning.
+It is advice, nothing is rejected: cite something that can be checked (a source such as a test run, a
+commit or a tool output) or something the person said, or state it as what was done rather than as a
+result. A person's own writes and claims backed by a cited source or a user's message get no warning.
+The wording is a plain word list, not a judgement of whether the claim is true.
+
 ## How long episodes are kept
 
 The harness keeps its own transcript; the daemon's log exists to check quotes. An episode that no

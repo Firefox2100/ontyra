@@ -1375,6 +1375,29 @@
         "title": "CorrectionRequest",
         "type": "object"
       },
+      "CorroborationCandidate": {
+        "additionalProperties": false,
+        "description": "Two memories about different things that make the same claim with the same values.",
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/Member"
+          },
+          "b": {
+            "$ref": "#/components/schemas/Member"
+          },
+          "cosine": {
+            "title": "Cosine",
+            "type": "number"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "cosine"
+        ],
+        "title": "CorroborationCandidate",
+        "type": "object"
+      },
       "CredentialCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1652,6 +1675,11 @@
           "closed": {
             "default": 0,
             "title": "Closed",
+            "type": "integer"
+          },
+          "corroborated": {
+            "default": 0,
+            "title": "Corroborated",
             "type": "integer"
           },
           "created": {
@@ -2734,7 +2762,8 @@
               "contradicts",
               "overrides",
               "refines",
-              "promoted_to"
+              "promoted_to",
+              "corroborates"
             ],
             "title": "Relation",
             "type": "string"
@@ -4680,6 +4709,11 @@
             "title": "Silent",
             "type": "integer"
           },
+          "used": {
+            "default": 0,
+            "title": "Used",
+            "type": "integer"
+          },
           "via": {
             "title": "Via",
             "type": "string"
@@ -5515,6 +5549,19 @@
       "ScanReport": {
         "additionalProperties": false,
         "properties": {
+          "cached": {
+            "default": 0,
+            "title": "Cached",
+            "type": "integer"
+          },
+          "corroborations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CorroborationCandidate"
+            },
+            "title": "Corroborations",
+            "type": "array"
+          },
           "decision_model": {
             "anyOf": [
               {
@@ -5561,6 +5608,11 @@
           },
           "unembedded": {
             "title": "Unembedded",
+            "type": "integer"
+          },
+          "unjudged": {
+            "default": 0,
+            "title": "Unjudged",
             "type": "integer"
           },
           "updates": {
@@ -5773,6 +5825,151 @@
           "facets"
         ],
         "title": "SearchResult",
+        "type": "object"
+      },
+      "SessionCall": {
+        "additionalProperties": false,
+        "description": "One recall, briefing or check as the agent received it.",
+        "properties": {
+          "abstain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstain"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SessionItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
+          },
+          "trace": {
+            "description": "A record id as `table:id`.",
+            "examples": [
+              "memory:0194f3a1b2c3d4e5f6a7"
+            ],
+            "title": "RecordId",
+            "type": "string"
+          },
+          "via": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Via"
+          }
+        },
+        "required": [
+          "trace",
+          "at",
+          "path",
+          "via",
+          "query",
+          "abstain",
+          "items"
+        ],
+        "title": "SessionCall",
+        "type": "object"
+      },
+      "SessionItem": {
+        "additionalProperties": false,
+        "properties": {
+          "feedback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "memory": {
+            "description": "A record id as `table:id`.",
+            "examples": [
+              "memory:0194f3a1b2c3d4e5f6a7"
+            ],
+            "title": "RecordId",
+            "type": "string"
+          },
+          "revision": {
+            "description": "A record id as `table:id`.",
+            "examples": [
+              "memory:0194f3a1b2c3d4e5f6a7"
+            ],
+            "title": "RecordId",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "memory",
+          "revision",
+          "kind",
+          "text"
+        ],
+        "title": "SessionItem",
+        "type": "object"
+      },
+      "SessionView": {
+        "additionalProperties": false,
+        "description": "What one session was shown, oldest first: the answer to \"what did the agent see\".",
+        "properties": {
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/SessionCall"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "session": {
+            "title": "Session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "calls"
+        ],
+        "title": "SessionView",
         "type": "object"
       },
       "Signal": {
@@ -12489,6 +12686,98 @@
           }
         },
         "summary": "Input-driven recall (path B)",
+        "tags": [
+          "recall"
+        ]
+      }
+    },
+    "/v1/recall/sessions/{session}": {
+      "get": {
+        "description": "Every recall, briefing and check this owner's session received, oldest first: what was asked, what came back (the text of each memory) or why nothing did, and what was reported about it afterwards (`applied`, `helpful`, ...). Drawn from recorded traces, which are pruned.",
+        "operationId": "recall_session_v1_recall_sessions__session__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session",
+            "required": true,
+            "schema": {
+              "title": "Session",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A name for the caller. Only a label: used when no account system is active (single-user mode); ignored when accounts are on.",
+            "in": "header",
+            "name": "x-ontyra-actor",
+            "required": false,
+            "schema": {
+              "default": "anonymous",
+              "description": "A name for the caller. Only a label: used when no account system is active (single-user mode); ignored when accounts are on.",
+              "title": "X-Ontyra-Actor",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Declared kind. Single-user mode only; accounts set it.",
+            "in": "header",
+            "name": "x-ontyra-actor-kind",
+            "required": false,
+            "schema": {
+              "default": "agent",
+              "description": "Declared kind. Single-user mode only; accounts set it.",
+              "enum": [
+                "human",
+                "agent",
+                "tool",
+                "service",
+                "model"
+              ],
+              "title": "X-Ontyra-Actor-Kind",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Harness the actor runs in, e.g. `claude-code`.",
+            "in": "header",
+            "name": "x-ontyra-harness",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Harness the actor runs in, e.g. `claude-code`.",
+              "title": "X-Ontyra-Harness"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "What one session was shown",
         "tags": [
           "recall"
         ]

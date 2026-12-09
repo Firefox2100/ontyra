@@ -103,7 +103,7 @@ class LinkMemories(Model):
     nothing new: use `add` for that."""
 
     op: Literal["link"] = "link"
-    relation: Literal["contradicts", "overrides", "refines", "promoted_to"]
+    relation: Literal["contradicts", "overrides", "refines", "promoted_to", "corroborates"]
     source: str | RecordId  # `ref` or memory id
     target: str | RecordId
     reason: str | None = None

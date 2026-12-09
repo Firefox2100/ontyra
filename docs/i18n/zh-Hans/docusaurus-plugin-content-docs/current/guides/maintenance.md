@@ -30,7 +30,7 @@ title: 维护任务
 - `review_contradiction`：同一个陈述但值变了（更新）。
 - `review_feedback`：有人报告为 `outdated` 或 `wrong` 的记忆（`POST /v1/feedback`，或 MCP `feedback` 工具）。每个修订一个任务，汇集所有报告；报告本身从不改变记忆，由人或智能体决定（`retract`、`revise` 或 `keep`）。
 - `expire_check`：`expires_at` 已过、或落在 `ONTYRA_TASKS__EXPIRY_WARN_DAYS`（14）天之内的现存记忆，由 `detect` 找出。召回本来就会忽略已过期的记忆；任务询问是延长它（`revise`）、撤回它，还是任其失效（`keep`）。
-- `review_stale_dependent`：由一条被撤回、被修订或被取代的记忆派生（`derived_from`）出来的记忆，以及由这些记忆再派生出来的记忆（最多三步；卡片会写明是哪种变更和距离）。由变更本身创建；在作出决定之前，召回会把该记忆标为 `stale`。`keep`（结论仍然成立）会在同一记忆没有其他未决复核时清除标记；`revise` 或 `retract` 则替换或移除它。结论无法由守护进程重新推导，所以需要有人来看。只有写明了所依据来源（`derived_from`）的记忆才会被覆盖：写结论时请注明。
+- `review_stale_dependent`：由一条被撤回、被修订或被取代的记忆派生（`derived_from`）出来的记忆，以及由这些记忆再派生出来的记忆（最多三步；卡片会写明是哪种变更和距离）。由变更本身创建；在作出决定之前，召回会把该记忆标为 `stale`。`keep`（结论仍然成立）会在同一记忆没有其他未决复核时清除标记；`revise` 或 `retract` 则替换或移除它。结论无法由守护进程重新推导，所以需要有人来看。只有写明了所依据来源（`derived_from`）的记忆才会被覆盖：写结论时请注明。如果一条决定、教训或事件在没有 `derived_from` 的情况下写入，而不久前刚为同一调用者召回过与它用词相近的记忆，提案会带上 `derived_from_missing` 警告并列出这些记忆（仅为建议）。
 
 `review_proposal` 和 `review_ontology_change` 任务也会被创建；这些要在控制台里或通过它们自己的端点，用批准和拒绝来决定。它们只列给能够作出决定的人，并且不能在这里认领。
 

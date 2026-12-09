@@ -133,6 +133,17 @@ class Contradicts(Record):
     at: datetime
 
 
+@registry.table("corroborates", immutable=True, edge=(_REV, _REV))
+class Corroborates(Record):
+    """Two statements about different but related subjects (a module and its chip, two boards of
+    one family) that agree: the same kind of claim with the same values. Neither replaces the
+    other. Kept for later use; recall does not read it yet."""
+
+    reason: str | None = None
+    by: ActorRef
+    at: datetime
+
+
 @registry.table("overrides", immutable=True, edge=(_REV, _REV))
 class Overrides(Record):
     """Narrower-anchor item wins over a broader one without invalidating it."""

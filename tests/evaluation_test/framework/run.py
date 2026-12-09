@@ -183,7 +183,7 @@ def build_card(case: DecisionCase, texts: dict[str, tuple[str, str]]) -> dict[st
 def decision_messages(card: dict[str, Any]) -> list[Message]:
     system = (
         "You review maintenance tasks for an agent memory system, as a careful reviewer would.\n\n"
-        f"{skill_section('Maintenance tasks (full MCP profile, or `/v1/tasks` over REST)')}\n\n"
+        f"{skill_section('Maintenance tasks (full tool profile)')}\n\n"
         "Decide this one task. Answer with a single JSON object and nothing else: "
         '{"decision": "<one of the card\'s choices>", "note": "<one sentence: why>"}'
     )

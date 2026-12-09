@@ -57,8 +57,14 @@ def test_the_gate_set_is_scored_by_rank_and_pairs() -> None:
     perfect = mrr_and_accuracy(
         requests, lambda pairs: [1.0 if t == "good" else 0.0 for _, t in pairs]
     )
-    assert perfect == {"mrr": 1.0, "pairwise": 1.0, "requests": 2.0}
+    assert perfect == {
+        "mrr": 1.0,
+        "pairwise": 1.0,
+        "requests": 2.0,
+        "reciprocal": [1.0, 1.0],
+    }
     inverted = mrr_and_accuracy(
         requests, lambda pairs: [0.0 if t == "good" else 1.0 for _, t in pairs]
     )
     assert inverted["mrr"] == 0.5 and inverted["pairwise"] == 0.0
+    assert inverted["reciprocal"] == [0.5, 0.5]

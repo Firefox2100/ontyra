@@ -277,3 +277,51 @@ async def test_tiers_and_corroboration_lift_a_memory_and_an_old_reading_is_flagg
     assert "source tier journal" in top.why and "2 independent sources" in top.why
     assert any("days ago" in c for c in top.caveats), (top.caveats, top.sources)
     assert not pack.context and "Knowledge:" in pack.rendered
+
+
+async def test_a_source_survives_a_revision_a_supersession_and_recall(
+    app: Application, agent: Caller
+) -> None:
+    """Provenance is never silently dropped (plan 32): a revision that says nothing about sources
+    keeps them, and the superseded revision keeps its own while the new one shows its source."""
+    from ontyra.models.proposals import SupersedeMemory
+
+    first = (await knowledge(app, agent)).created["m"]
+    revised = await app.memory.submit(
+        agent, ProposalRequest(ops=[ReviseMemory(memory=first, fields={"confidence": 0.7})])
+    )
+    assert revised.status == "committed"
+    view = await app.memory.get_memory(agent, first)
+    rev = await app.recall.store.get(view.revision)
+    assert [s.uri for s in rev.sources] == [CANON]  # type: ignore[union-attr]
+    assert rev.sources[0].quote == "X acts on Y"  # type: ignore[union-attr]
+
+    other = "https://example.org/papers/gene-x-v2"
+    replaced = await app.memory.submit(
+        agent,
+        ProposalRequest(
+            ops=[
+                AddMemory(
+                    kind="fact",
+                    ref="n",
+                    fields={
+                        "text": "Gene X acts on the Y pathway and regulates W instead",
+                        "subject": "concept:linux",
+                        "predicate": "relates_to",
+                        "object": "pathway Y",
+                        "scope": "universal",
+                    },
+                    evidence=[cite(other)],
+                ),
+                SupersedeMemory(new="n", target=first, reason_code="refined"),
+            ]
+        ),
+    )
+    assert replaced.status == "committed", replaced.findings
+    newer = await app.memory.get_memory(agent, replaced.created["n"])  # type: ignore[arg-type]
+    assert [s.uri for s in (await app.recall.store.get(newer.revision)).sources] == [other]  # type: ignore[union-attr]
+    old = await app.recall.store.get(view.revision)
+    assert [s.uri for s in old.sources] == [CANON]  # type: ignore[union-attr]  # history keeps it
+
+    found = await app.explore.get(agent, replaced.created["n"], ["evidence"], RecallContext())  # type: ignore[arg-type]
+    assert found.evidence and found.evidence[0]["source"] == other

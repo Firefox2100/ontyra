@@ -68,3 +68,15 @@ async def clear(
     )
     target = back if back.startswith("/ui/deliveries") else "/ui/deliveries"
     return RedirectResponse(target, status_code=303)
+
+
+@router.get("/sessions/{session}", response_class=HTMLResponse)
+async def session_view(
+    request: Request, session: str, caller: UiCallerDep, recall: RecallServiceDep
+) -> HTMLResponse:
+    """What one session was shown, call by call: the answer to "what did the agent see"."""
+    return templates.TemplateResponse(
+        request,
+        "session.html",
+        {"view": await recall.session_view(caller, session), "nav": "deliveries"},
+    )

@@ -72,3 +72,60 @@ def test_a_comma_separates_unless_it_groups_thousands() -> None:
 
     assert values("a limit of 450,000 per year") == {"450000"}
     assert values("versions 1,2,3 are affected") == {"1", "2", "3"}
+
+
+def test_memories_about_different_things_are_not_told_apart_by_a_value() -> None:
+    from ontyra.services.dedupe import same_subject
+
+    assert same_subject([], ["concept:a"]) and same_subject(["concept:a"], [])
+    assert same_subject(["concept:a", "concept:b"], ["concept:b"])
+    # a module and the chip it carries: the same kind of fact, different subjects
+    assert not same_subject(["concept:esp32_s3_wroom_1"], ["concept:esp32_s3_soc"])
+
+
+def test_rows_read_from_one_document_are_not_versions_of_one_claim() -> None:
+    from ontyra.services.dedupe import one_document
+
+    assert one_document(["file:///a.pdf"], ["file:///a.pdf"])
+    assert not one_document(["file:///a.pdf"], ["file:///b.pdf"])
+    assert not one_document([], [])  # no source: nothing says they come from one document
+
+
+def test_lexical_pairs_follow_rare_words_and_ignore_common_ones() -> None:
+    from ontyra.models import RecordId
+    from ontyra.services.dedupe import lexical_pairs
+
+    def rid(n: int) -> RecordId:
+        return RecordId("fact_rev", str(n))
+
+    crowd = [(rid(i), f"the board has a pin number {i} for the sensor") for i in range(30)]
+    texts = [
+        *crowd,
+        (rid(100), "quartzline firmware updates are signed with a vendor key"),
+        (rid(101), "firmware for quartzline is signed by the vendor with a key"),
+        (rid(102), "the board has a pin for the sensor"),
+    ]
+    pairs = lexical_pairs(texts, neighbours=3, floor=0.4, common=0.05)
+    keyed = {frozenset((str(a), str(b))) for a, b, _ in pairs}
+    # the paraphrase is reached through its rare word
+    assert frozenset(("fact_rev:100", "fact_rev:101")) in keyed
+    # a word everybody shares pairs nothing with the crowd it hides in
+    assert not any("fact_rev:100" in k and "fact_rev:0" in k for k in keyed)
+
+
+def test_a_products_own_name_is_not_a_value_of_its_claim() -> None:
+    from ontyra.services.dedupe import claim_values
+
+    chip = claim_values(
+        "In ESP32-S3 modem-sleep mode at 40 MHz the current is 19.9 mA.", ["concept:esp32_s3_soc"]
+    )
+    module = claim_values(
+        "In ESP32-S3-WROOM-1 modem-sleep mode at 40 MHz the current is 19.9 mA.",
+        ["concept:esp32_s3_wroom_1"],
+    )
+    assert chip == module == {"40", "19.9"}
+    # a bare number stays a value even when the name has one, and another number still differs
+    assert "1" in claim_values("The module has 1 UART.", ["concept:esp32_s3_wroom_1"])
+    assert claim_values("It draws 7 uA.", ["concept:q3"]) != claim_values(
+        "It draws 9 uA.", ["concept:m3"]
+    )

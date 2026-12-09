@@ -62,7 +62,7 @@ class PreparedRetract:
 @dataclass
 class PreparedLink:
     index: int
-    relation: Literal["contradicts", "overrides", "refines", "promoted_to"]
+    relation: Literal["contradicts", "overrides", "refines", "promoted_to", "corroborates"]
     source_rev: RecordId
     target_rev: RecordId
     reason: str | None

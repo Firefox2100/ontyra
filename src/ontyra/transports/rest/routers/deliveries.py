@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from ontyra.models.recall import ClearDeliveriesResult, DeliveryLedger, RecallUsage
+from ontyra.models.recall import ClearDeliveriesResult, DeliveryLedger, RecallUsage, SessionView
 from ontyra.transports.rest.deps import CallerDep, RecallServiceDep
 
 router = APIRouter(tags=["recall"])
@@ -24,6 +24,18 @@ async def recall_usage(
     days: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> RecallUsage:
     return await service.usage(caller, days=days)
+
+
+@router.get(
+    "/recall/sessions/{session}",
+    summary="What one session was shown",
+    description="Every recall, briefing and check this owner's session received, oldest first: "
+    "what was asked, what came back (the text of each memory) or why nothing did, and what "
+    "was reported about it afterwards (`applied`, `helpful`, ...). Drawn from recorded traces, "
+    "which are pruned.",
+)
+async def recall_session(session: str, caller: CallerDep, service: RecallServiceDep) -> SessionView:
+    return await service.session_view(caller, session)
 
 
 @router.get(

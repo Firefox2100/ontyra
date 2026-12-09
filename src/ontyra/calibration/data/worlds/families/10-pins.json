@@ -1,0 +1,469 @@
+{
+  "memories": [
+    {
+      "key": "pin-1",
+      "kind": "fact",
+      "text": "Pin 1 of the Quillon M3 module is named IO1 and can drive 10 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO1, 10 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf"
+    },
+    {
+      "key": "pin-2",
+      "kind": "fact",
+      "text": "Pin 2 of the Quillon M3 module is named IO2 and can drive 20 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO2, 20 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-3",
+      "kind": "fact",
+      "text": "Pin 3 of the Quillon M3 module is named IO3 and can drive 40 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO3, 40 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-4",
+      "kind": "fact",
+      "text": "Pin 4 of the Quillon M3 module is named IO4 and can drive 5 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO4, 5 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-5",
+      "kind": "fact",
+      "text": "Pin 5 of the Quillon M3 module is named IO5 and can drive 10 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO5, 10 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-6",
+      "kind": "fact",
+      "text": "Pin 6 of the Quillon M3 module is named IO6 and can drive 20 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO6, 20 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-7",
+      "kind": "fact",
+      "text": "Pin 7 of the Quillon M3 module is named IO7 and can drive 40 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO7, 40 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-8",
+      "kind": "fact",
+      "text": "Pin 8 of the Quillon M3 module is named IO8 and can drive 5 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO8, 5 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-9",
+      "kind": "fact",
+      "text": "Pin 9 of the Quillon M3 module is named IO9 and can drive 10 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO9, 10 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-10",
+      "kind": "fact",
+      "text": "Pin 10 of the Quillon M3 module is named IO10 and can drive 20 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO10, 20 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-11",
+      "kind": "fact",
+      "text": "Pin 11 of the Quillon M3 module is named IO11 and can drive 40 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO11, 40 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-12",
+      "kind": "fact",
+      "text": "Pin 12 of the Quillon M3 module is named IO12 and can drive 5 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO12, 5 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-13",
+      "kind": "fact",
+      "text": "Pin 13 of the Quillon M3 module is named IO13 and can drive 10 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO13, 10 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-14",
+      "kind": "fact",
+      "text": "Pin 14 of the Quillon M3 module is named IO14 and can drive 20 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO14, 20 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-15",
+      "kind": "fact",
+      "text": "Pin 15 of the Quillon M3 module is named IO15 and can drive 40 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO15, 40 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-16",
+      "kind": "fact",
+      "text": "Pin 16 of the Quillon M3 module is named IO16 and can drive 5 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO16, 5 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-17",
+      "kind": "fact",
+      "text": "Pin 17 of the Quillon M3 module is named IO17 and can drive 10 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO17, 10 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-18",
+      "kind": "fact",
+      "text": "Pin 18 of the Quillon M3 module is named IO18 and can drive 20 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO18, 20 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-19",
+      "kind": "fact",
+      "text": "Pin 19 of the Quillon M3 module is named IO19 and can drive 40 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO19, 40 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-20",
+      "kind": "fact",
+      "text": "Pin 20 of the Quillon M3 module is named IO20 and can drive 5 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO20, 5 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-21",
+      "kind": "fact",
+      "text": "Pin 21 of the Quillon M3 module is named IO21 and can drive 10 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO21, 10 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-22",
+      "kind": "fact",
+      "text": "Pin 22 of the Quillon M3 module is named IO22 and can drive 20 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO22, 20 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-23",
+      "kind": "fact",
+      "text": "Pin 23 of the Quillon M3 module is named IO23 and can drive 40 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO23, 40 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-24",
+      "kind": "fact",
+      "text": "Pin 24 of the Quillon M3 module is named IO24 and can drive 5 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO24, 5 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-25",
+      "kind": "fact",
+      "text": "Pin 25 of the Quillon M3 module is named IO25 and can drive 10 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO25, 10 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-26",
+      "kind": "fact",
+      "text": "Pin 26 of the Quillon M3 module is named IO26 and can drive 20 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO26, 20 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-27",
+      "kind": "fact",
+      "text": "Pin 27 of the Quillon M3 module is named IO27 and can drive 40 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO27, 40 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-28",
+      "kind": "fact",
+      "text": "Pin 28 of the Quillon M3 module is named IO28 and can drive 5 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO28, 5 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-29",
+      "kind": "fact",
+      "text": "Pin 29 of the Quillon M3 module is named IO29 and can drive 10 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO29, 10 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-30",
+      "kind": "fact",
+      "text": "Pin 30 of the Quillon M3 module is named IO30 and can drive 20 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO30, 20 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "sibling_of": "pin-1"
+    },
+    {
+      "key": "pin-5-again",
+      "kind": "fact",
+      "text": "IO5 is on pin 5 of the Quillon M3 module, where the drive strength is up to 10 mA.",
+      "about": [
+        "quillon_m3"
+      ],
+      "fields": {
+        "subject": "quillon_m3",
+        "predicate": "pin",
+        "object": "IO5, 10 mA"
+      },
+      "source": "file:///data/quillon-m3-datasheet-v1.0.pdf",
+      "duplicate_of": "pin-5",
+      "note": "a restated row hidden among twenty-nine near-identical ones"
+    }
+  ]
+}

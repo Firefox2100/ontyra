@@ -115,7 +115,12 @@ async def test_vectors_written_before_spaces_move_into_their_model_s_space(
     from ontyra.services.spaces import space_table
 
     migrator = await _at_0001_with_vectors(database)
-    assert [m.revision for m in await migrator.upgrade(version="test")] == ["0002", "0003"]
+    assert [m.revision for m in await migrator.upgrade(version="test")] == [
+        "0002",
+        "0003",
+        "0004",
+        "0005",
+    ]
     main, other = space_table("m", 3), space_table("old", 3)
     spaces = (await database.query("SELECT * FROM embedding_space ORDER BY state"))[0]
     assert [(str(s["id"]), s["state"], s["dimension"]) for s in spaces] == [
@@ -145,6 +150,11 @@ async def test_spaces_migration_runs_again_after_stopping_half_way(database: Dat
     await database.query(
         f"DEFINE TABLE {main} SCHEMALESS; CREATE {main}:r0 SET vector = [1.0, 0.0, 0.0]"
     )
-    assert [m.revision for m in await migrator.upgrade(version="test")] == ["0002", "0003"]
+    assert [m.revision for m in await migrator.upgrade(version="test")] == [
+        "0002",
+        "0003",
+        "0004",
+        "0005",
+    ]
     rows = (await database.query(f"SELECT VALUE record::id(id) FROM {main} ORDER BY id"))[0]
     assert rows == ["r0", "r1"]

@@ -1,6 +1,6 @@
 {
   "name": "ontyra",
   "description": "Ontyra memory for Claude Code: briefing at session start, recall on each prompt, and the Ontyra MCP tools.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "GPL-3.0-or-later"
 }

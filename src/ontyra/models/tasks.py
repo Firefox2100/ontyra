@@ -63,6 +63,7 @@ class DetectReport(Model):
     closed: int = 0  # tasks whose memories changed in the meantime
     reopened: int = 0  # tasks whose held proposal was rejected, back in the queue
     skipped: int = 0  # findings in memory the caller may not change
+    corroborated: int = 0  # `corroborates` links newly recorded (agreement across subjects)
     model_errors: int = 0
 
 

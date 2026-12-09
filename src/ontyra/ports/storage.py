@@ -123,6 +123,7 @@ class Store(Protocol):
         expires_before: datetime | None = None,
         reference: bool | None = None,
         limit: int = 500,
+        offset: int = 0,
     ) -> list[SearchDoc]:
         """Live-revision index rows for the owners. A row is returned if it matches any given
         selector: anchored on one of `anchors`, unanchored (when `unanchored`), about one of

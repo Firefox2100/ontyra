@@ -62,3 +62,99 @@ def score(world: World, report: ScanReport, keys: dict[str, str]) -> DuplicateSc
         missed=[p for p in planted if p not in found],
         false=false,
     )
+
+
+@dataclass
+class ScanScore:
+    """The scan's other findings against the labels `update_of`, `agrees_with` and `sibling_of`.
+
+    A pair is judged by what the world says about it: a labelled pair must be found under its own
+    kind of finding, and a `sibling_of` pair must appear under none of them (a duplicate cluster,
+    an update, a corroboration)."""
+
+    updates_planted: int
+    updates_found: int
+    updates_reported: int
+    updates_false: list[tuple[str, str]] = field(default_factory=list)
+    corroborations_planted: int = 0
+    corroborations_found: int = 0
+    corroborations_reported: int = 0
+    corroborations_false: list[tuple[str, str]] = field(default_factory=list)
+    siblings_planted: int = 0
+    sibling_errors: list[tuple[str, str, str]] = field(default_factory=list)  # (a, b, finding)
+
+    @staticmethod
+    def _rate(found: int, total: int) -> float:
+        return found / total if total else 1.0
+
+    @property
+    def update_recall(self) -> float:
+        return self._rate(self.updates_found, self.updates_planted)
+
+    @property
+    def update_precision(self) -> float:
+        return self._rate(self.updates_reported - len(self.updates_false), self.updates_reported)
+
+    @property
+    def corroboration_recall(self) -> float:
+        return self._rate(self.corroborations_found, self.corroborations_planted)
+
+    @property
+    def corroboration_precision(self) -> float:
+        return self._rate(
+            self.corroborations_reported - len(self.corroborations_false),
+            self.corroborations_reported,
+        )
+
+
+def score_scan(world: World, report: ScanReport, keys: dict[str, str]) -> ScanScore:
+    """`keys` maps a memory id to its world key."""
+
+    def key(member_memory: object) -> str | None:
+        return keys.get(str(member_memory))
+
+    def pair(a: str | None, b: str | None) -> tuple[str, str] | None:
+        return tuple(sorted((a, b))) if a and b else None  # type: ignore[return-value]
+
+    updates = {
+        p
+        for u in report.updates
+        if (p := pair(key(u.older.memory), key(u.newer.memory))) is not None
+    }
+    corroborations = {
+        p
+        for c in report.corroborations
+        if (p := pair(key(c.a.memory), key(c.b.memory))) is not None
+    }
+    clusters = [[k for m in c.members if (k := key(m.memory))] for c in report.duplicates]
+    together = {tuple(sorted(p)) for members in clusters for p in combinations(members, 2)}
+
+    planted_updates = {tuple(sorted((m.key, m.update_of))) for m in world.memories if m.update_of}
+    planted_agree = {tuple(sorted((m.key, m.agrees_with))) for m in world.memories if m.agrees_with}
+    siblings = {tuple(sorted((m.key, m.sibling_of))) for m in world.memories if m.sibling_of}
+    # rows of one table are siblings of each other, not only of the first row
+    by_origin: dict[str, list[str]] = {}
+    for m in world.memories:
+        if m.sibling_of:
+            by_origin.setdefault(m.sibling_of, [m.sibling_of]).append(m.key)
+    for members in by_origin.values():
+        siblings |= {tuple(sorted(p)) for p in combinations(members, 2)}
+
+    score = ScanScore(
+        updates_planted=len(planted_updates),
+        updates_found=len(planted_updates & updates),
+        updates_reported=len(updates),
+        updates_false=sorted(updates - planted_updates),
+        corroborations_planted=len(planted_agree),
+        corroborations_found=len(planted_agree & corroborations),
+        corroborations_reported=len(corroborations),
+        corroborations_false=sorted(corroborations - planted_agree),
+        siblings_planted=len(siblings),
+    )
+    for finding, found in (
+        ("duplicate", together),
+        ("update", updates),
+        ("corroboration", corroborations),
+    ):
+        score.sibling_errors += [(a, b, finding) for a, b in sorted(siblings & found)]
+    return score

@@ -191,6 +191,8 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("GET", "/v1/feedback/summary", None),
             ("GET", "/v1/reranker", None),
             ("GET", "/v1/deliveries?session=s1", None),
+            ("GET", "/v1/recall/sessions/s1", None),
+            ("GET", "/v1/recall/usage", None),
             ("DELETE", "/v1/deliveries?session=s1", None),
             ("GET", "/v1/ontology/changes", None),
             ("POST", "/v1/recall", {"query": SECRET, **context}),

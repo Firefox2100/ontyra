@@ -21,7 +21,7 @@ class EvalSettings(BaseSettings):
     arms: str = "none,injected,tools,both"  # which scenario arms to run (comma separated)
 
     llm_url: str = "http://127.0.0.1:8081/v1"
-    llm_model: str = "qwen3.6-35b-a3b-uncensored-1m"
+    llm_model: str = "qwen4-35b-a3b-heretic"
     llm_api_key: str = "none"
     llm_temperature: float = 0.0
     llm_max_tokens: int = 6000  # headroom for a model that reasons (BENCH_LLM_THINKING=1)

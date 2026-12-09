@@ -12,7 +12,7 @@ title: 批量导入
 cd integrations/ingest && uv sync
 export ONTYRA_URL=http://127.0.0.1:8787 ONTYRA_TOKEN=...      # 与插件使用相同的名字
 export ONTYRA_INGEST_LLM_URL=http://127.0.0.1:8081/v1          # 任何兼容 OpenAI 的端点
-export ONTYRA_INGEST_LLM_MODEL=qwen3.6-35b-a3b-uncensored-1m
+export ONTYRA_INGEST_LLM_MODEL=qwen4-35b-a3b-heretic
 
 uv run ontyra-ingest run papers/ --dry-run        # 抽取并核对，不写入任何东西
 uv run ontyra-ingest run papers/ -p claims -p datasets

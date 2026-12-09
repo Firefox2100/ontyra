@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from typing import Any, cast
 
 from ontyra.models import RecordId, new_id
-from ontyra.models.consolidation import DuplicateCluster, ScanRequest, UpdateCandidate
+from ontyra.models.consolidation import DuplicateCluster, ScanReport, ScanRequest, UpdateCandidate
 from ontyra.models.core import Proposal, Task, TaskKind
 from ontyra.models.kinds import RevisionBase
 from ontyra.models.ontology import Concept
@@ -29,7 +29,7 @@ from ontyra.models.tasks import (
     TaskResult,
     TaskView,
 )
-from ontyra.ports import Create, ExpectFields, Store, StoreConflictError, Update, Write
+from ontyra.ports import Create, ExpectFields, Relate, Store, StoreConflictError, Update, Write
 from ontyra.services import errors
 from ontyra.services.consolidation import ConsolidationService
 from ontyra.services.context import GLOBAL_OWNER, Caller
@@ -240,11 +240,42 @@ class TaskService:
             tid = RecordId("task", new_id())
             writes.append(Create.of(tid, task))
             report.created.append(view(task.model_copy(update={"id": tid})))
+        report.corroborated = await self._record_corroborations(caller, scan, now)
         if writes:
             await self.store.apply(writes)
         report.closed = await self._close_obsolete(caller, now)
         report.reopened = await self._reopen_rejected(caller, now)
         return report
+
+    async def _record_corroborations(self, caller: Caller, scan: ScanReport, now: datetime) -> int:
+        """Record `corroborates` links for agreeing statements about different subjects. The
+        link is derived data kept for later: a second scan finds it there and adds nothing."""
+        fresh: list[Relate] = []
+        for c in scan.corroborations:
+            if not (caller.can_write(c.a.owner) and caller.can_write(c.b.owner)):
+                continue
+            known = await self.store.edges(
+                "corroborates",
+                sources=[c.a.revision, c.b.revision],
+                targets=[c.a.revision, c.b.revision],
+            )
+            if known:
+                continue
+            fresh.append(
+                Relate(
+                    "corroborates",
+                    c.a.revision,
+                    c.b.revision,
+                    {
+                        "by": caller.actor_id,
+                        "at": now,
+                        "reason": "the same claim, with the same values",
+                    },
+                )
+            )
+        if fresh:
+            await self.store.apply(fresh)
+        return len(fresh)
 
     async def _refinement_findings(
         self, caller: Caller
