@@ -64,10 +64,13 @@ class CorroborationCandidate(Model):
 
 
 def pair_verdict_id(a: RecordId, b: RecordId, model: str) -> RecordId:
-    """The row for a pair of revisions as one decision model judged them (order is irrelevant)."""
+    """The row for a pair of revisions as one decision model judged them (order is irrelevant).
+
+    A truncated SHA-256 fingerprint of the fields, not a security hash: it only has to name the
+    row, and a collision would at worst reuse the verdict of a different pair."""
     first, second = sorted((str(a), str(b)))
     key = f"{first}|{second}|{model}"
-    return RecordId("pair_verdict", hashlib.sha1(key.encode()).hexdigest()[:24])
+    return RecordId("pair_verdict", hashlib.sha256(key.encode()).hexdigest()[:24])
 
 
 @registry.table("pair_verdict")

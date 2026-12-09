@@ -300,22 +300,24 @@ class ConsolidationService:
             )
 
     async def _forget(self, by_rev: dict[RecordId, SearchDoc], model: str, caller: Caller) -> None:
-        """Drop answers that can no longer be used: by another model, or about a revision that is
-        not live any more (a revision never returns)."""
+        """Drop answers that can no longer be used: by another model, about a revision that is
+        not live any more (a revision never returns), or under an id this derivation no longer
+        produces (a row's id is a fingerprint of its fields, and the derivation may change)."""
         rows = await self.store.select(
             "pair_verdict", where_in={"owner": caller.visible_owners()}, limit=100000
         )
-        stale = [
-            r.id
-            for r in rows
-            if isinstance(r, PairVerdict)
-            and r.id is not None
-            and (
+        stale: list[RecordId] = []
+        for r in rows:
+            if not isinstance(r, PairVerdict) or r.id is None:
+                continue
+            a, b = RecordId.parse(r.a), RecordId.parse(r.b)
+            if (
                 r.model != model
-                or RecordId.parse(r.a) not in by_rev
-                or RecordId.parse(r.b) not in by_rev
-            )
-        ]
+                or a not in by_rev
+                or b not in by_rev
+                or r.id != pair_verdict_id(a, b, r.model)
+            ):
+                stale.append(r.id)
         for start in range(0, len(stale), self.settings.batch):
             await self.store.apply([Delete(i) for i in stale[start : start + self.settings.batch]])
 

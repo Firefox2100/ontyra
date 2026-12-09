@@ -215,6 +215,32 @@ async def test_cached_answers_do_not_use_the_budget_and_another_model_starts_ove
     }  # the old model's rows are gone
 
 
+async def test_a_verdict_row_whose_id_does_not_match_its_fields_is_forgotten(
+    seeded, agent: Caller
+) -> None:
+    from ontyra.models.base import RecordId
+    from ontyra.models.consolidation import PairVerdict
+    from ontyra.ports.writes import Upsert
+
+    app, *_ = seeded
+    app.consolidation.comparer = Comparer(0.95)  # type: ignore[assignment]
+    await app.consolidation.scan(agent, ScanRequest())
+    live = next(
+        r
+        for r in await app.consolidation.store.select("pair_verdict", limit=1000)
+        if isinstance(r, PairVerdict)
+    )
+    # a row written under the derivation an older release used: same fields, other id
+    stale_id = RecordId("pair_verdict", "stale-by-an-older-derivation")
+    await app.consolidation.store.apply([Upsert.of(stale_id, live)])
+    before = {r.id for r in await app.consolidation.store.select("pair_verdict", limit=1000)}
+    assert stale_id in before
+    await app.consolidation.scan(agent, ScanRequest())
+    after = {r.id for r in await app.consolidation.store.select("pair_verdict", limit=1000)}
+    assert stale_id not in after
+    assert live.id in after  # the row the current derivation names is kept
+
+
 async def _seed_pair(make_app, agent: Caller, settings: ConsolidationSettings):
     from ontyra.models.proposals import AddMemory, ProposalRequest
 
