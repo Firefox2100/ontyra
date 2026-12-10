@@ -7526,6 +7526,23 @@
         "operationId": "briefing_v1_briefing_post",
         "parameters": [
           {
+            "description": "How the call was made, for the recall counters: `hook` when a harness pushes context for the person, `tool` when the agent chose to call (a native tool over REST), `rest` otherwise. Only recall, briefing and check read it.",
+            "in": "header",
+            "name": "X-Ontyra-Via",
+            "required": false,
+            "schema": {
+              "default": "rest",
+              "description": "How the call was made, for the recall counters: `hook` when a harness pushes context for the person, `tool` when the agent chose to call (a native tool over REST), `rest` otherwise. Only recall, briefing and check read it.",
+              "enum": [
+                "rest",
+                "hook",
+                "tool"
+              ],
+              "title": "X-Ontyra-Via",
+              "type": "string"
+            }
+          },
+          {
             "description": "A name for the caller. Only a label: used when no account system is active (single-user mode); ignored when accounts are on.",
             "in": "header",
             "name": "x-ontyra-actor",
@@ -7618,6 +7635,23 @@
         "description": "Before an action with side effects: applicable directives, prerequisites and lessons for this intent, plus every applicable `must` directive.",
         "operationId": "check_v1_check_post",
         "parameters": [
+          {
+            "description": "How the call was made, for the recall counters: `hook` when a harness pushes context for the person, `tool` when the agent chose to call (a native tool over REST), `rest` otherwise. Only recall, briefing and check read it.",
+            "in": "header",
+            "name": "X-Ontyra-Via",
+            "required": false,
+            "schema": {
+              "default": "rest",
+              "description": "How the call was made, for the recall counters: `hook` when a harness pushes context for the person, `tool` when the agent chose to call (a native tool over REST), `rest` otherwise. Only recall, briefing and check read it.",
+              "enum": [
+                "rest",
+                "hook",
+                "tool"
+              ],
+              "title": "X-Ontyra-Via",
+              "type": "string"
+            }
+          },
           {
             "description": "A name for the caller. Only a label: used when no account system is active (single-user mode); ignored when accounts are on.",
             "in": "header",
@@ -12604,6 +12638,23 @@
         "operationId": "recall_v1_recall_post",
         "parameters": [
           {
+            "description": "How the call was made, for the recall counters: `hook` when a harness pushes context for the person, `tool` when the agent chose to call (a native tool over REST), `rest` otherwise. Only recall, briefing and check read it.",
+            "in": "header",
+            "name": "X-Ontyra-Via",
+            "required": false,
+            "schema": {
+              "default": "rest",
+              "description": "How the call was made, for the recall counters: `hook` when a harness pushes context for the person, `tool` when the agent chose to call (a native tool over REST), `rest` otherwise. Only recall, briefing and check read it.",
+              "enum": [
+                "rest",
+                "hook",
+                "tool"
+              ],
+              "title": "X-Ontyra-Via",
+              "type": "string"
+            }
+          },
+          {
             "description": "A name for the caller. Only a label: used when no account system is active (single-user mode); ignored when accounts are on.",
             "in": "header",
             "name": "x-ontyra-actor",
@@ -12785,7 +12836,7 @@
     },
     "/v1/recall/usage": {
       "get": {
-        "description": "Counts of recall, briefing and check calls over the last `days` for this owner, by transport (`rest` is a hook's push, `mcp` the agent's own call): how many were silent and why, and how many repeated a query the session had already asked. Shows how much pull was not needed. Drawn from recorded traces, which are pruned.",
+        "description": "Counts of recall, briefing and check calls over the last `days` for this owner, by how it was called (`hook` a harness's push, `tool` the agent's own call, `mcp`, `console`, `rest` any other client): how many were silent and why, and how many repeated a query the session had already asked. Shows how much pull was not needed. Drawn from recorded traces, which are pruned.",
         "operationId": "recall_usage_v1_recall_usage_get",
         "parameters": [
           {

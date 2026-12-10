@@ -15,7 +15,7 @@ export const DEFAULTS = Object.freeze({
   briefing: true,
   recall: true,
   budgetTokens: 1200,
-  timeoutMs: 1500,
+  timeoutMs: 2500,
   toolTimeoutMs: 20000,
   tools: true,
   toolsProfile: 'lite',

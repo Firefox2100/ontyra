@@ -264,6 +264,10 @@ class RecallService:
         for t in rows:
             if not isinstance(t, RecallTrace) or t.created_at < since:
                 continue
+            # A preview is not a call: it spends nothing and delivers nothing, so counting it
+            # would make looking at the answer count as pull that was not needed.
+            if t.request.get("preview"):
+                continue
             key = (t.path, t.via or "unknown")
             c = counts.setdefault(key, dict.fromkeys(_USAGE_FIELDS, 0))
             c["calls"] += 1
@@ -308,6 +312,10 @@ class RecallService:
         calls: list[SessionCall] = []
         for t in traces:
             if not isinstance(t, RecallTrace) or t.id is None:
+                continue
+            # A preview was never received: the session must not look as if it had been shown
+            # what someone only asked to see.
+            if t.request.get("preview"):
                 continue
             items: list[SessionItem] = []
             for raw in t.items:

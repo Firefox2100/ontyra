@@ -35,7 +35,7 @@ With `ONTYRA_UI__ENABLED=true`, open `http://127.0.0.1:8787/ui/`:
 - Deliveries: the no-repeat ledger for this reader — what was already handed over, with its
   session and workspace — and a reset for one session or workspace, which is how a person asks for
   those memories again. The same page counts recall calls over the last 30 days, per operation
-  and transport (a hook's push, the agent's own call): how many came back silent and why, how many were later reported as used, how many
+  and how it was called (a hook's push, the agent's own tool call): how many came back silent and why, how many were later reported as used, how many
   repeated a query the session had already asked, and how many carried no session (the ledger
   cannot deduplicate those). It shows how much lookup was not needed. A session id in the ledger
   opens what that session was shown, call by call.

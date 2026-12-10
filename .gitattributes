@@ -1,0 +1,6 @@
+# Generated files are compared byte for byte by `scripts/export_contract.py --check` and
+# `scripts/export_settings_docs.py --check`. Pin them to LF so a Windows checkout cannot hand the
+# checker a CRLF copy of a file that is correct in the repository.
+integrations/contract/*.json text eol=lf
+docs/docs/reference/configuration.md text eol=lf
+docs/i18n/zh-Hans/docusaurus-plugin-content-docs/current/reference/configuration.md text eol=lf

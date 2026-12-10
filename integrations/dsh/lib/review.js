@@ -124,7 +124,7 @@ export async function applyDecision(client, proposalId, decision, comment, optio
   if (endpoint.extra === 'comment') body.comment = comment ?? 'changes requested from the DSH card'
   try {
     const result = await client.call(
-      { method: 'POST', path: `/v1/proposals/${id}/${endpoint.path}`, body },
+      { method: 'POST', path: `/v1/proposals/${id}/${endpoint.path}`, body, via: 'tool' },
       options.signal,
       options.timeoutMs,
     )
@@ -147,7 +147,7 @@ export async function applyDecision(client, proposalId, decision, comment, optio
  */
 export async function reviewPending({ client, ask, agent, signal, timeoutMs }) {
   const pending = await client.call(
-    { method: 'GET', path: `/v1/proposals?status=pending&limit=${bounded(20, 20)}` },
+    { method: 'GET', path: `/v1/proposals?status=pending&limit=${bounded(20, 20)}`, via: 'tool' },
     signal,
     timeoutMs,
   )

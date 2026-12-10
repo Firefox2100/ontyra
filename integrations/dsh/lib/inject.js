@@ -51,8 +51,11 @@ const stateSchema = { parse: (value) => value }
  */
 async function rendered(client, path, body, signal, timeoutMs) {
   try {
-    const timeout = AbortSignal.timeout(Math.max(1, Math.trunc(Number(timeoutMs)) || 1500))
-    const reply = await client.call({ method: 'POST', path, body }, AbortSignal.any([signal, timeout]))
+    const timeout = AbortSignal.timeout(Math.max(1, Math.trunc(Number(timeoutMs)) || 2500))
+    const reply = await client.call(
+      { method: 'POST', path, body, via: 'hook' },
+      AbortSignal.any([signal, timeout]),
+    )
     const delivered = Array.isArray(reply?.delivered) ? reply.delivered.map(String) : []
     // a receipt says the outcome changes the next step; it is shown even when nothing is delivered
     const receipt = typeof reply?.receipt?.note === 'string' && reply.receipt.note.trim() !== ''
@@ -107,13 +110,14 @@ async function episode(client, settings, session, role, content, signal) {
     await client.call({
       method: 'POST',
       path: '/v1/episodes',
+      via: 'hook',
       body: {
         session: String(session.id),
         role,
         content,
         meta: { harness: settings.harness },
       },
-    }, AbortSignal.any([signal, AbortSignal.timeout(Math.max(1, Number(settings.timeoutMs) || 1500))]))
+    }, AbortSignal.any([signal, AbortSignal.timeout(Math.max(1, Number(settings.timeoutMs) || 2500))]))
   } catch {
     // The episode log is history, not a precondition: a daemon that is down costs one line.
   }
@@ -128,9 +132,9 @@ async function episode(client, settings, session, role, content, signal) {
  */
 async function waitingProposals(client, signal, timeoutMs) {
   try {
-    const timeout = AbortSignal.timeout(Math.max(1, Math.trunc(Number(timeoutMs)) || 1500))
+    const timeout = AbortSignal.timeout(Math.max(1, Math.trunc(Number(timeoutMs)) || 2500))
     return await client.call(
-      { method: 'GET', path: '/v1/proposals?limit=50' },
+      { method: 'GET', path: '/v1/proposals?limit=50', via: 'hook' },
       AbortSignal.any([signal, timeout]),
     )
   } catch {

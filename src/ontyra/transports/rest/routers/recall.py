@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from fastapi import APIRouter
 
 from ontyra.models import Model
 from ontyra.models.recall import CheckResult, RecallContext, RecallPack, RecallRequest
-from ontyra.transports.rest.deps import CallerDep, RecallServiceDep
+from ontyra.transports.rest.deps import CallerDep, RecallServiceDep, ViaDep
 
 router = APIRouter(tags=["recall"])
 
@@ -21,9 +23,11 @@ class CheckRequest(Model):
     "(`silent: true`) when nothing clears the relevance threshold; `rendered` is ready to inject.",
 )
 async def recall(
-    request: RecallRequest, caller: CallerDep, service: RecallServiceDep
+    request: RecallRequest, caller: CallerDep, service: RecallServiceDep, via: ViaDep = "rest"
 ) -> RecallPack:
-    return await service.recall(caller, request)
+    # Which kind of call this was decides where it lands in the usage counters: a hook's push
+    # and the agent's own pull are different behaviours, even though both arrive over REST.
+    return await service.recall(replace(caller, via=via), request)
 
 
 @router.post(
@@ -34,9 +38,9 @@ async def recall(
     "when the project changes, or after context compaction (`redeliver: true`).",
 )
 async def briefing(
-    request: RecallRequest, caller: CallerDep, service: RecallServiceDep
+    request: RecallRequest, caller: CallerDep, service: RecallServiceDep, via: ViaDep = "rest"
 ) -> RecallPack:
-    return await service.briefing(caller, request)
+    return await service.briefing(replace(caller, via=via), request)
 
 
 @router.post(
@@ -45,5 +49,7 @@ async def briefing(
     description="Before an action with side effects: applicable directives, prerequisites and "
     "lessons for this intent, plus every applicable `must` directive.",
 )
-async def check(request: CheckRequest, caller: CallerDep, service: RecallServiceDep) -> CheckResult:
-    return await service.check(caller, request.intent, request.context)
+async def check(
+    request: CheckRequest, caller: CallerDep, service: RecallServiceDep, via: ViaDep = "rest"
+) -> CheckResult:
+    return await service.check(replace(caller, via=via), request.intent, request.context)

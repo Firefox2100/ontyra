@@ -210,6 +210,17 @@ async def get_caller(
     return replace(caller, via="rest")
 
 
+ViaDep = Annotated[
+    Literal["rest", "hook", "tool"],
+    Header(
+        alias="X-Ontyra-Via",
+        description="How the call was made, for the recall counters: `hook` when a harness "
+        "pushes context for the person, `tool` when the agent chose to call (a native tool over "
+        "REST), `rest` otherwise. Only recall, briefing and check read it.",
+    ),
+]
+
+
 CallerDep = Annotated[Caller, Depends(get_caller)]
 
 

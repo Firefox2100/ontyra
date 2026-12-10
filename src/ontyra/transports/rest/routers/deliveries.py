@@ -14,7 +14,8 @@ router = APIRouter(tags=["recall"])
     "/recall/usage",
     summary="How recall calls fared: silent, repeated, per transport",
     description="Counts of recall, briefing and check calls over the last `days` for this "
-    "owner, by transport (`rest` is a hook's push, `mcp` the agent's own call): how many were "
+    "owner, by how it was called (`hook` a harness's push, `tool` the agent's own call, "
+    "`mcp`, `console`, `rest` any other client): how many were "
     "silent and why, and how many repeated a query the session had already asked. Shows "
     "how much pull was not needed. Drawn from recorded traces, which are pruned.",
 )

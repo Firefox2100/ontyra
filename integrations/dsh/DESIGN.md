@@ -81,8 +81,8 @@ integrations/dsh/
 | `briefing` | `true` | 会话开始/压缩后注入 briefing |
 | `recall` | `true` | 每条人类消息做 recall |
 | `budgetTokens` | `1200` | 传给 recall/briefing |
-| `timeoutMs` | `1500` | 注入（briefing/recall）的单次 HTTP 预算，超时静默放弃 |
-| `toolTimeoutMs` | `20000` | 工具调用预算，每次调用现读；远端 daemon 的 recall 约 2 s，1500 会把它掐断 |
+| `timeoutMs` | `2500` | 注入（briefing/recall）的单次 HTTP 预算，超时静默放弃 |
+| `toolTimeoutMs` | `20000` | 工具调用预算，每次调用现读；远端 daemon 的 recall 约 2.3 s |
 | `tools` | `true` | 暴露原生工具（按步过滤，改了下一步生效） |
 | `toolsProfile` | `lite` | 下拉：`lite` 暴露 11 个；`full` 再加 `ontyra_concepts`、`ontyra_propose_ontology_change` |
 | `episodes` | `true` | 记录 episode |
@@ -112,7 +112,7 @@ integrations/dsh/
 - `output.render`：recall/briefing 返回 daemon 的 `rendered` 文本，其余 JSON 文本。
 - 超时：注入用 `timeoutMs`（挡住每一步，必须短）；工具调用用 `toolTimeoutMs`（每次调用现读，
   默认 20000）。`ToolDefinition.timeoutMs` 只是注册期的 120 s 兜底，真正每次生效的是
-  `client.call(..., settingsNow().toolTimeoutMs)`——跨主机 daemon 的 recall 约 1.8 s，1500 会误判「不可达」。
+  `client.call(..., settingsNow().toolTimeoutMs)`——跨主机 daemon 的 recall 约 2.3 s。
 
 ### 4.3 注入（`agent/pre-step`，prepend）
 

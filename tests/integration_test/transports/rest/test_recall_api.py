@@ -215,3 +215,51 @@ async def test_a_session_view_shows_what_was_delivered_and_what_was_used(
     usage = (await client.get("/v1/recall/usage", headers=AGENT)).json()
     [row] = [r for r in usage["rows"] if r["path"] == "recall"]
     assert row["used"] == 1
+
+
+async def test_a_preview_is_not_a_call_the_session_received(client: httpx.AsyncClient) -> None:
+    """Looking at the answer spends nothing, so it must not count as pull either."""
+    await propose(
+        client,
+        "directive",
+        "read the ledger before clearing it",
+        strength="must",
+        rule="x",
+        polarity="avoid",
+        anchors=[{"uri": PROJECT}],
+    )
+    ctx = {"uris": [PROJECT], "session": "preview-s"}
+    preview = {"query": "ledger", "context": ctx, "preview": True, "profile": "compact"}
+    shown = (await client.post("/v1/recall", json=preview, headers=AGENT)).json()
+    assert shown["preview"] is True and shown["silent"] is False
+    view = (await client.get("/v1/recall/sessions/preview-s", headers=AGENT)).json()
+    assert view["calls"] == []
+    real = (
+        await client.post("/v1/recall", json={"query": "ledger", "context": ctx}, headers=AGENT)
+    ).json()
+    assert real["silent"] is False
+    usage = (await client.get("/v1/recall/usage", params={"days": 7}, headers=AGENT)).json()
+    [row] = [r for r in usage["rows"] if r["path"] == "recall"]
+    assert row["calls"] == 1 and row["repeated"] == 0
+
+
+async def test_a_caller_may_say_how_it_was_called(client: httpx.AsyncClient) -> None:
+    """A native tool over REST is a pull, not a hook's push; the counters keep them apart."""
+    await propose(
+        client,
+        "directive",
+        "the tool path is a pull",
+        strength="must",
+        rule="x",
+        polarity="avoid",
+        anchors=[{"uri": PROJECT}],
+    )
+    ctx = {"uris": [PROJECT], "session": "via-s"}
+    tool = {**AGENT, "X-Ontyra-Via": "tool"}
+    answer = await client.post("/v1/recall", json={"query": "pull", "context": ctx}, headers=tool)
+    assert answer.status_code == 200 and answer.json()["silent"] is False
+    usage = (await client.get("/v1/recall/usage", params={"days": 7}, headers=AGENT)).json()
+    assert [row["via"] for row in usage["rows"]] == ["tool"]
+    unknown = {**AGENT, "X-Ontyra-Via": "telepathy"}
+    bad = await client.post("/v1/recall", json={"query": "pull", "context": ctx}, headers=unknown)
+    assert bad.status_code == 422

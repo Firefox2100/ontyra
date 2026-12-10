@@ -114,7 +114,16 @@ def main() -> int:
     for lang, target in TARGETS.items():
         text = render(lang)
         if check:
-            current = target.read_text(encoding="utf-8") if target.exists() else ""
+            # Both sides are compared with newlines normalized: the file is written below as LF,
+            # but a checkout with `core.autocrlf` or an editor that saves CRLF must not make the
+            # check fail on a file whose content is right. `open(..., newline="")` (not
+            # `read_text`) keeps the bytes as they are: `Path.read_text` only learned that
+            # argument in Python 3.13, and this project runs 3.12.
+            current = (
+                target.open(encoding="utf-8", newline="").read().replace("\r\n", "\n")
+                if target.exists()
+                else ""
+            )
             if current != text:
                 print(
                     f"configuration reference is stale ({target.name}, {lang}): "
@@ -123,7 +132,10 @@ def main() -> int:
                 stale = True
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
+            # `newline="\n"` keeps the file LF on Windows too: text mode's default translation
+            # would write CRLF into a repository that stores LF, so every run would leave the
+            # tree dirty and a later comparison could see doubled line endings.
+            target.write_text(text, encoding="utf-8", newline="\n")
     return 1 if stale else 0
 
 

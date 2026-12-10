@@ -53,7 +53,7 @@ applies on the next step, or on the next tool call. Nothing needs the bundle rel
 | `briefing` | `true` | Inject the briefing at session start and after compaction. |
 | `recall` | `true` | Inject recall once per turn, on its first prompt. |
 | `budgetTokens` | `1200` | Token budget per rendered pack. |
-| `timeoutMs` | `1500` | How long a briefing or recall may hold up a step before it is skipped. |
+| `timeoutMs` | `2500` | How long a briefing or recall may hold up a step before it is skipped. |
 | `toolTimeoutMs` | `20000` | How long a tool call may wait. A daemon on another host needs this: a recall there takes about two seconds, which the injection budget would cut off. |
 | `tools` | `true` | Register the memory tools. |
 | `toolsProfile` | `lite` | Dropdown: `lite`, or `full` to add the ontology tools. |
@@ -78,10 +78,14 @@ Point `baseUrl` at it (for example `http://100.86.189.45:8787`) and put its bear
 harness credential store under `tokenRef`; a daemon that needs authentication answers `401` without
 one, which the tools report as an error rather than retrying. Two things differ from loopback:
 
-- **latency.** A briefing is cheap, but a recall or a check runs the decider and takes about two
-  seconds over the network. `timeoutMs` (1500, the injection budget) would cut that off, which is
-  why tool calls have their own `toolTimeoutMs` (20000). Leave it generous; a call that hits the
-  budget is reported as `Ontyra is unreachable at …: The operation was aborted due to timeout`.
+- **latency.** A briefing is cheap (a few hundred milliseconds), but a recall or a check runs the
+  decider and takes about two seconds over the network. The injection budget `timeoutMs` is 2500 for
+  that reason: it used to be 1500, which every remote recall outran, so the injected block silently
+  never arrived while the tools worked. If your daemon is slower still, raise `timeoutMs` — an
+  injected call that hits the budget is dropped without a message (the step is not worth a failed
+  turn). Tool calls are separate and much more generous (`toolTimeoutMs`, 20000) because the model is
+  waiting for that answer and a timeout there is reported as
+  `Ontyra is unreachable at …: The operation was aborted due to timeout`.
 - **concepts.** Signals are matched against the daemon's own ontology, so a remote daemon that
   never learned `windows` or `python` reports them under `unresolved` and simply uses less context.
   That is the intended answer, not a failure.
@@ -98,6 +102,12 @@ daemon records every path anchor of a proposal against it (`services/anchors.py:
 that was typed by hand, or copied out of another machine's memory, is replaced rather than stored;
 anchors of other schemes (`https:`, `doi:`, `git:`) are untouched. The plugin also re-hosts what it
 sends (`lib/context.js: hostOf`, `qualifyFileUri`), so an older daemon behaves the same way.
+
+It also says how it called: `X-Ontyra-Via: hook` for the briefing and recall the pre-step injects
+for you, `tool` for a call the agent chose to make. Both arrive over REST, so without the header the
+daemon's usage counters would read the agent's own pull as a hook's push. The counters are what the
+"Sessions" page of the console shows, and what tells you whether the memory is being asked for at
+all.
 
 Memories written before that change carry the host-less form and stop matching; re-anchoring them
 was a one-off data fix, not part of this package — one `revise` per memory through

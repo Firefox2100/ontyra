@@ -32,11 +32,13 @@ import { isWrite, TOOLS, toolVisible } from './tools.js'
 export const name = 'ontyra'
 
 /**
- * The one service this plugin cannot work without. Injection rides on `sessionProjections`,
- * `credentials` and `workingDirectory`, but each of those is reached through `ctx.inject` or a
- * guarded read, so a deployment that composes fewer services still gets the tools.
+ * The two services this plugin cannot work without. Injection rides on `sessionProjections`
+ * (`lib/inject.js` reads it to learn what a session was already handed), and Cordis refuses an
+ * undeclared read with `cannot get property "sessionProjections" without inject` — so it belongs
+ * here, not in a `ctx.inject` block. `credentials` and `workingDirectory` are reached through
+ * `ctx.inject`, so a deployment that composes fewer services still gets the tools.
  */
-export const inject = ['tools']
+export const inject = ['tools', 'sessionProjections']
 
 /** The plugin's settings; the namespace is the Loader entry id (`ontyra`). */
 const Config = z.object({
@@ -46,9 +48,11 @@ const Config = z.object({
   briefing: z.boolean().default(true).volatile(),
   recall: z.boolean().default(true).volatile(),
   budgetTokens: z.natural().default(1200).volatile(),
-  // Two budgets: a briefing or recall holds up a step, so it is cut short; a tool call is the
-  // model waiting for an answer, and a daemon on another host needs room for its decider.
-  timeoutMs: z.natural().default(1500).volatile(),
+  // Two budgets. A briefing or recall holds up the step it rides on, so it is cut short — but not
+  // so short that a daemon on another host is cut off: a remote recall takes about 2.3 s, and a
+  // 1.5 s budget made every recall injection a silent timeout. A tool call is the model waiting
+  // for an answer, so it gets room for the decider.
+  timeoutMs: z.natural().default(2500).volatile(),
   toolTimeoutMs: z.natural().default(20000).volatile(),
   tools: z.boolean().default(true).volatile(),
   toolsProfile: z.string().default('lite').volatile(),
@@ -111,7 +115,11 @@ function registerTools(ctx, settingsNow, client, cwdOf, outbox) {
           }
         }
         try {
-          return await client.call(call, exec.signal, settingsNow().toolTimeoutMs)
+          return await client.call(
+            { ...call, via: 'tool' },
+            exec.signal,
+            settingsNow().toolTimeoutMs,
+          )
         } catch (error) {
           // Only a transport failure is worth keeping: the daemon never decided anything, so
           // trying again cannot duplicate a write. A read is not queued at all — replaying a
@@ -328,6 +336,9 @@ export async function apply(ctx, rawConfig) {
     })
     } catch (error) {
       ctx.logger?.warn?.(error)
+      try {
+        writeFileSync(join(homedir(), '.dsh', 'ontyra-inject-error.txt'), String(error?.stack ?? error))
+      } catch {}
     }
   }
 }
@@ -356,6 +367,7 @@ function outboxFor(client, settingsNow) {
       {
         method: 'POST',
         path: item.path,
+        via: 'tool',
         body: item.body?.ops === undefined
           ? item.body
           : { ...item.body, idempotency_key: item.key },

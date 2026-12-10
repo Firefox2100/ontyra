@@ -242,7 +242,9 @@ class RecallUsageRow(Model):
     worth making. Only recorded traces count; old ones are pruned."""
 
     path: str  # recall | briefing | check
-    via: str  # rest (a hook), mcp (the agent's own call), console, or `unknown` (recorded earlier)
+    # how the call came in: `hook` (a harness pushed it), `tool` (the agent called a native
+    # tool), `rest` (any other REST client), `mcp`, `console`, or `unknown` (recorded earlier)
+    via: str
     calls: int
     silent: int  # nothing delivered
     no_match: int

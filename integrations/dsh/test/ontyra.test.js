@@ -94,3 +94,26 @@ test('every call declares which machine it runs on', async () => {
     await new Promise((resolve) => server.close(resolve))
   }
 })
+
+test('a call says whether it was a push or a pull', async () => {
+  /** @type {Array<import('node:http').IncomingHttpHeaders>} */
+  const seen = []
+  const server = createServer((request, response) => {
+    seen.push(request.headers)
+    response.writeHead(200, { 'content-type': 'application/json' })
+    response.end('{"ok":true}')
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const { port } = server.address()
+  try {
+    const client = clientFor(`http://127.0.0.1:${port}`, 4000)
+    // The agent chose this call: the usage counters call it a pull, not a hook's push.
+    await client.call({ method: 'GET', path: '/v1/recall', via: 'tool' }, AbortSignal.timeout(5000))
+    // A call with no declared role keeps the daemon's default (`rest`).
+    await client.call({ method: 'GET', path: '/v1/memories' }, AbortSignal.timeout(5000))
+    assert.equal(seen[0]?.['x-ontyra-via'], 'tool')
+    assert.equal(seen[1]?.['x-ontyra-via'], undefined)
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
+})

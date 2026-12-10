@@ -21,7 +21,10 @@ class Caller:
     owner: RecordId = GLOBAL_OWNER
     permissions: frozenset[str] = frozenset()
     via: str = (
-        ""  # the transport the request came in on (`rest`, `mcp`, `console`): for the counters
+        # how the call came in, for the counters: `hook` (a harness pushed context for the
+        # person), `tool` (the agent called a native tool), `rest` (any other REST client),
+        # `mcp`, or `console`. Only the recall usage counts read it.
+        ""
     )
 
     @property

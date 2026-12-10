@@ -58,7 +58,7 @@ export function joinUrl(baseUrl, path) {
  *   settings: () => { baseUrl: string, harness: string, timeoutMs: number },
  *   resolveToken: () => Promise<{ value: string } | undefined>,
  * }} options - configuration and credential accessors.
- * @returns {{ call(call: { method: string, path: string, body?: unknown }, signal?: AbortSignal, timeoutMs?: number): Promise<unknown> }} the client.
+ * @returns {{ call(call: { method: string, path: string, body?: unknown, via?: 'hook' | 'tool' }, signal?: AbortSignal, timeoutMs?: number): Promise<unknown> }} the client.
  */
 export function createClient({ settings, resolveToken }) {
   return {
@@ -76,6 +76,9 @@ export function createClient({ settings, resolveToken }) {
         'x-ontyra-machine': hostOf(),
       }
       if (call.body !== undefined) headers['content-type'] = 'application/json'
+      // How this call was made (`hook` push, `tool` the agent chose): the recall counters tell
+      // a harness's push from a pull, and both arrive over REST here.
+      if (typeof call.via === 'string' && call.via.length > 0) headers['x-ontyra-via'] = call.via
       if (token !== undefined && token.value.length > 0) {
         headers.authorization = `Bearer ${token.value}`
       }
