@@ -10,7 +10,9 @@ from ontyra.models import RecordId
 from ontyra.models.sources import SourceCheckRequest
 from ontyra.services.errors import InvalidRequestError
 from ontyra.transports.rest.deps import SourceServiceDep
+from ontyra.transports.web import i18n
 from ontyra.transports.web.deps import SameOriginDep, UiCallerDep, templates
+from ontyra.transports.web.i18n import _, ngettext_
 
 router = APIRouter(prefix="/ui", tags=["ui"], include_in_schema=False)
 
@@ -52,7 +54,7 @@ async def vet(
     caller: UiCallerDep, service: SourceServiceDep, memory: Annotated[str, Form()]
 ) -> RedirectResponse:
     await service.vet(caller, RecordId.parse(memory.strip()))
-    return _back("vetted: recall no longer marks it")
+    return _back(_("Vetted: recall no longer marks it."))
 
 
 @router.post("/knowledge/check", dependencies=[SameOriginDep])
@@ -64,10 +66,14 @@ async def check(
     note: Annotated[str, Form()] = "",
 ) -> RedirectResponse:
     if state not in ("ok", "changed", "missing"):
-        return _back("unknown state", uri)
+        return _back(_("Unknown state."), uri)
     result = await service.check(
         caller,
         SourceCheckRequest(uri=uri, state=state, note=note or None),  # type: ignore[arg-type]
     )
-    opened = f", {result.tasks} review task(s) opened" if result.tasks else ""
-    return _back(f"recorded {state}{opened}", result.uri)
+    recorded = _("Recorded: %(state)s.") % {"state": i18n.label(state)}
+    if result.tasks:
+        recorded += " " + ngettext_(
+            "%(n)s review task opened.", "%(n)s review tasks opened.", result.tasks
+        ) % {"n": result.tasks}
+    return _back(recorded, result.uri)

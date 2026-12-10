@@ -49,6 +49,25 @@ the DSH plugin reads the credential named by `tokenRef`). There is exactly one t
 everything. Its actor kind is fixed by
 `ONTYRA_AUTH__SINGLE_USER_KIND=human|agent` (default `human`); request headers cannot elevate it.
 
+### A separate token for agents
+
+One token cannot tell you from your agents: both present the same value, so both get the same kind,
+and with the default `human` an agent's writes commit without review and its feedback weighs as
+yours. A header cannot fix that, because any agent with a shell can send whatever header it likes.
+Set a second token for the harnesses instead:
+
+```bash
+export ONTYRA_AUTH__AGENT_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+```
+
+A request carrying `ONTYRA_AUTH__AGENT_TOKEN` is an `agent` whatever its headers claim: its writes
+go through the agent policy (held for review unless a rule says otherwise), its feedback counts as an
+agent's, and it cannot sign in to the console. Give that value to the plugins and to `ontyra-ingest`
+as their `ONTYRA_TOKEN`, and keep `ONTYRA_AUTH__TOKEN` for yourself and the console. An agent that
+reads its own environment then finds only the agent token. The two must differ; the agent token
+needs the main one and is refused in multi-user mode, where an agent credential does the same job
+per account.
+
 ## Multi-user mode
 
 Each person has an **account**, which owns a private memory. An account holds any number of
@@ -106,7 +125,7 @@ In multi-user mode the `X-Ontyra-*` headers are ignored. The caller's name is `a
 
 With any token required, `/ui/login` asks for a token and starts a cookie session (HttpOnly,
 same-site strict, `ONTYRA_AUTH__UI_SESSION_HOURS`, default 12; a restart signs everyone out).
-Only a human credential (or the single token) can sign in. Every state-changing form requires an
+Only a human credential (or the single token, never the agent token) can sign in. Every state-changing form requires an
 allowed `Origin` or `Referer`, and multi-user sessions re-check credential revocation, account
 disablement and permissions on each request. Public HTTPS deployments must enable the secure
 cookie and configure the exact external origin as shown above.

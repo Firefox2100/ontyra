@@ -30,6 +30,16 @@ export ONTYRA_AUTH__TOKEN="$(python3 -c 'import secrets; print(secrets.token_url
 
 把相同的值作为 `ONTYRA_TOKEN` 交给客户端（Claude Code 和 Codex 插件直接读取它；DSH 插件读取 `tokenRef` 所指名的凭据）。只有一个令牌，它能打开一切。它的行为者类型由 `ONTYRA_AUTH__SINGLE_USER_KIND=human|agent`（默认 `human`）固定；请求头无法提升它。
 
+### 给智能体单独的令牌
+
+只有一个令牌时，Ontyra 无法区分你和你的智能体：两者出示同一个值，所以得到同一种类型。在默认的 `human` 下，智能体的写入无需审核就会提交，它的反馈也按你的分量计算。请求头解决不了这个问题，因为任何有 shell 的智能体都可以发送任意请求头。请为各个工具链另设一个令牌：
+
+```bash
+export ONTYRA_AUTH__AGENT_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+```
+
+携带 `ONTYRA_AUTH__AGENT_TOKEN` 的请求一律是 `agent`，无论其请求头声称什么：它的写入走智能体策略（除非有规则另行规定，否则等待审核），它的反馈按智能体计算，而且它不能登录控制台。把这个值作为 `ONTYRA_TOKEN` 交给各插件和 `ontyra-ingest`，`ONTYRA_AUTH__TOKEN` 则留给你自己和控制台。这样，读取自身环境变量的智能体只能找到智能体令牌。两个令牌必须不同；智能体令牌需要主令牌同时存在，并且在多用户模式下会被拒绝——那里由每个账户的智能体凭据承担同样的作用。
+
 ## 多用户模式
 
 每位用户都有一个**账户**和一份私有记忆。账户可以创建多个**凭据**，分别供控制台、Codex、Claude Code、DSH 配置档或脚本使用。每个凭据都有独立的令牌、名称和类型：
@@ -72,7 +82,7 @@ curl -s -X POST localhost:8787/v1/admin/users/alice/credentials -H "$A" \
 
 ## 控制台
 
-只要要求任何令牌，`/ui/login` 就会请你输入令牌并开始一个 cookie 会话（HttpOnly、same-site strict，`ONTYRA_AUTH__UI_SESSION_HOURS`，默认 12；重启会让所有人退出登录）。只有人类凭据（或单令牌）可以登录。每个会改变状态的表单都需要一个被允许的 `Origin` 或 `Referer`，多用户会话在每次请求时都会重新检查凭据撤销、账户禁用和权限。公开的 HTTPS 部署必须启用 secure cookie，并按上文所示配置准确的外部来源。
+只要要求任何令牌，`/ui/login` 就会请你输入令牌并开始一个 cookie 会话（HttpOnly、same-site strict，`ONTYRA_AUTH__UI_SESSION_HOURS`，默认 12；重启会让所有人退出登录）。只有人类凭据（或单令牌，但绝不是智能体令牌）可以登录。每个会改变状态的表单都需要一个被允许的 `Origin` 或 `Referer`，多用户会话在每次请求时都会重新检查凭据撤销、账户禁用和权限。公开的 HTTPS 部署必须启用 secure cookie，并按上文所示配置准确的外部来源。
 
 Ontyra 不会抓取请求中提供的锚点 URI。唯一的对外 HTTP 目标是由运维人员配置的嵌入、重排和决策适配器；不要把这些设置指向不受信任的服务。
 

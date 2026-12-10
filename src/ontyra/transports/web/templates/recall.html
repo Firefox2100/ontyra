@@ -1,35 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Recall{% endblock %}
+{% block title %}{{ _("Recall") }}{% endblock %}
 {% block body %}
-<h1>Recall playground</h1>
+<h1>{{ _("Recall playground") }}</h1>
 <form class="card" method="get" action="/ui/recall">
-  <div class="row"><label style="flex:1">Query <input type="text" name="query" value="{{ query }}" placeholder="a message, as the user would send it" style="width:100%"></label>
-    <label>Mode <select name="mode"><option value="recall" {{ 'selected' if mode == 'recall' }}>recall</option><option value="briefing" {{ 'selected' if mode == 'briefing' }}>briefing</option></select></label></div>
-  <div class="row" style="margin-top:8px"><label style="flex:1">Location <input type="text" name="uri" value="{{ uri }}" placeholder="location URIs, comma separated (file://host/path)" style="width:100%"></label>
-    <label>Signals <input type="text" name="signals" value="{{ signals }}" placeholder="python, linux"></label><button class="go">Run</button></div>
-  <div class="small muted" style="margin-top:6px">A preview: no session is sent, so no real session's ledger is touched, and the look is not counted as a use — ask twice and the answer stays the same.</div>
+  <div class="row"><label style="flex:1">{{ _("Query") }} <input type="text" name="query" value="{{ query }}" placeholder="{{ _('a message, as the user would send it') }}" style="width:100%"></label>
+    <label>{{ _("Mode") }} <select name="mode"><option value="recall" {{ 'selected' if mode == 'recall' }}>{{ _("recall") }}</option><option value="briefing" {{ 'selected' if mode == 'briefing' }}>{{ _("briefing") }}</option></select></label></div>
+  <div class="row" style="margin-top:8px"><label style="flex:1">{{ _("Location") }} <input type="text" name="uri" value="{{ uri }}" placeholder="{{ _('location URIs, comma separated (file://host/path)') }}" style="width:100%"></label>
+    <label>{{ _("Signals") }} <input type="text" name="signals" value="{{ signals }}" placeholder="python, linux"></label><button class="go">{{ _("Run") }}</button></div>
+  <div class="small muted" style="margin-top:6px">{{ _("A preview: no session is sent, so no real session's ledger is touched, and the look is not counted as a use — ask twice and the answer stays the same.") }}</div>
 </form>
 {% if pack %}
-<h2>{{ 'Silent' if pack.silent else 'Result' }} <span class="muted small">{{ pack.tokens }} tokens{% if pack.preview %} · preview{% endif %}</span></h2>
-{% if pack.silent and pack.abstain %}<div class="card small">Nothing came back because <strong>{{ pack.abstain.replace('_', ' ') }}</strong>:{% if pack.abstain == 'no_match' %} nothing cleared the relevance bar for this query.{% elif pack.abstain == 'already_delivered' %} this reader was already given it.{% else %} what matched does not apply at this location.{% endif %}</div>{% endif %}
-{% for title, items in [('Must follow', pack.must_follow), ('Applicable', pack.applicable), ('Context', pack.context), ('How to', pack.how_to), ('Open tasks', pack.open_tasks)] %}
+<h2>{{ _('Silent') if pack.silent else _('Result') }} <span class="muted small">{% trans n=pack.tokens %}{{ n }} tokens{% endtrans %}{% if pack.preview %} · {{ _("preview") }}{% endif %}</span></h2>
+{% if pack.silent and pack.abstain %}<div class="card small">{% if pack.abstain == 'no_match' %}{{ _("Nothing came back: nothing cleared the relevance bar for this query.") }}{% elif pack.abstain == 'already_delivered' %}{{ _("Nothing came back: this reader was already given it.") }}{% else %}{{ _("Nothing came back: what matched does not apply at this location.") }}{% endif %} <code>{{ pack.abstain }}</code></div>{% endif %}
+{% for title, items in [(_('Must follow'), pack.must_follow), (_('Applicable'), pack.applicable), (_('Context'), pack.context), (_('How to'), pack.how_to), (_('Open tasks'), pack.open_tasks)] %}
 {% if items %}<h2 style="font-size:15px">{{ title }}</h2>
 {% for i in items %}<div class="card">
-  <div class="row"><span class="tag {{ 'must' if i.strength == 'must' }}">{{ i.kind }}{% if i.strength %} · {{ i.strength }}{% endif %}</span>
+  <div class="row"><span class="tag {{ 'must' if i.strength == 'must' }}">{{ label(i.kind) }}{% if i.strength %} · {{ label(i.strength) }}{% endif %}</span>
     <a href="/ui/memories/{{ i.memory.id }}">{{ i.text }}</a></div>
-  <div class="small muted">score {{ '%.2f' % i.score }} · relevance {{ '%.2f' % i.relevance }}{% if i.anchor %} · anchor <code>{{ i.anchor }}</code>{% endif %}</div>
+  <div class="small muted">{% trans score='%.2f' % i.score, relevance='%.2f' % i.relevance %}score {{ score }} · relevance {{ relevance }}{% endtrans %}{% if i.anchor %} · {{ _("anchor") }} <code>{{ i.anchor }}</code>{% endif %}</div>
   {% for w in i.why %}<div class="small muted">{{ w }}</div>{% endfor %}
-  {% for c in i.caveats %}<div class="small"><span class="tag warn">caveat</span> {{ c }}</div>{% endfor %}
+  {% for c in i.caveats %}<div class="small"><span class="tag warn">{{ _("caveat") }}</span> {{ c }}</div>{% endfor %}
   {% if pack.trace and mode == 'recall' and query %}<form class="row small" method="post" action="/ui/recall/feedback" style="margin-top:8px">
     <input type="hidden" name="memory" value="{{ i.memory }}"><input type="hidden" name="query" value="{{ query }}">
     <input type="hidden" name="trace" value="{{ pack.trace }}"><input type="hidden" name="back" value="{{ back }}">
-    <span class="muted">Was it right?</span>
-    {% for l in ('helpful', 'irrelevant', 'outdated', 'wrong') %}<button name="label" value="{{ l }}">{{ l }}</button>{% endfor %}
+    <span class="muted">{{ _("Was it right?") }}</span>
+    {% for l in ('helpful', 'irrelevant', 'outdated', 'wrong') %}<button name="label" value="{{ l }}">{{ label(l) }}</button>{% endfor %}
   </form>{% endif %}
 </div>{% endfor %}{% endif %}{% endfor %}
-{% for c in pack.cautions %}<div class="card"><span class="tag warn">caution</span> {{ c | tojson }}</div>{% endfor %}
-{% if pack.unresolved %}<div class="card small"><span class="tag warn">unknown signals</span> {{ pack.unresolved | join(', ') }} — no such concept; an agent can propose it.</div>{% endif %}
-{% if pack.rendered %}<h2 style="font-size:15px">As injected</h2><pre>{{ pack.rendered }}</pre>{% endif %}
-{% if pack.trace %}<details class="technical-details"><summary class="muted small">Technical details</summary><dl class="small"><dt>Trace ID</dt><dd><code>{{ pack.trace }}</code></dd></dl></details>{% endif %}
+{% for c in pack.cautions %}<div class="card"><span class="tag warn">{{ _("caution") }}</span> {{ c | tojson }}</div>{% endfor %}
+{% if pack.unresolved %}<div class="card small"><span class="tag warn">{{ _("unknown signals") }}</span> {% trans signals=pack.unresolved | join(', ') %}{{ signals }} — no such concept; an agent can propose it.{% endtrans %}</div>{% endif %}
+{% if pack.rendered %}<h2 style="font-size:15px">{{ _("As injected") }}</h2><pre>{{ pack.rendered }}</pre>{% endif %}
+{% if pack.trace %}<details class="technical-details"><summary class="muted small">{{ _("Technical details") }}</summary><dl class="small"><dt>{{ _("Trace ID") }}</dt><dd><code>{{ pack.trace }}</code></dd></dl></details>{% endif %}
 {% endif %}
 {% endblock %}

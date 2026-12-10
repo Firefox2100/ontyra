@@ -1,22 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Memory{% endblock %}
+{% block title %}{{ _("Memory") }}{% endblock %}
 {% block body %}
 {% set m = d.memory %}
-<h1><span class="tag">{{ m.kind }}</span> {{ m.text }}</h1>
+<h1><span class="tag">{{ label(m.kind) }}</span> {{ m.text }}</h1>
 <div class="card small">
-  <span class="tag {{ 'ok' if m.status == 'active' else 'warn' }}">{{ m.status }}</span>
-  {% if m.content.scope in ('topical', 'reference') %}<span class="tag">{{ m.content.scope }}</span>{% endif %}
-  revision {{ m.seq }} · confidence {{ m.confidence }} · lifecycle {{ m.lifecycle }}
-  {% if m.valid_to %}· valid until {{ m.valid_to.strftime('%Y-%m-%d') }}{% endif %}
+  <span class="tag {{ 'ok' if m.status == 'active' else 'warn' }}">{{ label(m.status) }}</span>
+  {% if m.content.scope in ('topical', 'reference') %}<span class="tag">{{ label(m.content.scope) }}</span>{% endif %}
+  {% trans seq=m.seq, confidence=m.confidence, lifecycle=label(m.lifecycle) %}revision {{ seq }} · confidence {{ confidence }} · lifecycle {{ lifecycle }}{% endtrans %}
+  {% if m.valid_to %}· {% trans until=m.valid_to.strftime('%Y-%m-%d') %}valid until {{ until }}{% endtrans %}{% endif %}
 </div>
-<h2>Fields</h2><div class="card"><pre>{{ m.content | tojson(indent=2) }}</pre></div>
-{% if d.history %}<h2>History</h2><div class="card"><table><thead><tr><th>Revision</th><th>Text</th><th>State and reasons</th></tr></thead><tbody>
+<h2>{{ _("Fields") }}</h2><div class="card"><pre>{{ m.content | tojson(indent=2) }}</pre></div>
+{% if d.history %}<h2>{{ _("History") }}</h2><div class="card"><table><thead><tr><th>{{ _("Revision") }}</th><th>{{ _("Text") }}</th><th>{{ _("State and reasons") }}</th></tr></thead><tbody>
 {% for r in d.history.revisions %}<tr><td>#{{ r.seq }}</td><td>{{ r.text }}</td>
-<td class="muted small">{{ r.state }}{% for x in r.reasons %} · {{ x.reason_code }}{% if x.reason %}: {{ x.reason }}{% endif %}{% endfor %}</td></tr>{% endfor %}
+<td class="muted small">{{ label(r.state) }}{% for x in r.reasons %} · {{ x.reason_code }}{% if x.reason %}: {{ x.reason }}{% endif %}{% endfor %}</td></tr>{% endfor %}
 </tbody></table></div>{% endif %}
-{% if d.links %}<h2>Links</h2><div class="card"><pre>{{ d.links | tojson(indent=2) }}</pre></div>{% endif %}
-{% if d.evidence %}<h2>Evidence</h2><div class="card"><pre>{{ d.evidence | tojson(indent=2) }}</pre></div>{% endif %}
-<details class="card technical-details"><summary>Technical details</summary>
-  <dl class="small"><dt>Memory ID</dt><dd><code>{{ m.memory }}</code></dd><dt>Revision ID</dt><dd><code>{{ m.revision }}</code></dd></dl>
+{% if d.links %}<h2>{{ _("Links") }}</h2><div class="card"><pre>{{ d.links | tojson(indent=2) }}</pre></div>{% endif %}
+{% if d.evidence %}<h2>{{ _("Evidence") }}</h2><div class="card"><pre>{{ d.evidence | tojson(indent=2) }}</pre></div>{% endif %}
+<details class="card technical-details"><summary>{{ _("Technical details") }}</summary>
+  <dl class="small"><dt>{{ _("Memory ID") }}</dt><dd><code>{{ m.memory }}</code></dd><dt>{{ _("Revision ID") }}</dt><dd><code>{{ m.revision }}</code></dd></dl>
 </details>
 {% endblock %}

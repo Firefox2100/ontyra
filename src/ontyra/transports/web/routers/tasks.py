@@ -11,6 +11,7 @@ from ontyra.models.tasks import TaskResult
 from ontyra.services import errors
 from ontyra.transports.rest.deps import TaskServiceDep
 from ontyra.transports.web.deps import SameOriginDep, UiCallerDep, templates
+from ontyra.transports.web.i18n import _
 
 router = APIRouter(prefix="/ui", tags=["ui"], include_in_schema=False)
 
@@ -50,8 +51,13 @@ async def tasks(
 async def detect(caller: UiCallerDep, service: TaskServiceDep) -> RedirectResponse:
     report = await service.detect(caller)
     return _back(
-        f"{len(report.created)} new, {report.existing} already queued, {report.closed} closed, "
-        f"{report.reopened} reopened"
+        _("%(new)s new, %(queued)s already queued, %(closed)s closed, %(reopened)s reopened")
+        % {
+            "new": len(report.created),
+            "queued": report.existing,
+            "closed": report.closed,
+            "reopened": report.reopened,
+        }
     )
 
 
@@ -62,7 +68,7 @@ async def resolve(
     if decision not in ("merge", "supersede", "retract"):
         raise errors.InvalidRequestError("unknown decision")
     done = await service.resolve(caller, RecordId("task", task_id), decision)  # type: ignore[arg-type]
-    return _back("done" if done.status == "done" else "held for review")
+    return _back(_("Done.") if done.status == "done" else _("Held for review."))
 
 
 @router.post("/tasks/{task_id}/complete", dependencies=[SameOriginDep])

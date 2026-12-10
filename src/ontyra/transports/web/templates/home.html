@@ -1,24 +1,25 @@
 {% extends "base.html" %}
+{% block title %}{{ _("Overview") }}{% endblock %}
 {% block body %}
-<h1>Overview</h1>
-{% if calibration %}<div class="card"><span class="tag warn">Calibration</span> {{ calibration }}</div>{% endif %}
+<h1>{{ _("Overview") }}</h1>
+{% if calibration %}<div class="card"><span class="tag warn">{{ _("Calibration") }}</span> {{ calibration }}</div>{% endif %}
 <div class="workbench">
-  <aside class="workbench-panel" aria-labelledby="attention-title"><div class="panel-head"><h2 id="attention-title">Needs attention</h2><p>Open review and maintenance work</p></div>
-    <a class="queue-link" href="/ui/review"><span class="queue-meta"><span>Memory proposals</span><span>{{ pending }} open</span></span><strong>{{ pending }} proposal{{ '' if pending == 1 else 's' }} waiting for review</strong><span class="muted small">Inspect operations, evidence, and validation findings.</span></a>
-    <a class="queue-link" href="/ui/review"><span class="queue-meta"><span>Ontology</span><span>{{ held }} open</span></span><strong>{{ held }} ontology change{{ '' if held == 1 else 's' }} waiting</strong><span class="muted small">Preview structural effects before approval.</span></a>
-    <a class="queue-link" href="/ui/tasks"><span class="queue-meta"><span>Maintenance</span><span>Inspect</span></span><strong>Resolve memory condition work</strong><span class="muted small">Duplicates, contradictions, stale sources, and expiry checks.</span></a>
+  <aside class="workbench-panel" aria-labelledby="attention-title"><div class="panel-head"><h2 id="attention-title">{{ _("Needs attention") }}</h2><p>{{ _("Open review and maintenance work") }}</p></div>
+    <a class="queue-link" href="/ui/review"><span class="queue-meta"><span>{{ _("Memory proposals") }}</span><span>{% trans n=pending %}{{ n }} open{% endtrans %}</span></span><strong>{% trans count=pending %}{{ count }} proposal waiting for review{% pluralize %}{{ count }} proposals waiting for review{% endtrans %}</strong><span class="muted small">{{ _("Inspect operations, evidence, and validation findings.") }}</span></a>
+    <a class="queue-link" href="/ui/review"><span class="queue-meta"><span>{{ _("Ontology") }}</span><span>{% trans n=held %}{{ n }} open{% endtrans %}</span></span><strong>{% trans count=held %}{{ count }} ontology change waiting{% pluralize %}{{ count }} ontology changes waiting{% endtrans %}</strong><span class="muted small">{{ _("Preview structural effects before approval.") }}</span></a>
+    <a class="queue-link" href="/ui/tasks"><span class="queue-meta"><span>{{ _("Maintenance") }}</span><span>{{ _("Inspect") }}</span></span><strong>{{ _("Resolve memory condition work") }}</strong><span class="muted small">{{ _("Duplicates, contradictions, stale sources, and expiry checks.") }}</span></a>
   </aside>
-  <section class="workbench-panel" aria-labelledby="bench-title"><div class="panel-head"><h2 id="bench-title">Review status</h2><p>Pending changes and available next actions</p></div><div class="bench-sheet">
-    {% if pending or held %}<p class="bench-statement">{{ pending + held }} change{{ '' if pending + held == 1 else 's' }} waiting for human review.</p><div class="row small">{% if pending %}<span class="tag warn">{{ pending }} memory</span>{% endif %}{% if held %}<span class="tag warn">{{ held }} ontology</span>{% endif %}<span class="muted">Approval checks the change against current data before applying it.</span></div>
-    {% else %}<p class="bench-statement">No memory or ontology changes are waiting for review.</p><p class="muted small">You can scan for maintenance work, browse stored memories, or test recall with a specific query and location.</p>{% endif %}
-    <div class="bench-actions"><a href="/ui/memories">Browse memories</a><a class="button-link" href="/ui/recall">Test recall</a>{% if pending or held %}<a class="button-link" href="/ui/review">Open review queue</a>{% endif %}</div>
-    <h2>Active memories</h2><div class="census">{% for kind, n in kinds.items() %}<a href="/ui/memories?kind={{ kind }}"><span>{{ kind }}</span><b>{{ n }}</b></a>{% endfor %}</div>
+  <section class="workbench-panel" aria-labelledby="bench-title"><div class="panel-head"><h2 id="bench-title">{{ _("Review status") }}</h2><p>{{ _("Pending changes and available next actions") }}</p></div><div class="bench-sheet">
+    {% if pending or held %}<p class="bench-statement">{% trans count=pending + held %}{{ count }} change waiting for human review.{% pluralize %}{{ count }} changes waiting for human review.{% endtrans %}</p><div class="row small">{% if pending %}<span class="tag warn">{% trans n=pending %}{{ n }} memory{% endtrans %}</span>{% endif %}{% if held %}<span class="tag warn">{% trans n=held %}{{ n }} ontology{% endtrans %}</span>{% endif %}<span class="muted">{{ _("Approval checks the change against current data before applying it.") }}</span></div>
+    {% else %}<p class="bench-statement">{{ _("No memory or ontology changes are waiting for review.") }}</p><p class="muted small">{{ _("You can scan for maintenance work, browse stored memories, or test recall with a specific query and location.") }}</p>{% endif %}
+    <div class="bench-actions"><a href="/ui/memories">{{ _("Browse memories") }}</a><a class="button-link" href="/ui/recall">{{ _("Test recall") }}</a>{% if pending or held %}<a class="button-link" href="/ui/review">{{ _("Open review queue") }}</a>{% endif %}</div>
+    <h2>{{ _("Active memories") }}</h2><div class="census">{% for kind, n in kinds.items() %}<a href="/ui/memories?kind={{ kind }}"><span>{{ label(kind) }}</span><b>{{ n }}</b></a>{% endfor %}</div>
   </div></section>
-  <aside class="workbench-panel" aria-labelledby="actions-title"><div class="panel-head"><h2 id="actions-title">Common tasks</h2><p>Open the view for the work you need to do</p></div>
-    <nav aria-label="Common tasks"><a class="queue-link" href="/ui/review"><strong>Review changes</strong><span class="muted small">Approve, reject, or request changes.</span></a>
-      <a class="queue-link" href="/ui/tasks"><strong>Run maintenance</strong><span class="muted small">Handle duplicates, stale sources, and expiry checks.</span></a>
-      <a class="queue-link" href="/ui/memories"><strong>Inspect memories</strong><span class="muted small">Filter active records and open revision history.</span></a>
-      <a class="queue-link" href="/ui/recall"><strong>Test recall</strong><span class="muted small">Preview results for a query, location, and signals.</span></a></nav></aside>
+  <aside class="workbench-panel" aria-labelledby="actions-title"><div class="panel-head"><h2 id="actions-title">{{ _("Common tasks") }}</h2><p>{{ _("Open the view for the work you need to do") }}</p></div>
+    <nav aria-label="{{ _('Common tasks') }}"><a class="queue-link" href="/ui/review"><strong>{{ _("Review changes") }}</strong><span class="muted small">{{ _("Approve, reject, or request changes.") }}</span></a>
+      <a class="queue-link" href="/ui/tasks"><strong>{{ _("Run maintenance") }}</strong><span class="muted small">{{ _("Handle duplicates, stale sources, and expiry checks.") }}</span></a>
+      <a class="queue-link" href="/ui/memories"><strong>{{ _("Inspect memories") }}</strong><span class="muted small">{{ _("Filter active records and open revision history.") }}</span></a>
+      <a class="queue-link" href="/ui/recall"><strong>{{ _("Test recall") }}</strong><span class="muted small">{{ _("Preview results for a query, location, and signals.") }}</span></a></nav></aside>
 </div>
-<p class="muted small">This console acts through the configured human caller. In open mode, keep the daemon on localhost.</p>
+<p class="muted small">{{ _("This console acts through the configured human caller. In open mode, keep the daemon on localhost.") }}</p>
 {% endblock %}

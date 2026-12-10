@@ -17,6 +17,7 @@ from ontyra.config import Settings
 
 TOKEN = "single-user-token-0123456789abcdef"
 ADMIN = "admin-token-for-tests-0123456789abcdef"
+AGENT = "agent-token-for-tests-0123456789abcdef"
 PROPOSAL: dict[str, Any] = {
     "ops": [
         {
@@ -68,6 +69,7 @@ def running(**auth: Any) -> Callable[[Callable[[Pair], Awaitable[None]]], Callab
 
 
 single = running(token=TOKEN)
+two_tokens = running(token=TOKEN, agent_token=AGENT)
 multi = running(multi_user=True, admin_token=ADMIN)
 
 
@@ -116,6 +118,23 @@ async def test_the_single_user_token_guards_mcp_too(pair: Pair) -> None:
     )
     async with Client(ok) as client:
         assert "remember" in {t.name for t in await client.list_tools()}
+
+
+@two_tokens
+async def test_the_agent_token_is_an_agent_over_http_and_cannot_use_the_console(pair: Pair) -> None:
+    _, c = pair
+    claim = {**bearer(AGENT), "X-Ontyra-Actor-Kind": "human", "X-Ontyra-Actor": "me"}
+    created = await c.post("/v1/proposals", json=PROPOSAL, headers=bearer(TOKEN))
+    memory = next(iter(created.json()["created"].values()))
+    verdict = {"memory": memory, "query": "x", "label": "helpful"}
+    as_agent = await c.post("/v1/feedback", json=verdict, headers=claim)
+    assert as_agent.json()["source_kind"] == "agent"
+    as_person = await c.post("/v1/feedback", json=verdict, headers=bearer(TOKEN))
+    assert as_person.json()["source_kind"] == "human"
+    c.base_url = httpx.URL("http://127.0.0.1:8787")
+    origin = {"Origin": "http://127.0.0.1:8787"}
+    assert (await c.post("/ui/login", data={"token": AGENT}, headers=origin)).status_code == 401
+    assert (await c.post("/ui/login", data={"token": TOKEN}, headers=origin)).status_code == 303
 
 
 @single
@@ -315,3 +334,11 @@ async def test_public_profile_issues_a_secure_console_cookie(tmp_path: Path) -> 
         )
     assert response.status_code == 303
     assert "secure" in response.headers["set-cookie"].lower()
+
+
+@single
+async def test_the_daemon_serves_the_console_in_the_readers_language(pair: Pair) -> None:
+    _, c = pair
+    page = await c.get("/ui/login", headers={"Accept-Language": "zh-CN"})
+    assert '<html lang="zh-Hans">' in page.text and "登录" in page.text
+    assert '<html lang="en">' in (await c.get("/ui/login")).text

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ontyra.transports.rest.deps import ServicesDep
+from ontyra.transports.web import i18n
 from ontyra.transports.web.deps import (
     SESSION_COOKIE,
     SameOriginDep,
@@ -13,6 +14,7 @@ from ontyra.transports.web.deps import (
     sessions,
     templates,
 )
+from ontyra.transports.web.i18n import _
 
 router = APIRouter(prefix="/ui", include_in_schema=False)
 
@@ -31,9 +33,11 @@ async def login(
     principal = await services.auth.authenticate(token.strip())
     error = None
     if principal is None:
-        error = "That token is not valid."
-    elif principal.credential is not None and principal.credential.kind != "human":
-        error = "That is an agent credential. Sign in with a human credential."
+        error = _("That token is not valid.")
+    elif (principal.credential is not None and principal.credential.kind != "human") or (
+        principal.kind == "agent" and services.auth.agent_token is not None
+    ):
+        error = _("That is an agent credential. Sign in with a human credential.")
     if error is not None:
         return templates.TemplateResponse(
             request,
@@ -61,4 +65,19 @@ async def logout(request: Request) -> RedirectResponse:
     sessions(request).pop(request.cookies.get(SESSION_COOKIE, ""), None)
     response = RedirectResponse("/ui/login", status_code=303)
     response.delete_cookie(SESSION_COOKIE, path="/ui")
+    return response
+
+
+@router.post("/language", dependencies=[SameOriginDep])
+async def set_language(
+    language: Annotated[str, Form()], next: Annotated[str, Form()] = "/ui/"
+) -> RedirectResponse:
+    """Remember the console's language in a cookie. It holds no secret, so it needs no sign-in;
+    only a page of this console may go back to (`next` outside `/ui` goes home)."""
+    target = next if next.startswith("/ui") and not next.startswith("//") else "/ui/"
+    response = RedirectResponse(target, status_code=303)
+    if language in i18n.LANGUAGES:
+        response.set_cookie(
+            i18n.COOKIE, language, max_age=365 * 24 * 3600, path="/ui", samesite="strict"
+        )
     return response

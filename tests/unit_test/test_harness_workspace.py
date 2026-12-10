@@ -124,3 +124,55 @@ def test_dsh_dev_wrapper_sets_an_isolated_home_and_refuses_normal_home(tmp_path:
         check=False,
     )
     assert refused.returncode == 2 and "refusing unsafe DSH dev home" in refused.stderr
+
+
+def _prompt_calls(tmp_path: Path, prompt: str) -> list[str]:
+    """Run the shell hook on one prompt with a fake curl; returns every argument curl got."""
+    hook = ROOT / "integrations/claude-code/hooks/ontyra-hook.sh"
+    bindir, capture = _fake_curl(tmp_path)
+    env = os.environ | {
+        "PATH": f"{bindir}:{os.environ['PATH']}",
+        "HOOK_CAPTURE": str(capture),
+        "TMPDIR": str(tmp_path),
+    }
+    result = subprocess.run(
+        ["bash", str(hook)],
+        input=json.dumps(
+            {
+                "hook_event_name": "UserPromptSubmit",
+                "cwd": str(tmp_path),
+                "session_id": "notification-test",
+                "prompt": prompt,
+            }
+        ),
+        text=True,
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    if not capture.exists():
+        return []
+    return [a.decode("utf-8", "replace") for a in capture.read_bytes().split(b"\0") if a]
+
+
+NOTIFICATION = (
+    "<task-notification>\n<task-id>b1</task-id>\n<summary>Monitor event: build</summary>\n"
+    "<event>done</event>\n</task-notification>"
+)
+
+
+def test_the_hook_ignores_a_harness_notification(tmp_path: Path) -> None:
+    assert _prompt_calls(tmp_path / "one", NOTIFICATION) == []
+    assert _prompt_calls(tmp_path / "two", NOTIFICATION + "\n" + NOTIFICATION) == []
+
+
+def test_the_hook_still_recalls_a_prompt_that_quotes_a_notification(tmp_path: Path) -> None:
+    calls = _prompt_calls(tmp_path, NOTIFICATION + "\nwhy did the build fail?")
+    assert any(a.endswith("/v1/recall") for a in calls)
+
+
+def test_every_hook_call_says_it_is_a_push(tmp_path: Path) -> None:
+    calls = _prompt_calls(tmp_path, "deploy the staging server")
+    posts = [a for a in calls if a.startswith("http")]
+    assert posts and calls.count("X-Ontyra-Via: hook") == len(posts)

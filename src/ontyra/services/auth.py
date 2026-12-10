@@ -1,6 +1,8 @@
 """Authentication and accounts.
 
-Single-user mode: one optional shared token; the caller is the global owner. Multi-user mode:
+Single-user mode: one optional shared token; the caller is the global owner. A second token, the
+agent token, may be set beside it: whoever presents it is an agent, whatever its headers claim, so
+harnesses can be given that one while the person keeps the first. Multi-user mode:
 accounts (`user`) own their memories and hold credentials (`credential`): one per thing that
 acts for them (the person, their Codex, their Claude Code...), each with its own token and actor
 kind. Tokens are random, shown once, and stored only as a SHA-256 hash.
@@ -35,10 +37,12 @@ def hash_token(token: str) -> str:
 
 @dataclass(frozen=True)
 class Principal:
-    """Who authenticated. In single-user mode both fields are `None`."""
+    """Who authenticated. In single-user mode `user` and `credential` are `None` and `kind` says
+    which shared token was presented (`None`: no token, open mode)."""
 
     user: User | None = None
     credential: Credential | None = None
+    kind: str | None = None
 
 
 class AuthService:
@@ -52,6 +56,7 @@ class AuthService:
         token: str | None = None,
         admin_token: str | None = None,
         single_user_kind: str = "human",
+        agent_token: str | None = None,
     ) -> None:
         self.store = store
         self.actors = actors
@@ -60,11 +65,12 @@ class AuthService:
         self.token = token
         self.admin_token = admin_token
         self.single_user_kind = single_user_kind
+        self.agent_token = agent_token
 
     @property
     def required(self) -> bool:
         """Must requests carry a credential?"""
-        return self.multi_user or self.token is not None
+        return self.multi_user or self.token is not None or self.agent_token is not None
 
     # ---- bootstrap ------------------------------------------------------------
 
@@ -119,8 +125,15 @@ class AuthService:
         if not token:
             return None
         if not self.multi_user:
-            ok = self.token is not None and hmac.compare_digest(token.encode(), self.token.encode())
-            return Principal() if ok else None
+            presented = token.encode()
+            # both are compared, so the time taken does not say which one a guess was near
+            is_main = self.token is not None and hmac.compare_digest(presented, self.token.encode())
+            is_agent = self.agent_token is not None and hmac.compare_digest(
+                presented, self.agent_token.encode()
+            )
+            if is_agent:
+                return Principal(kind="agent")
+            return Principal(kind=self.single_user_kind) if is_main else None
         found = await self.store.select("credential", {"token_hash": hash_token(token)}, limit=1)
         if not found or not isinstance(found[0], Credential) or found[0].id is None:
             return None
@@ -156,12 +169,15 @@ class AuthService:
         self, principal: Principal, *, label: str, kind: str, harness: str | None
     ) -> Caller:
         """The caller for a principal. Open mode uses self-declared labels. A configured shared
-        token binds every caller to the server-configured kind. Multi-user identity comes from
+        token binds every caller to the server-configured kind, the agent token to `agent`
+        (headers never choose the kind once a token is required). Multi-user identity comes from
         the stored credential; request identity headers are ignored."""
         if principal.user is None or principal.credential is None:
             if self.multi_user:  # an account always comes with its credential
                 raise errors.PermissionDeniedError("a credential is required")
-            if self.token is not None:
+            if principal.kind is not None:
+                kind = principal.kind
+            elif self.required:
                 kind = self.single_user_kind
             return await self.actors.caller(kind=kind, name=label, harness=harness)
         user, cred = principal.user, principal.credential

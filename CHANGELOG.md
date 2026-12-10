@@ -9,6 +9,30 @@ when its own code did not change.
 
 ## [Unreleased]
 
+### Added
+
+- `ONTYRA_AUTH__AGENT_TOKEN`: a second token for single-token mode. Whoever presents it is an
+  agent, whatever its headers claim (agent review policy, agent feedback weight, no console
+  sign-in), so harnesses can be told apart from the person without multi-user accounts. Unset,
+  nothing changes.
+- The operator console speaks Simplified Chinese as well as English. It follows the browser's
+  `Accept-Language` and remembers a choice made in the header's language menu (cookie
+  `ontyra_lang`). Only the console's own words, status names and notes are translated; memory
+  text, concept labels and quotes never are. Translations live in a gettext catalogue maintained
+  with `scripts/i18n.py`, and a test fails when a string is untranslated.
+- The memory skill (all plugins) tells an agent how to ingest a whole document with the
+  `ontyra-ingest` command in its shell when the user asks: dry run when unsure, run in the
+  background, report the summary line, look the facts up with `consult`. The ingestion guide
+  says how to put the client on the agent's `PATH`.
+
+### Fixed
+
+- The Claude Code and Codex hooks no longer treat the harness's own background-task events
+  (`<task-notification>` blocks) as a prompt: no recall, no episode, no reminder. They were about
+  a third of all recorded recall queries. The DSH plugin drops them from the prompt as well.
+- The Claude Code and Codex hooks send `X-Ontyra-Via: hook`, so the recall counters file their
+  pushes apart from the agent's own calls (the DSH plugin already did).
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

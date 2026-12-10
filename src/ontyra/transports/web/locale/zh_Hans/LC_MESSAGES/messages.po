@@ -1,0 +1,1404 @@
+# Chinese (Simplified) translations for PROJECT.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-10 12:33+0000\n"
+"PO-Revision-Date: 2026-12-10 12:32+0000\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: zh_Hans\n"
+"Language-Team: zh_Hans <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#, python-format
+msgid ""
+"%(active)s active of %(total)s events (%(trainable)s can train, "
+"%(scored)s with lane scores)."
+msgstr ""
+"共 %(total)s 条事件，其中 %(active)s 条有效（%(trainable)s 条可用于训练，%(scored)s "
+"条带有各路得分）。"
+
+#, python-format
+msgid ""
+"%(concepts)s concepts · %(edges)s live relations · %(findings)s "
+"finding(s). Read-only: nothing is fixed automatically."
+msgstr "%(concepts)s 个概念 · %(edges)s 条有效关系 · %(findings)s 项发现。只读：不会自动修复任何内容。"
+
+#, python-format
+msgid "%(count)s change waiting for human review."
+msgid_plural "%(count)s changes waiting for human review."
+msgstr[0] "%(count)s 项变更等待人工审核。"
+
+#, python-format
+msgid "%(count)s live memory affected through this concept"
+msgid_plural "%(count)s live memories affected through this concept"
+msgstr[0] "%(count)s 条有效记忆通过此概念受到影响"
+
+#, python-format
+msgid "%(count)s live memory directly about it"
+msgid_plural "%(count)s live memories directly about it"
+msgstr[0] "%(count)s 条有效记忆直接与之相关"
+
+#, python-format
+msgid "%(count)s ontology change waiting"
+msgid_plural "%(count)s ontology changes waiting"
+msgstr[0] "%(count)s 项本体变更等待处理"
+
+#, python-format
+msgid "%(count)s op"
+msgid_plural "%(count)s ops"
+msgstr[0] "%(count)s 个操作"
+
+#, python-format
+msgid "%(count)s proposal waiting for review"
+msgid_plural "%(count)s proposals waiting for review"
+msgstr[0] "%(count)s 个提案等待审核"
+
+#, python-format
+msgid "%(how)s for “%(query)s”"
+msgstr "针对“%(query)s”：%(how)s"
+
+#, python-format
+msgid "%(n)s memory"
+msgstr "%(n)s 条记忆"
+
+#, python-format
+msgid "%(n)s ontology"
+msgstr "%(n)s 项本体"
+
+#, python-format
+msgid "%(n)s open"
+msgstr "%(n)s 项待办"
+
+#, python-format
+msgid "%(n)s reports in all"
+msgstr "共 %(n)s 次报告"
+
+#, python-format
+msgid "%(n)s review task opened."
+msgid_plural "%(n)s review tasks opened."
+msgstr[0] "已创建 %(n)s 个审核任务。"
+
+#, python-format
+msgid "%(n)s shown"
+msgstr "显示 %(n)s 条"
+
+#, python-format
+msgid "%(n)s tokens"
+msgstr "%(n)s 个 token"
+
+#, python-format
+msgid ""
+"%(new)s new, %(queued)s already queued, %(closed)s closed, %(reopened)s "
+"reopened"
+msgstr "新增 %(new)s 个，已在队列 %(queued)s 个，关闭 %(closed)s 个，重新打开 %(reopened)s 个"
+
+#, python-format
+msgid "%(signals)s — no such concept; an agent can propose it."
+msgstr "%(signals)s —— 没有这个概念；智能体可以提议创建它。"
+
+#, python-format
+msgid "(canary %(base)s → %(scored)s)"
+msgstr "（金丝雀 %(base)s → %(scored)s）"
+
+msgid ""
+"<b>Bulk edit</b> the checked proposals (their add/revise ops get the same"
+" fields, as a new version each):"
+msgstr "<b>批量编辑</b>选中的提案（其中的 add/revise 操作会得到相同的字段，每个提案生成一个新版本）："
+
+msgid "A memory expires soon"
+msgstr "一条记忆即将过期"
+
+msgid "A memory has expired"
+msgstr "一条记忆已经过期"
+
+#, python-format
+msgid "A memory was reported %(how)s"
+msgstr "一条记忆被报告为%(how)s"
+
+msgid ""
+"A preview: no session is sent, so no real session's ledger is touched, "
+"and the look is not counted as a use — ask twice and the answer stays the"
+" same."
+msgstr "这是预览：不会发送会话，因此不会改动任何真实会话的送达账本，查看也不计为一次使用——问两次，答案不变。"
+
+#, python-format
+msgid "A source this memory cites was reported %(how)s"
+msgstr "这条记忆引用的来源被报告为%(how)s"
+
+msgid "About"
+msgstr "相关概念"
+
+msgid "Action"
+msgstr "操作"
+
+msgid "Active memories"
+msgstr "有效记忆"
+
+msgid "Add aliases"
+msgstr "添加别名"
+
+msgid "Aliases (comma separated)"
+msgstr "别名（逗号分隔）"
+
+msgid "Allow my feedback in training again"
+msgstr "重新允许我的反馈参与训练"
+
+msgid "Allow these memories to appear again"
+msgstr "允许这些记忆再次出现"
+
+msgid "Anchor"
+msgstr "锚点"
+
+msgid "Applicable"
+msgstr "适用"
+
+msgid "Apply"
+msgstr "应用"
+
+msgid "Apply to checked"
+msgstr "应用到选中项"
+
+msgid "Approval checks the change against current data before applying it."
+msgstr "批准时会先用当前数据检查变更，然后才应用。"
+
+msgid "Approve"
+msgstr "批准"
+
+msgid "Approve selected (and what they need)"
+msgstr "批准选中项（及其依赖）"
+
+msgid "Approve, reject, or request changes."
+msgstr "批准、拒绝或要求修改。"
+
+msgid "As injected"
+msgstr "注入的原文"
+
+msgid "Asked:"
+msgstr "查询："
+
+msgid "Back to proposal"
+msgstr "返回提案"
+
+msgid "Browse memories"
+msgstr "浏览记忆"
+
+msgid "Calibration"
+msgstr "校准"
+
+msgid "Calls"
+msgstr "调用"
+
+msgid "Change it"
+msgstr "修改它"
+
+msgid "Change the ontology"
+msgstr "修改本体"
+
+msgid "Clear shown markers"
+msgstr "清除送达标记"
+
+msgid ""
+"Clear the matching delivery markers. The stored memories and their "
+"history are not changed."
+msgstr "清除匹配的送达标记。已存储的记忆及其历史不会改变。"
+
+msgid "Comments"
+msgstr "评论"
+
+msgid "Common tasks"
+msgstr "常用操作"
+
+msgid "Concept"
+msgstr "概念"
+
+msgid "Concept ID"
+msgstr "概念 ID"
+
+msgid "Concepts"
+msgstr "概念"
+
+msgid "Console"
+msgstr "控制台"
+
+msgid "Console ready"
+msgstr "控制台就绪"
+
+msgid "Console status"
+msgstr "控制台状态"
+
+msgid "Context"
+msgstr "背景"
+
+#, python-format
+msgid "Cosine %(cosine)s"
+msgstr "余弦相似度 %(cosine)s"
+
+msgid "Credential token"
+msgstr "凭据令牌"
+
+msgid "Decision"
+msgstr "决定"
+
+msgid "Decisions"
+msgstr "决定"
+
+msgid "Definition"
+msgstr "定义"
+
+msgid "Delivered"
+msgstr "已送达"
+
+msgid "Deliveries"
+msgstr "送达"
+
+msgid "Delivery history"
+msgstr "送达记录"
+
+msgid "Delivery ledger for this session"
+msgstr "此会话的送达账本"
+
+msgid "Done."
+msgstr "已完成。"
+
+msgid "Duplicates, contradictions, stale sources, and expiry checks."
+msgstr "重复、矛盾、过时的来源和到期检查。"
+
+msgid "Evidence"
+msgstr "证据"
+
+msgid "Expires at"
+msgstr "过期时间"
+
+msgid "Feedback"
+msgstr "反馈"
+
+msgid "Feedback examples"
+msgstr "反馈样例"
+
+msgid "Fields"
+msgstr "字段"
+
+msgid "Filter"
+msgstr "筛选"
+
+msgid "Filter active records and open revision history."
+msgstr "筛选有效记录，查看修订历史。"
+
+msgid "Filter by session or workspace before clearing delivery markers."
+msgstr "清除送达标记前，请先按会话或工作区筛选。"
+
+msgid "Findings"
+msgstr "发现"
+
+msgid "From parent"
+msgstr "原父概念"
+
+msgid "Handle duplicates, stale sources, and expiry checks."
+msgstr "处理重复、过时的来源和到期检查。"
+
+msgid "Held for review."
+msgstr "已提交，等待审核。"
+
+msgid "History"
+msgstr "历史"
+
+#, python-format
+msgid "How recall calls fared (last %(days)s days)"
+msgstr "召回调用情况（最近 %(days)s 天）"
+
+msgid "How to"
+msgstr "做法"
+
+msgid "Human caller"
+msgstr "人类调用者"
+
+msgid "ISO date/time"
+msgstr "ISO 日期/时间"
+
+msgid "Inspect"
+msgstr "查看"
+
+msgid "Inspect memories"
+msgstr "查看记忆"
+
+msgid "Inspect operations, evidence, and validation findings."
+msgstr "查看操作、证据和校验发现。"
+
+msgid "Into"
+msgstr "并入"
+
+msgid "Into (one per line: an existing concept, or a new label)"
+msgstr "拆分为（每行一个：已有概念，或新的标签）"
+
+msgid "Investigation: versions and history"
+msgstr "追查：版本与历史"
+
+msgid "Is a (comma separated)"
+msgstr "属于（is_a，逗号分隔）"
+
+msgid "It stands"
+msgstr "仍然成立"
+
+msgid "Keep my feedback out of training"
+msgstr "不让我的反馈参与训练"
+
+msgid "Kept out of learning"
+msgstr "不参与学习"
+
+msgid "Kind"
+msgstr "类型"
+
+msgid "Knowledge"
+msgstr "知识"
+
+msgid "Label"
+msgstr "标签"
+
+msgid "Label or alias"
+msgstr "标签或别名"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "Later"
+msgstr "稍后"
+
+msgid "Lift"
+msgstr "解除"
+
+msgid "Lifted."
+msgstr "已解除。"
+
+msgid "Links"
+msgstr "链接"
+
+msgid "Location"
+msgstr "位置"
+
+msgid "Look for new work"
+msgstr "查找新任务"
+
+msgid "Look up"
+msgstr "查找"
+
+msgid "Look up a source"
+msgstr "查找来源"
+
+msgid "Maintenance"
+msgstr "维护"
+
+msgid "Maintenance tasks"
+msgstr "维护任务"
+
+msgid "Memories"
+msgstr "记忆"
+
+msgid ""
+"Memories that cite a source. Agents write them and policy may commit them"
+" without a person\n"
+"looking: recall marks those <code>[unvetted]</code> (or leaves them out, "
+"when <code>MIN_VETTING</code> is\n"
+"<code>vetted</code>). Vet what you have confirmed, and record what you "
+"find when you go back to a source."
+msgstr ""
+"引用了来源的记忆。它们由智能体写入，策略可能在无人查看的情况下提交：召回会把这些标为 <code>[unvetted]</code>（当 "
+"<code>MIN_VETTING</code> 为 <code>vetted</code> "
+"时则不使用它们）。确认过的请审定；回头查看来源时，请记录你的发现。"
+
+msgid "Memory"
+msgstr "记忆"
+
+msgid "Memory ID"
+msgstr "记忆 ID"
+
+msgid "Memory proposals"
+msgstr "记忆提案"
+
+msgid "Merge into the oldest"
+msgstr "合并到最早的一条"
+
+msgid "Mode"
+msgstr "模式"
+
+msgid "Most likely to be wrong"
+msgstr "最可能有误的样例"
+
+msgid "Most likely to be wrong (everyone)"
+msgstr "最可能有误的样例（所有人）"
+
+msgid "Must follow"
+msgstr "必须遵守"
+
+msgid "Needs attention"
+msgstr "待处理"
+
+msgid "New definition"
+msgstr "新定义"
+
+msgid "New label"
+msgstr "新标签"
+
+msgid "No active feedback yet."
+msgstr "还没有有效反馈。"
+
+msgid "No calls recorded for this session."
+msgstr "此会话没有调用记录。"
+
+msgid "No changes."
+msgstr "没有变更。"
+
+#, python-format
+msgid "No concepts match “%(term)s”. Agents propose them; see Review."
+msgstr "没有与“%(term)s”匹配的概念。概念由智能体提议，请查看审核页。"
+
+msgid "No concepts. Agents propose them; see Review."
+msgstr "还没有概念。概念由智能体提议，请查看审核页。"
+
+msgid "No earlier versions."
+msgstr "没有更早的版本。"
+
+msgid "No findings."
+msgstr "没有发现。"
+
+msgid "No live memory cites it."
+msgstr "没有有效记忆引用它。"
+
+msgid "No memories match."
+msgstr "没有匹配的记忆。"
+
+msgid "No memory or ontology changes are waiting for review."
+msgstr "没有等待审核的记忆或本体变更。"
+
+msgid "No open maintenance work. Use “Look for new work” to scan."
+msgstr "没有待处理的维护工作。点击“查找新任务”进行扫描。"
+
+msgid "No recall calls recorded."
+msgstr "没有召回调用记录。"
+
+msgid "No session"
+msgstr "无会话"
+
+msgid "No source is flagged."
+msgstr "没有被标记的来源。"
+
+msgid "Nobody is excluded."
+msgstr "没有被排除的对象。"
+
+msgid "Note"
+msgstr "备注"
+
+msgid "Nothing came back: nothing cleared the relevance bar for this query."
+msgstr "没有返回结果：没有内容达到此查询的相关性门槛。"
+
+msgid "Nothing came back: this reader was already given it."
+msgstr "没有返回结果：这个读者已经收到过了。"
+
+msgid "Nothing came back: what matched does not apply at this location."
+msgstr "没有返回结果：匹配到的内容不适用于此位置。"
+
+msgid "Nothing delivered yet."
+msgstr "尚未送达任何内容。"
+
+msgid "Nothing waiting."
+msgstr "没有待处理项。"
+
+msgid "Nothing waits for vetting."
+msgstr "没有等待审定的内容。"
+
+#, python-format
+msgid "Nothing was delivered (%(why)s)."
+msgstr "没有送达任何内容（%(why)s）。"
+
+msgid "Nothing was delivered."
+msgstr "没有送达任何内容。"
+
+msgid "Ontology"
+msgstr "本体"
+
+msgid "Ontology change history"
+msgstr "本体变更历史"
+
+#, python-format
+msgid "Ontology changes (%(n)s)"
+msgstr "本体变更（%(n)s）"
+
+msgid "Ontology health"
+msgstr "本体健康检查"
+
+msgid "Ontology history"
+msgstr "本体历史"
+
+msgid ""
+"Ontyra records which memories each session or workspace has already "
+"received. Those memories are normally omitted from later recall, so a "
+"relevant answer may be silent after it has been delivered once."
+msgstr "Ontyra 会记录每个会话或工作区已经收到过哪些记忆。之后的召回通常会略过这些记忆，所以一条相关的答案送达过一次后，再次召回时可能没有结果。"
+
+msgid "Open replacement"
+msgstr "打开替代概念"
+
+msgid "Open review and maintenance work"
+msgstr "待处理的审核和维护工作"
+
+msgid "Open review queue"
+msgstr "打开审核队列"
+
+msgid "Open tasks"
+msgstr "未完成的任务"
+
+msgid "Open the view for the work you need to do"
+msgstr "打开你需要的工作视图"
+
+msgid "Operation"
+msgstr "操作"
+
+msgid "Operations"
+msgstr "操作"
+
+msgid "Opted back in."
+msgstr "已重新加入。"
+
+msgid "Opted out of training."
+msgstr "已退出训练。"
+
+msgid "Overview"
+msgstr "概览"
+
+msgid "Paste a human credential's token (or the single-user token)."
+msgstr "粘贴人类凭据的令牌（或单用户令牌）。"
+
+msgid "Pending changes and available next actions"
+msgstr "待处理的变更和可执行的下一步"
+
+msgid ""
+"Per operation and how it was called: <code>hook</code> is a harness's "
+"push, <code>tool</code> or <code>mcp</code> the agent's own call, "
+"<code>console</code> this page's playground, <code>rest</code> any other "
+"client, <code>unknown</code> was recorded before calls were labelled. A "
+"call that came back silent, or asked what the session had already asked, "
+"was not needed. Calls without a session cannot be deduplicated by the "
+"ledger. <em>Used</em> counts calls whose memory was later marked applied "
+"or helpful. Recorded traces are pruned, so older days are missing."
+msgstr ""
+"按操作和调用方式统计：<code>hook</code> 是工具链的推送，<code>tool</code> 或 <code>mcp</code>"
+" 是智能体自己的调用，<code>console</code> 是本页的试验场，<code>rest</code> "
+"是其他客户端，<code>unknown</code> "
+"是在开始标注调用方式之前的记录。没有返回结果、或重复了会话已问过的查询的调用，都是不必要的。没有会话的调用无法通过账本去重。<em>已使用</em>统计的是其记忆后来被标为已应用或有帮助的调用。追踪记录会被定期清理，所以较早的日子会缺失。"
+
+msgid "Policy applies to writes"
+msgstr "写入受策略约束"
+
+msgid "Preview"
+msgstr "预览"
+
+msgid "Preview results for a query, location, and signals."
+msgstr "按查询、位置和信号预览结果。"
+
+msgid "Preview structural effects before approval."
+msgstr "批准前预览对结构的影响。"
+
+msgid "Proposal"
+msgstr "提案"
+
+msgid "Proposal versions"
+msgstr "提案版本"
+
+#, python-format
+msgid "Proposals (%(n)s)"
+msgstr "提案（%(n)s）"
+
+msgid "Put back"
+msgstr "恢复"
+
+msgid "Put back."
+msgstr "已恢复。"
+
+msgid "Quarantine"
+msgstr "隔离"
+
+msgid "Quarantined."
+msgstr "已隔离。"
+
+msgid "Query"
+msgstr "查询"
+
+msgid "Rationale"
+msgstr "理由"
+
+msgid "Reason"
+msgstr "原因"
+
+msgid "Recall"
+msgstr "召回"
+
+msgid "Recall playground"
+msgstr "召回试验场"
+
+msgid "Recent ontology changes"
+msgstr "最近的本体变更"
+
+msgid "Recently closed"
+msgstr "最近关闭"
+
+msgid "Record"
+msgstr "记录"
+
+#, python-format
+msgid "Recorded: %(state)s."
+msgstr "已记录：%(state)s。"
+
+msgid "Reject"
+msgstr "拒绝"
+
+msgid "Reject selected (and what needs them)"
+msgstr "拒绝选中项（及依赖它们的操作）"
+
+msgid "Relation"
+msgstr "关系"
+
+msgid "Relations"
+msgstr "关系"
+
+msgid "Remove aliases"
+msgstr "移除别名"
+
+msgid "Repeated"
+msgstr "重复"
+
+msgid "Replaced by (optional)"
+msgstr "替代概念（可选）"
+
+msgid "Reported"
+msgstr "报告"
+
+msgid "Request changes"
+msgstr "要求修改"
+
+msgid "Requested change"
+msgstr "要求的修改"
+
+msgid "Resolve memory condition work"
+msgstr "处理记忆状况相关的工作"
+
+msgid "Result"
+msgstr "结果"
+
+msgid "Retract it"
+msgstr "撤回它"
+
+msgid "Rev"
+msgstr "修订"
+
+msgid "Revert"
+msgstr "还原"
+
+msgid "Review"
+msgstr "审核"
+
+msgid "Review changes"
+msgstr "审核变更"
+
+msgid "Review status"
+msgstr "审核状态"
+
+msgid "Revision"
+msgstr "修订"
+
+msgid "Revision ID"
+msgstr "修订 ID"
+
+msgid "Run"
+msgstr "运行"
+
+msgid "Run maintenance"
+msgstr "运行维护"
+
+msgid ""
+"Say the same thing better. If the meaning changes, define a new concept "
+"and deprecate this one."
+msgstr "把同一件事说得更好。如果含义变了，请定义一个新概念并弃用这个。"
+
+msgid ""
+"Scans for duplicates and changed values; nothing is merged until you "
+"choose."
+msgstr "扫描重复项和取值变化的记忆；在你做出选择之前不会合并任何内容。"
+
+msgid "Scope"
+msgstr "范围"
+
+msgid "Score layer:"
+msgstr "评分层："
+
+msgid "Session"
+msgstr "会话"
+
+#, python-format
+msgid ""
+"Session <code>%(session)s</code>. Every recall, briefing and check it "
+"made, oldest first,\n"
+"with what came back and what was reported about it. Recorded traces are "
+"pruned, so an old session may be incomplete."
+msgstr ""
+"会话 "
+"<code>%(session)s</code>。它发出的每一次召回、简报和检查，按时间从早到晚排列，并附上返回的内容和对其报告的反馈。追踪记录会被定期清理，所以较早的会话可能不完整。"
+
+msgid "Sign in"
+msgstr "登录"
+
+msgid "Sign out"
+msgstr "退出登录"
+
+msgid "Signals"
+msgstr "信号"
+
+msgid "Silent"
+msgstr "无结果"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "Source (becomes an alias, deprecated)"
+msgstr "来源（成为别名并被弃用）"
+
+msgid "Source URI"
+msgstr "来源 URI"
+
+msgid "Sources reported changed or missing"
+msgstr "被报告为已变更或缺失的来源"
+
+msgid "State"
+msgstr "状态"
+
+msgid "State and reasons"
+msgstr "状态与原因"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Switch"
+msgstr "切换"
+
+msgid "Target"
+msgstr "目标"
+
+msgid "Task"
+msgstr "任务"
+
+msgid "Tasks"
+msgstr "任务"
+
+msgid "Technical details"
+msgstr "技术细节"
+
+msgid "Test recall"
+msgstr "测试召回"
+
+msgid "Text"
+msgstr "文本"
+
+msgid "That is an agent credential. Sign in with a human credential."
+msgstr "这是智能体凭据。请使用人类凭据登录。"
+
+msgid "That token is not valid."
+msgstr "该令牌无效。"
+
+msgid "The memories above have review tasks: <a href=\"/ui/tasks\">Tasks</a>."
+msgstr "上面的记忆都有审核任务：<a href=\"/ui/tasks\">任务</a>。"
+
+msgid "The newer replaces the older"
+msgstr "用较新的替代较旧的"
+
+msgid "The oldest memory is kept."
+msgstr "保留最早的那条记忆。"
+
+msgid "The same statement with a different value"
+msgstr "同一陈述，取值不同"
+
+#, python-format
+msgid "These %(n)s memories say the same thing"
+msgstr "这 %(n)s 条记忆说的是同一件事"
+
+msgid "They differ"
+msgstr "它们不同"
+
+msgid "This concept was replaced."
+msgstr "此概念已被替代。"
+
+msgid "This concept was split into"
+msgstr "此概念已拆分为"
+
+msgid ""
+"This console acts through the configured human caller. In open mode, keep"
+" the daemon on localhost."
+msgstr "此控制台以配置的人类调用者身份操作。在开放模式下，请让守护进程只监听本机。"
+
+msgid ""
+"This daemon does not require a sign-in. <a href=\"/ui/\">Open the "
+"console</a>."
+msgstr "此守护进程不需要登录。<a href=\"/ui/\">打开控制台</a>。"
+
+msgid "This prevents unrelated readers from receiving the same memories again."
+msgstr "这样可以避免无关的读者再次收到相同的记忆。"
+
+msgid "To parent"
+msgstr "新父概念"
+
+msgid "Trace ID"
+msgstr "追踪 ID"
+
+msgid "Unavailable memory"
+msgstr "不可用的记忆"
+
+msgid "Unknown scope."
+msgstr "未知的范围。"
+
+msgid "Unknown state."
+msgstr "未知的状态。"
+
+msgid "Used"
+msgstr "已使用"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "Vet"
+msgstr "审定"
+
+msgid "Veto"
+msgstr "否决"
+
+msgid "Vetoed"
+msgstr "已否决"
+
+msgid "Vetoed: it no longer counts."
+msgstr "已否决：它不再计入。"
+
+msgid "Vetted: recall no longer marks it."
+msgstr "已审定：召回不再标记它。"
+
+msgid "Via"
+msgstr "方式"
+
+#, python-format
+msgid "Waiting to be vetted (%(n)s)"
+msgstr "等待审定（%(n)s）"
+
+msgid "Was it right?"
+msgstr "结果对吗？"
+
+msgid ""
+"What recall learns from. Review the examples most likely to be mistakes "
+"and veto them: a vetoed example stops counting for the score layer and "
+"for any training, and stays out if it is sent again."
+msgstr "召回从这些样例中学习。请检查最可能有误的样例并否决它们：被否决的样例不再计入评分层和任何训练，即使再次发送也不会被采用。"
+
+msgid "What this session was shown"
+msgstr "此会话看到了什么"
+
+msgid "What was delivered"
+msgstr "送达了什么"
+
+msgid "Why"
+msgstr "理由"
+
+msgid "Workspace"
+msgstr "工作区"
+
+msgid ""
+"You can scan for maintenance work, browse stored memories, or test recall"
+" with a specific query and location."
+msgstr "你可以扫描维护工作、浏览已存储的记忆，或用具体的查询和位置测试召回。"
+
+msgid "Your own score layer keeps using it."
+msgstr "你自己的评分层仍会使用它。"
+
+msgid "a message, as the user would send it"
+msgstr "一条消息，就像用户会发送的那样"
+
+msgid "active"
+msgstr "有效"
+
+msgid "add anchor URI"
+msgstr "添加锚点 URI"
+
+#, python-format
+msgid "added %(added)s"
+msgstr "添加于 %(added)s"
+
+msgid "advice"
+msgstr "建议"
+
+#, python-format
+msgid "affected concept %(n)s"
+msgstr "受影响的概念 %(n)s"
+
+msgid "agent"
+msgstr "智能体"
+
+msgid "aliases:"
+msgstr "别名："
+
+msgid "all kinds"
+msgstr "全部类型"
+
+msgid "already delivered"
+msgstr "已送达过"
+
+msgid "anchor"
+msgstr "锚点"
+
+msgid "anchors:"
+msgstr "锚点："
+
+msgid "applied"
+msgstr "已应用"
+
+msgid "approved"
+msgstr "已批准"
+
+msgid "auto"
+msgstr "自动"
+
+msgid "back"
+msgstr "返回"
+
+msgid "briefing"
+msgstr "简报"
+
+#, python-format
+msgid "by %(who)s"
+msgstr "提交者 %(who)s"
+
+msgid "cannot apply"
+msgstr "无法应用"
+
+msgid "caution"
+msgstr "注意"
+
+msgid "caveat"
+msgstr "提示"
+
+msgid "change history"
+msgstr "变更历史"
+
+msgid "changed"
+msgstr "已变更"
+
+msgid "changes requested"
+msgstr "要求修改"
+
+#, python-format
+msgid "changes that touched it (%(n)s)"
+msgstr "涉及它的变更（%(n)s）"
+
+msgid "cited:"
+msgstr "引用："
+
+msgid "claimed"
+msgstr "已领取"
+
+msgid "comment"
+msgstr "评论"
+
+msgid "committed"
+msgstr "已提交"
+
+msgid "concept ids"
+msgstr "概念 ID"
+
+msgid "concept name or ID"
+msgstr "概念名称或 ID"
+
+msgid "consolidate"
+msgstr "合并"
+
+msgid "contextual"
+msgstr "情境"
+
+msgid "corrected"
+msgstr "已更正"
+
+msgid "decision"
+msgstr "决策"
+
+msgid "defer"
+msgstr "推迟"
+
+msgid "deferred"
+msgstr "已推迟"
+
+msgid "deprecate"
+msgstr "弃用"
+
+msgid "deprecated"
+msgstr "已弃用"
+
+msgid "details"
+msgstr "详情"
+
+msgid "directive"
+msgstr "指令"
+
+msgid "distinct"
+msgstr "不同"
+
+msgid "done"
+msgstr "已完成"
+
+msgid "edit"
+msgstr "编辑"
+
+msgid "ended"
+msgstr "已结束"
+
+msgid "error"
+msgstr "错误"
+
+msgid "event"
+msgstr "事件"
+
+msgid "expired"
+msgstr "已过期"
+
+#, python-format
+msgid "expires %(at)s"
+msgstr "于 %(at)s 过期"
+
+msgid "expiry check"
+msgstr "到期检查"
+
+msgid "fact"
+msgstr "事实"
+
+msgid "file://host/path — this place and below"
+msgstr "file://host/path —— 此位置及其下级"
+
+#, python-format
+msgid "for “%(query)s” · %(kind)s feedback · %(at)s"
+msgstr "针对“%(query)s” · %(kind)s反馈 · %(at)s"
+
+msgid "health check"
+msgstr "健康检查"
+
+msgid "helpful"
+msgstr "有帮助"
+
+msgid "human"
+msgstr "人类"
+
+msgid "info"
+msgstr "信息"
+
+msgid "irrelevant"
+msgstr "不相关"
+
+msgid "keep"
+msgstr "保留"
+
+msgid "label or alias"
+msgstr "标签或别名"
+
+msgid "lesson"
+msgstr "教训"
+
+msgid "location URIs, comma separated (file://host/path)"
+msgstr "位置 URI，逗号分隔（file://host/path）"
+
+msgid "merge"
+msgstr "合并"
+
+msgid "merge held for review"
+msgstr "合并等待审核"
+
+msgid "merge into…"
+msgstr "合并到……"
+
+msgid "missed"
+msgstr "遗漏"
+
+msgid "missing"
+msgstr "缺失"
+
+#, python-format
+msgid "model %(model)s, disagreement %(gap)s"
+msgstr "模型 %(model)s，分歧 %(gap)s"
+
+msgid "must"
+msgstr "必须"
+
+#, python-format
+msgid "needs op %(ops)s"
+msgstr "依赖操作 %(ops)s"
+
+msgid "never checked"
+msgstr "从未检查"
+
+msgid "new concept"
+msgstr "新概念"
+
+msgid "newer"
+msgstr "较新"
+
+msgid "no earlier versions recorded."
+msgstr "没有记录更早的版本。"
+
+msgid "no match"
+msgstr "无匹配"
+
+msgid "none"
+msgstr "无"
+
+msgid "not applicable"
+msgstr "不适用"
+
+msgid "obsolete"
+msgstr "已失效"
+
+msgid "off"
+msgstr "关闭"
+
+msgid "ok"
+msgstr "正常"
+
+msgid "older"
+msgstr "较旧"
+
+msgid "only mine"
+msgstr "只看我的"
+
+#, python-format
+msgid "op %(n)s"
+msgstr "操作 %(n)s"
+
+msgid "open"
+msgstr "待办"
+
+msgid "open affected concept"
+msgstr "打开受影响的概念"
+
+msgid "open it to revise"
+msgstr "打开以修订"
+
+msgid "optional"
+msgstr "可选"
+
+msgid "outdated"
+msgstr "已过时"
+
+msgid "owner"
+msgstr "所有者"
+
+msgid "parked"
+msgstr "已搁置"
+
+msgid "pending"
+msgstr "待审核"
+
+msgid "prefer"
+msgstr "偏好"
+
+msgid "preview"
+msgstr "预览"
+
+msgid "procedure"
+msgstr "流程"
+
+msgid "raw"
+msgstr "原始数据"
+
+msgid "reason"
+msgstr "原因"
+
+msgid "reason (optional)"
+msgstr "原因（可选）"
+
+msgid "reason for the others / for rejecting"
+msgstr "其余操作的原因 / 拒绝的原因"
+
+msgid "recall"
+msgstr "召回"
+
+msgid "reference"
+msgstr "参考"
+
+msgid "rejected"
+msgstr "已拒绝"
+
+msgid "relate"
+msgstr "关联"
+
+msgid "related concept"
+msgstr "相关概念"
+
+msgid "reparent"
+msgstr "更换父概念"
+
+msgid "restore a version"
+msgstr "恢复某个版本"
+
+msgid "retract"
+msgstr "撤回"
+
+msgid "retracted"
+msgstr "已撤回"
+
+msgid "reverted"
+msgstr "已还原"
+
+msgid "review contradiction"
+msgstr "审核矛盾"
+
+msgid "review feedback"
+msgstr "审核反馈"
+
+msgid "review ontology change"
+msgstr "审核本体变更"
+
+msgid "review proposal"
+msgstr "审核提案"
+
+msgid "review source"
+msgstr "审核来源"
+
+msgid "review stale dependent"
+msgstr "审核过时的依赖项"
+
+msgid "revise"
+msgstr "修订"
+
+#, python-format
+msgid "revision %(seq)s · confidence %(confidence)s · lifecycle %(lifecycle)s"
+msgstr "修订 %(seq)s · 置信度 %(confidence)s · 生命周期 %(lifecycle)s"
+
+#, python-format
+msgid "scheme %(scheme)s · value type %(value_type)s"
+msgstr "体系 %(scheme)s · 值类型 %(value_type)s"
+
+#, python-format
+msgid "score %(score)s · relevance %(relevance)s"
+msgstr "得分 %(score)s · 相关性 %(relevance)s"
+
+msgid "select"
+msgstr "选择"
+
+#, python-format
+msgid "selected %(scope)s"
+msgstr "已选 %(scope)s"
+
+msgid "should"
+msgstr "应当"
+
+msgid "show deprecated"
+msgstr "显示已弃用"
+
+msgid "show everyone’s"
+msgstr "显示所有人的"
+
+msgid "source"
+msgstr "来源"
+
+msgid "source (actor)"
+msgstr "来源（行为者）"
+
+msgid "split"
+msgstr "拆分"
+
+msgid "stale"
+msgstr "过时"
+
+#, python-format
+msgid "submitted %(at)s · policy: %(reason)s"
+msgstr "提交于 %(at)s · 策略：%(reason)s"
+
+#, python-format
+msgid "successor %(n)s"
+msgstr "后继概念 %(n)s"
+
+msgid "supersede"
+msgstr "取代"
+
+msgid "superseded"
+msgstr "已被取代"
+
+msgid "task"
+msgstr "任务"
+
+#, python-format
+msgid "the model says %(same)s"
+msgstr "模型判断为 %(same)s"
+
+msgid "the reader's session id"
+msgstr "读者的会话 ID"
+
+msgid "topical"
+msgstr "主题"
+
+msgid "unchanged"
+msgstr "不变"
+
+msgid "universal"
+msgstr "通用"
+
+msgid "unknown"
+msgstr "未知"
+
+msgid "unknown signals"
+msgstr "未知信号"
+
+msgid "unrelate"
+msgstr "取消关联"
+
+#, python-format
+msgid "valid until %(until)s"
+msgstr "有效期至 %(until)s"
+
+#, python-format
+msgid "version %(n)s"
+msgstr "版本 %(n)s"
+
+#, python-format
+msgid "versions (%(n)s)"
+msgstr "版本（%(n)s）"
+
+msgid "vetted"
+msgstr "已审定"
+
+msgid "view the last related change"
+msgstr "查看最近的相关变更"
+
+msgid "warning"
+msgstr "警告"
+
+msgid "what should change"
+msgstr "需要修改什么"
+
+msgid "what you found (optional)"
+msgstr "你的发现（可选）"
+
+msgid "why (optional)"
+msgstr "原因（可选）"
+
+msgid "why it stands (optional)"
+msgstr "为何仍然成立（可选）"
+
+msgid "why revert"
+msgstr "为何还原"
+
+msgid "why they differ (optional)"
+msgstr "为何不同（可选）"
+
+msgid "withdrawn"
+msgstr "已撤销"
+
+msgid "wrong"
+msgstr "错误"
+

@@ -30,6 +30,22 @@ and the proposals already accepted are kept in `~/.local/state/ontyra-ingest/`, 
 run resumes and a finished one costs nothing (see "A document that changes" below). Statements that fail the quote check are logged in
 `rejected/` there, never sent.
 
+## Letting an agent run it
+
+The memory skill shipped with the plugins tells an agent to run `ontyra-ingest` in its shell when the
+user asks for a document to be ingested: it says what it will ingest, may try `--dry-run` first,
+runs the command in the background, reports the per-file summary line and afterwards looks the
+facts up with `consult`. The agent does not install the client or call the daemon itself, so the
+command must be on its `PATH` with its environment set where the agent runs:
+
+```bash
+uv tool install ./integrations/ingest            # puts ontyra-ingest on the PATH
+# ONTYRA_URL, ONTYRA_TOKEN and ONTYRA_INGEST_* in the agent's environment, as above
+```
+
+With multi-user authentication give the client its own agent credential, so its proposals are
+attributed to it and reviewed like any agent's.
+
 ## Papers: GROBID
 
 For scholarly papers, `--parser grobid` reads a PDF through [GROBID](https://github.com/kermitt2/grobid),

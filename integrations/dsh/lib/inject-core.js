@@ -32,6 +32,8 @@ export function humanPrompt(messages) {
       .filter((block) => block?.type === 'text' && typeof block.text === 'string')
       .map((block) => block.text)
       .join('\n')
+      // a harness's own background-task event is not the user's words (the shell hooks skip it too)
+      .replace(/<task-notification>[\s\S]*?<\/task-notification>/g, '')
       .trim()
     if (text !== '') newest = text
   }

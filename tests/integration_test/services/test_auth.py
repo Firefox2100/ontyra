@@ -88,6 +88,42 @@ async def test_shared_token_actor_kind_is_server_controlled(make_app) -> None:
     assert caller.actor.kind == "agent"
 
 
+async def test_the_agent_token_makes_its_holder_an_agent_whatever_it_claims(make_app) -> None:
+    person, agent = "person-token-for-tests-0123456789", "agent-token-for-tests-0123456789"
+    app: Application = await make_app(
+        auth=AuthSettings(token=SecretStr(person), agent_token=SecretStr(agent))
+    )
+    assert app.auth.required
+    as_agent = await app.auth.authenticate(agent)
+    as_person = await app.auth.authenticate(person)
+    assert as_agent is not None and as_person is not None
+    claimed = await app.auth.caller(as_agent, label="me", kind="human", harness="test")
+    assert claimed.actor.kind == "agent"
+    own = await app.auth.caller(as_person, label="me", kind="agent", harness="test")
+    assert own.actor.kind == "human"
+    assert await app.auth.authenticate("other-token-for-tests-0123456789") is None
+
+
+async def test_the_agent_token_is_checked_at_start() -> None:
+    agent = SecretStr("agent-token-for-tests-0123456789")
+    with pytest.raises(ValueError, match=r"needs auth\.token"):
+        AuthSettings(agent_token=agent)
+    with pytest.raises(ValueError, match="must differ"):
+        AuthSettings(token=agent, agent_token=agent)
+    with pytest.raises(ValueError, match="single-user mode"):
+        AuthSettings(
+            multi_user=True,
+            admin_token=SecretStr("admin-token-for-tests-0123456789"),
+            agent_token=agent,
+        )
+    with pytest.raises(ValueError, match="32 characters"):
+        AuthSettings(
+            token=SecretStr("person-token-for-tests-0123456789"), agent_token=SecretStr("short")
+        )
+    blank = AuthSettings(token=SecretStr("person-token-for-tests-0123456789"), agent_token="")  # type: ignore[arg-type]
+    assert blank.agent_token is None
+
+
 async def test_one_account_has_several_credentials_with_their_own_kind(multi: Application) -> None:
     me = await as_user(multi, "alice", "me", "human")
     codex = await as_user(multi, "alice", "codex", "agent")
@@ -247,7 +283,7 @@ async def test_single_user_mode_has_no_accounts() -> None:
 
     auth = AuthService(None, None, None, token="x" * 20)  # type: ignore[arg-type]
     assert auth.required and not auth.multi_user
-    assert await auth.authenticate("x" * 20) == Principal()
+    assert await auth.authenticate("x" * 20) == Principal(kind="human")
     assert await auth.authenticate("y" * 20) is None
     with pytest.raises(errors.NotFoundError):
         await auth.list_users()

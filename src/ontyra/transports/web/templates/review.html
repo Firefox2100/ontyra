@@ -1,52 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Review{% endblock %}
+{% block title %}{{ _("Review") }}{% endblock %}
 {% block body %}
-<h1>Review</h1>
-<h2>Proposals ({{ proposals|length }})</h2>
+<h1>{{ _("Review") }}</h1>
+<h2>{% trans n=proposals|length %}Proposals ({{ n }}){% endtrans %}</h2>
 {% if proposals|length > 1 %}<form method="post" action="/ui/proposals/overlay" id="bulk" class="card small">
-  <b>Bulk edit</b> the checked proposals (their add/revise ops get the same fields, as a new version each):
-  <label>Scope <select name="scope"><option value="">unchanged</option><option>contextual</option><option>universal</option><option>topical</option><option>reference</option></select></label>
-  <label>Expires at <input type="text" name="expires_at" placeholder="ISO date/time"></label>
-  <label>Anchor <input type="text" name="anchor" placeholder="add anchor URI"></label>
-  <label>About <input type="text" name="about" placeholder="concept ids"></label>
-  <button>Apply to checked</button></form>{% endif %}
+  {% trans %}<b>Bulk edit</b> the checked proposals (their add/revise ops get the same fields, as a new version each):{% endtrans %}
+  <label>{{ _("Scope") }} <select name="scope"><option value="">{{ _("unchanged") }}</option>{% for s in ('contextual', 'universal', 'topical', 'reference') %}<option value="{{ s }}">{{ label(s) }}</option>{% endfor %}</select></label>
+  <label>{{ _("Expires at") }} <input type="text" name="expires_at" placeholder="{{ _('ISO date/time') }}"></label>
+  <label>{{ _("Anchor") }} <input type="text" name="anchor" placeholder="{{ _('add anchor URI') }}"></label>
+  <label>{{ _("About") }} <input type="text" name="about" placeholder="{{ _('concept ids') }}"></label>
+  <button>{{ _("Apply to checked") }}</button></form>{% endif %}
 {% for p in proposals %}
 <div class="card">
-  <div class="row">{% if proposals|length > 1 %}<input type="checkbox" name="ids" value="{{ p.id.id }}" form="bulk" aria-label="select">{% endif %}<a href="/ui/proposals/{{ p.id.id }}"><b>{{ p.ops|length }} op{{ '' if p.ops|length == 1 else 's' }}</b></a>
-    {% if p.status == 'changes_requested' %}<span class="tag warn">changes requested</span>{% endif %}
+  <div class="row">{% if proposals|length > 1 %}<input type="checkbox" name="ids" value="{{ p.id.id }}" form="bulk" aria-label="{{ _('select') }}">{% endif %}<a href="/ui/proposals/{{ p.id.id }}"><b>{% trans count=p.ops|length %}{{ count }} op{% pluralize %}{{ count }} ops{% endtrans %}</b></a>
+    {% if p.status == 'changes_requested' %}<span class="tag warn">{{ label('changes_requested') }}</span>{% endif %}
     <span class="tag">{{ p.decision_reason }}</span>
     <span class="muted small">{{ p.submitted_at.strftime('%Y-%m-%d %H:%M') }}</span></div>
   {% if p.note %}<div class="muted small">{{ p.note }}</div>{% endif %}
   <div class="row" style="margin-top:10px">
-    <form class="inline" method="post" action="/ui/proposals/{{ p.id.id }}/approve"><button class="go">Approve</button></form>
+    <form class="inline" method="post" action="/ui/proposals/{{ p.id.id }}/approve"><button class="go">{{ _("Approve") }}</button></form>
     <form class="inline" method="post" action="/ui/proposals/{{ p.id.id }}/reject">
-      <label>Reason <input type="text" name="reason" placeholder="optional"></label><button class="no">Reject</button></form>
-    <a class="small" href="/ui/proposals/{{ p.id.id }}">details</a>
+      <label>{{ _("Reason") }} <input type="text" name="reason" placeholder="{{ _('optional') }}"></label><button class="no">{{ _("Reject") }}</button></form>
+    <a class="small" href="/ui/proposals/{{ p.id.id }}">{{ _("details") }}</a>
   </div>
 </div>
-{% else %}<div class="empty">Nothing waiting.</div>{% endfor %}
+{% else %}<div class="empty">{{ _("Nothing waiting.") }}</div>{% endfor %}
 
-<h2>Ontology changes ({{ changes|length }})</h2>
+<h2>{% trans n=changes|length %}Ontology changes ({{ n }}){% endtrans %}</h2>
 {% for c in changes %}
 <div class="card">
-  <div class="row"><span class="tag">{{ c.op }}</span>{% if c.status == 'changes_requested' %}<span class="tag warn">changes requested</span>{% endif %}<span class="muted small">v{{ c.version or 1 }}</span><b>{{ c.change | tojson }}</b></div>
+  <div class="row"><span class="tag">{{ c.op }}</span>{% if c.status == 'changes_requested' %}<span class="tag warn">{{ label('changes_requested') }}</span>{% endif %}<span class="muted small">v{{ c.version or 1 }}</span><b>{{ c.change | tojson }}</b></div>
   <div class="small">{{ c.rationale }}</div>
   {% set fx = effects.get(c.id | string) %}{% if fx %}{% for line in fx.summary %}<div class="small">→ {{ line }}</div>{% endfor %}
-  {% for cid, n in fx.memories.items() %}{% if n %}<div class="small muted">{{ n }} live memor{{ 'y' if n == 1 else 'ies' }} affected through this concept</div>{% endif %}{% endfor %}{% endif %}
-  {% for cm in c.comments or [] %}<div class="small"><span class="tag warn">comment</span> {{ cm.text }}</div>{% endfor %}
-  {% for a in c.advice %}<div class="small"><span class="tag warn">advice</span> {{ a }}</div>{% endfor %}
+  {% for cid, n in fx.memories.items() %}{% if n %}<div class="small muted">{% trans count=n %}{{ count }} live memory affected through this concept{% pluralize %}{{ count }} live memories affected through this concept{% endtrans %}</div>{% endif %}{% endfor %}{% endif %}
+  {% for cm in c.comments or [] %}<div class="small"><span class="tag warn">{{ _("comment") }}</span> {{ cm.text }}</div>{% endfor %}
+  {% for a in c.advice %}<div class="small"><span class="tag warn">{{ _("advice") }}</span> {{ a }}</div>{% endfor %}
   <div class="row" style="margin-top:10px">
-    <form class="inline" method="post" action="/ui/ontology/changes/{{ c.id.id }}/approve"><button class="go">Approve</button></form>
+    <form class="inline" method="post" action="/ui/ontology/changes/{{ c.id.id }}/approve"><button class="go">{{ _("Approve") }}</button></form>
     <form class="inline" method="post" action="/ui/ontology/changes/{{ c.id.id }}/reject">
-      <label>Reason <input type="text" name="reason" placeholder="optional"></label><button class="no">Reject</button></form>
+      <label>{{ _("Reason") }} <input type="text" name="reason" placeholder="{{ _('optional') }}"></label><button class="no">{{ _("Reject") }}</button></form>
     <form class="inline" method="post" action="/ui/ontology/changes/{{ c.id.id }}/request-changes">
-      <label>Requested change <input type="text" name="comment" placeholder="what should change" required></label><button>Request changes</button></form>
+      <label>{{ _("Requested change") }} <input type="text" name="comment" placeholder="{{ _('what should change') }}" required></label><button>{{ _("Request changes") }}</button></form>
   </div>
 </div>
-{% else %}<div class="empty">Nothing waiting.</div>{% endfor %}
+{% else %}<div class="empty">{{ _("Nothing waiting.") }}</div>{% endfor %}
 
-{% if recent %}<h2>Recent ontology changes</h2>
-<div class="card"><table><thead><tr><th>Status</th><th>Operation</th><th>Rationale</th></tr></thead><tbody>{% for c in recent %}
-<tr><td><span class="tag {{ 'ok' if c.status == 'applied' else '' }}">{{ c.status }}</span></td><td>{{ c.op }}</td>
+{% if recent %}<h2>{{ _("Recent ontology changes") }}</h2>
+<div class="card"><table><thead><tr><th>{{ _("Status") }}</th><th>{{ _("Operation") }}</th><th>{{ _("Rationale") }}</th></tr></thead><tbody>{% for c in recent %}
+<tr><td><span class="tag {{ 'ok' if c.status == 'applied' else '' }}">{{ label(c.status) }}</span></td><td>{{ c.op }}</td>
 <td class="small">{{ c.rationale }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
 {% endblock %}

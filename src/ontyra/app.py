@@ -167,6 +167,7 @@ class Application:
         actors = ActorService(store, now, settings.actor_trust)
         token = settings.auth.token
         admin_token = settings.auth.admin_token
+        agent_token = settings.auth.agent_token
         reranking = RerankTrainingService(
             store,
             feedback,
@@ -206,6 +207,7 @@ class Application:
                 token=token.get_secret_value() if token else None,
                 admin_token=admin_token.get_secret_value() if admin_token else None,
                 single_user_kind=settings.auth.single_user_kind,
+                agent_token=agent_token.get_secret_value() if agent_token else None,
             ),
             memory=memory,
             ontology=ontology,
@@ -380,5 +382,9 @@ def create_rest_app(settings: Settings | None = None) -> FastAPI:
         ui_allowed_origins=cfg.auth.ui_allowed_origins,
         max_body_bytes=cfg.server.max_body_bytes,
     )
+    if cfg.ui.enabled:
+        from ontyra.transports.web.i18n import LanguageMiddleware
+
+        app.add_middleware(LanguageMiddleware)
     holder["app"] = app
     return app

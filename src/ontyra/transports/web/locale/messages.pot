@@ -1,0 +1,1380 @@
+#, python-format
+msgid ""
+"%(active)s active of %(total)s events (%(trainable)s can train, "
+"%(scored)s with lane scores)."
+msgstr ""
+
+#, python-format
+msgid ""
+"%(concepts)s concepts · %(edges)s live relations · %(findings)s "
+"finding(s). Read-only: nothing is fixed automatically."
+msgstr ""
+
+#, python-format
+msgid "%(count)s change waiting for human review."
+msgid_plural "%(count)s changes waiting for human review."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(count)s live memory affected through this concept"
+msgid_plural "%(count)s live memories affected through this concept"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(count)s live memory directly about it"
+msgid_plural "%(count)s live memories directly about it"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(count)s ontology change waiting"
+msgid_plural "%(count)s ontology changes waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(count)s op"
+msgid_plural "%(count)s ops"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(count)s proposal waiting for review"
+msgid_plural "%(count)s proposals waiting for review"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(how)s for “%(query)s”"
+msgstr ""
+
+#, python-format
+msgid "%(n)s memory"
+msgstr ""
+
+#, python-format
+msgid "%(n)s ontology"
+msgstr ""
+
+#, python-format
+msgid "%(n)s open"
+msgstr ""
+
+#, python-format
+msgid "%(n)s reports in all"
+msgstr ""
+
+#, python-format
+msgid "%(n)s review task opened."
+msgid_plural "%(n)s review tasks opened."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-format
+msgid "%(n)s shown"
+msgstr ""
+
+#, python-format
+msgid "%(n)s tokens"
+msgstr ""
+
+#, python-format
+msgid ""
+"%(new)s new, %(queued)s already queued, %(closed)s closed, %(reopened)s "
+"reopened"
+msgstr ""
+
+#, python-format
+msgid "%(signals)s — no such concept; an agent can propose it."
+msgstr ""
+
+#, python-format
+msgid "(canary %(base)s → %(scored)s)"
+msgstr ""
+
+msgid ""
+"<b>Bulk edit</b> the checked proposals (their add/revise ops get the same"
+" fields, as a new version each):"
+msgstr ""
+
+msgid "A memory expires soon"
+msgstr ""
+
+msgid "A memory has expired"
+msgstr ""
+
+#, python-format
+msgid "A memory was reported %(how)s"
+msgstr ""
+
+msgid ""
+"A preview: no session is sent, so no real session's ledger is touched, "
+"and the look is not counted as a use — ask twice and the answer stays the"
+" same."
+msgstr ""
+
+#, python-format
+msgid "A source this memory cites was reported %(how)s"
+msgstr ""
+
+msgid "About"
+msgstr ""
+
+msgid "Action"
+msgstr ""
+
+msgid "Active memories"
+msgstr ""
+
+msgid "Add aliases"
+msgstr ""
+
+msgid "Aliases (comma separated)"
+msgstr ""
+
+msgid "Allow my feedback in training again"
+msgstr ""
+
+msgid "Allow these memories to appear again"
+msgstr ""
+
+msgid "Anchor"
+msgstr ""
+
+msgid "Applicable"
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "Apply to checked"
+msgstr ""
+
+msgid "Approval checks the change against current data before applying it."
+msgstr ""
+
+msgid "Approve"
+msgstr ""
+
+msgid "Approve selected (and what they need)"
+msgstr ""
+
+msgid "Approve, reject, or request changes."
+msgstr ""
+
+msgid "As injected"
+msgstr ""
+
+msgid "Asked:"
+msgstr ""
+
+msgid "Back to proposal"
+msgstr ""
+
+msgid "Browse memories"
+msgstr ""
+
+msgid "Calibration"
+msgstr ""
+
+msgid "Calls"
+msgstr ""
+
+msgid "Change it"
+msgstr ""
+
+msgid "Change the ontology"
+msgstr ""
+
+msgid "Clear shown markers"
+msgstr ""
+
+msgid ""
+"Clear the matching delivery markers. The stored memories and their "
+"history are not changed."
+msgstr ""
+
+msgid "Comments"
+msgstr ""
+
+msgid "Common tasks"
+msgstr ""
+
+msgid "Concept"
+msgstr ""
+
+msgid "Concept ID"
+msgstr ""
+
+msgid "Concepts"
+msgstr ""
+
+msgid "Console"
+msgstr ""
+
+msgid "Console ready"
+msgstr ""
+
+msgid "Console status"
+msgstr ""
+
+msgid "Context"
+msgstr ""
+
+#, python-format
+msgid "Cosine %(cosine)s"
+msgstr ""
+
+msgid "Credential token"
+msgstr ""
+
+msgid "Decision"
+msgstr ""
+
+msgid "Decisions"
+msgstr ""
+
+msgid "Definition"
+msgstr ""
+
+msgid "Delivered"
+msgstr ""
+
+msgid "Deliveries"
+msgstr ""
+
+msgid "Delivery history"
+msgstr ""
+
+msgid "Delivery ledger for this session"
+msgstr ""
+
+msgid "Done."
+msgstr ""
+
+msgid "Duplicates, contradictions, stale sources, and expiry checks."
+msgstr ""
+
+msgid "Evidence"
+msgstr ""
+
+msgid "Expires at"
+msgstr ""
+
+msgid "Feedback"
+msgstr ""
+
+msgid "Feedback examples"
+msgstr ""
+
+msgid "Fields"
+msgstr ""
+
+msgid "Filter"
+msgstr ""
+
+msgid "Filter active records and open revision history."
+msgstr ""
+
+msgid "Filter by session or workspace before clearing delivery markers."
+msgstr ""
+
+msgid "Findings"
+msgstr ""
+
+msgid "From parent"
+msgstr ""
+
+msgid "Handle duplicates, stale sources, and expiry checks."
+msgstr ""
+
+msgid "Held for review."
+msgstr ""
+
+msgid "History"
+msgstr ""
+
+#, python-format
+msgid "How recall calls fared (last %(days)s days)"
+msgstr ""
+
+msgid "How to"
+msgstr ""
+
+msgid "Human caller"
+msgstr ""
+
+msgid "ISO date/time"
+msgstr ""
+
+msgid "Inspect"
+msgstr ""
+
+msgid "Inspect memories"
+msgstr ""
+
+msgid "Inspect operations, evidence, and validation findings."
+msgstr ""
+
+msgid "Into"
+msgstr ""
+
+msgid "Into (one per line: an existing concept, or a new label)"
+msgstr ""
+
+msgid "Investigation: versions and history"
+msgstr ""
+
+msgid "Is a (comma separated)"
+msgstr ""
+
+msgid "It stands"
+msgstr ""
+
+msgid "Keep my feedback out of training"
+msgstr ""
+
+msgid "Kept out of learning"
+msgstr ""
+
+msgid "Kind"
+msgstr ""
+
+msgid "Knowledge"
+msgstr ""
+
+msgid "Label"
+msgstr ""
+
+msgid "Label or alias"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Lift"
+msgstr ""
+
+msgid "Lifted."
+msgstr ""
+
+msgid "Links"
+msgstr ""
+
+msgid "Location"
+msgstr ""
+
+msgid "Look for new work"
+msgstr ""
+
+msgid "Look up"
+msgstr ""
+
+msgid "Look up a source"
+msgstr ""
+
+msgid "Maintenance"
+msgstr ""
+
+msgid "Maintenance tasks"
+msgstr ""
+
+msgid "Memories"
+msgstr ""
+
+msgid ""
+"Memories that cite a source. Agents write them and policy may commit them"
+" without a person\n"
+"looking: recall marks those <code>[unvetted]</code> (or leaves them out, "
+"when <code>MIN_VETTING</code> is\n"
+"<code>vetted</code>). Vet what you have confirmed, and record what you "
+"find when you go back to a source."
+msgstr ""
+
+msgid "Memory"
+msgstr ""
+
+msgid "Memory ID"
+msgstr ""
+
+msgid "Memory proposals"
+msgstr ""
+
+msgid "Merge into the oldest"
+msgstr ""
+
+msgid "Mode"
+msgstr ""
+
+msgid "Most likely to be wrong"
+msgstr ""
+
+msgid "Most likely to be wrong (everyone)"
+msgstr ""
+
+msgid "Must follow"
+msgstr ""
+
+msgid "Needs attention"
+msgstr ""
+
+msgid "New definition"
+msgstr ""
+
+msgid "New label"
+msgstr ""
+
+msgid "No active feedback yet."
+msgstr ""
+
+msgid "No calls recorded for this session."
+msgstr ""
+
+msgid "No changes."
+msgstr ""
+
+#, python-format
+msgid "No concepts match “%(term)s”. Agents propose them; see Review."
+msgstr ""
+
+msgid "No concepts. Agents propose them; see Review."
+msgstr ""
+
+msgid "No earlier versions."
+msgstr ""
+
+msgid "No findings."
+msgstr ""
+
+msgid "No live memory cites it."
+msgstr ""
+
+msgid "No memories match."
+msgstr ""
+
+msgid "No memory or ontology changes are waiting for review."
+msgstr ""
+
+msgid "No open maintenance work. Use “Look for new work” to scan."
+msgstr ""
+
+msgid "No recall calls recorded."
+msgstr ""
+
+msgid "No session"
+msgstr ""
+
+msgid "No source is flagged."
+msgstr ""
+
+msgid "Nobody is excluded."
+msgstr ""
+
+msgid "Note"
+msgstr ""
+
+msgid "Nothing came back: nothing cleared the relevance bar for this query."
+msgstr ""
+
+msgid "Nothing came back: this reader was already given it."
+msgstr ""
+
+msgid "Nothing came back: what matched does not apply at this location."
+msgstr ""
+
+msgid "Nothing delivered yet."
+msgstr ""
+
+msgid "Nothing waiting."
+msgstr ""
+
+msgid "Nothing waits for vetting."
+msgstr ""
+
+#, python-format
+msgid "Nothing was delivered (%(why)s)."
+msgstr ""
+
+msgid "Nothing was delivered."
+msgstr ""
+
+msgid "Ontology"
+msgstr ""
+
+msgid "Ontology change history"
+msgstr ""
+
+#, python-format
+msgid "Ontology changes (%(n)s)"
+msgstr ""
+
+msgid "Ontology health"
+msgstr ""
+
+msgid "Ontology history"
+msgstr ""
+
+msgid ""
+"Ontyra records which memories each session or workspace has already "
+"received. Those memories are normally omitted from later recall, so a "
+"relevant answer may be silent after it has been delivered once."
+msgstr ""
+
+msgid "Open replacement"
+msgstr ""
+
+msgid "Open review and maintenance work"
+msgstr ""
+
+msgid "Open review queue"
+msgstr ""
+
+msgid "Open tasks"
+msgstr ""
+
+msgid "Open the view for the work you need to do"
+msgstr ""
+
+msgid "Operation"
+msgstr ""
+
+msgid "Operations"
+msgstr ""
+
+msgid "Opted back in."
+msgstr ""
+
+msgid "Opted out of training."
+msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Paste a human credential's token (or the single-user token)."
+msgstr ""
+
+msgid "Pending changes and available next actions"
+msgstr ""
+
+msgid ""
+"Per operation and how it was called: <code>hook</code> is a harness's "
+"push, <code>tool</code> or <code>mcp</code> the agent's own call, "
+"<code>console</code> this page's playground, <code>rest</code> any other "
+"client, <code>unknown</code> was recorded before calls were labelled. A "
+"call that came back silent, or asked what the session had already asked, "
+"was not needed. Calls without a session cannot be deduplicated by the "
+"ledger. <em>Used</em> counts calls whose memory was later marked applied "
+"or helpful. Recorded traces are pruned, so older days are missing."
+msgstr ""
+
+msgid "Policy applies to writes"
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "Preview results for a query, location, and signals."
+msgstr ""
+
+msgid "Preview structural effects before approval."
+msgstr ""
+
+msgid "Proposal"
+msgstr ""
+
+msgid "Proposal versions"
+msgstr ""
+
+#, python-format
+msgid "Proposals (%(n)s)"
+msgstr ""
+
+msgid "Put back"
+msgstr ""
+
+msgid "Put back."
+msgstr ""
+
+msgid "Quarantine"
+msgstr ""
+
+msgid "Quarantined."
+msgstr ""
+
+msgid "Query"
+msgstr ""
+
+msgid "Rationale"
+msgstr ""
+
+msgid "Reason"
+msgstr ""
+
+msgid "Recall"
+msgstr ""
+
+msgid "Recall playground"
+msgstr ""
+
+msgid "Recent ontology changes"
+msgstr ""
+
+msgid "Recently closed"
+msgstr ""
+
+msgid "Record"
+msgstr ""
+
+#, python-format
+msgid "Recorded: %(state)s."
+msgstr ""
+
+msgid "Reject"
+msgstr ""
+
+msgid "Reject selected (and what needs them)"
+msgstr ""
+
+msgid "Relation"
+msgstr ""
+
+msgid "Relations"
+msgstr ""
+
+msgid "Remove aliases"
+msgstr ""
+
+msgid "Repeated"
+msgstr ""
+
+msgid "Replaced by (optional)"
+msgstr ""
+
+msgid "Reported"
+msgstr ""
+
+msgid "Request changes"
+msgstr ""
+
+msgid "Requested change"
+msgstr ""
+
+msgid "Resolve memory condition work"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+msgid "Retract it"
+msgstr ""
+
+msgid "Rev"
+msgstr ""
+
+msgid "Revert"
+msgstr ""
+
+msgid "Review"
+msgstr ""
+
+msgid "Review changes"
+msgstr ""
+
+msgid "Review status"
+msgstr ""
+
+msgid "Revision"
+msgstr ""
+
+msgid "Revision ID"
+msgstr ""
+
+msgid "Run"
+msgstr ""
+
+msgid "Run maintenance"
+msgstr ""
+
+msgid ""
+"Say the same thing better. If the meaning changes, define a new concept "
+"and deprecate this one."
+msgstr ""
+
+msgid ""
+"Scans for duplicates and changed values; nothing is merged until you "
+"choose."
+msgstr ""
+
+msgid "Scope"
+msgstr ""
+
+msgid "Score layer:"
+msgstr ""
+
+msgid "Session"
+msgstr ""
+
+#, python-format
+msgid ""
+"Session <code>%(session)s</code>. Every recall, briefing and check it "
+"made, oldest first,\n"
+"with what came back and what was reported about it. Recorded traces are "
+"pruned, so an old session may be incomplete."
+msgstr ""
+
+msgid "Sign in"
+msgstr ""
+
+msgid "Sign out"
+msgstr ""
+
+msgid "Signals"
+msgstr ""
+
+msgid "Silent"
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Source (becomes an alias, deprecated)"
+msgstr ""
+
+msgid "Source URI"
+msgstr ""
+
+msgid "Sources reported changed or missing"
+msgstr ""
+
+msgid "State"
+msgstr ""
+
+msgid "State and reasons"
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Switch"
+msgstr ""
+
+msgid "Target"
+msgstr ""
+
+msgid "Task"
+msgstr ""
+
+msgid "Tasks"
+msgstr ""
+
+msgid "Technical details"
+msgstr ""
+
+msgid "Test recall"
+msgstr ""
+
+msgid "Text"
+msgstr ""
+
+msgid "That is an agent credential. Sign in with a human credential."
+msgstr ""
+
+msgid "That token is not valid."
+msgstr ""
+
+msgid "The memories above have review tasks: <a href=\"/ui/tasks\">Tasks</a>."
+msgstr ""
+
+msgid "The newer replaces the older"
+msgstr ""
+
+msgid "The oldest memory is kept."
+msgstr ""
+
+msgid "The same statement with a different value"
+msgstr ""
+
+#, python-format
+msgid "These %(n)s memories say the same thing"
+msgstr ""
+
+msgid "They differ"
+msgstr ""
+
+msgid "This concept was replaced."
+msgstr ""
+
+msgid "This concept was split into"
+msgstr ""
+
+msgid ""
+"This console acts through the configured human caller. In open mode, keep"
+" the daemon on localhost."
+msgstr ""
+
+msgid ""
+"This daemon does not require a sign-in. <a href=\"/ui/\">Open the "
+"console</a>."
+msgstr ""
+
+msgid "This prevents unrelated readers from receiving the same memories again."
+msgstr ""
+
+msgid "To parent"
+msgstr ""
+
+msgid "Trace ID"
+msgstr ""
+
+msgid "Unavailable memory"
+msgstr ""
+
+msgid "Unknown scope."
+msgstr ""
+
+msgid "Unknown state."
+msgstr ""
+
+msgid "Used"
+msgstr ""
+
+msgid "Version"
+msgstr ""
+
+msgid "Vet"
+msgstr ""
+
+msgid "Veto"
+msgstr ""
+
+msgid "Vetoed"
+msgstr ""
+
+msgid "Vetoed: it no longer counts."
+msgstr ""
+
+msgid "Vetted: recall no longer marks it."
+msgstr ""
+
+msgid "Via"
+msgstr ""
+
+#, python-format
+msgid "Waiting to be vetted (%(n)s)"
+msgstr ""
+
+msgid "Was it right?"
+msgstr ""
+
+msgid ""
+"What recall learns from. Review the examples most likely to be mistakes "
+"and veto them: a vetoed example stops counting for the score layer and "
+"for any training, and stays out if it is sent again."
+msgstr ""
+
+msgid "What this session was shown"
+msgstr ""
+
+msgid "What was delivered"
+msgstr ""
+
+msgid "Why"
+msgstr ""
+
+msgid "Workspace"
+msgstr ""
+
+msgid ""
+"You can scan for maintenance work, browse stored memories, or test recall"
+" with a specific query and location."
+msgstr ""
+
+msgid "Your own score layer keeps using it."
+msgstr ""
+
+msgid "a message, as the user would send it"
+msgstr ""
+
+msgid "active"
+msgstr ""
+
+msgid "add anchor URI"
+msgstr ""
+
+#, python-format
+msgid "added %(added)s"
+msgstr ""
+
+msgid "advice"
+msgstr ""
+
+#, python-format
+msgid "affected concept %(n)s"
+msgstr ""
+
+msgid "agent"
+msgstr ""
+
+msgid "aliases:"
+msgstr ""
+
+msgid "all kinds"
+msgstr ""
+
+msgid "already delivered"
+msgstr ""
+
+msgid "anchor"
+msgstr ""
+
+msgid "anchors:"
+msgstr ""
+
+msgid "applied"
+msgstr ""
+
+msgid "approved"
+msgstr ""
+
+msgid "auto"
+msgstr ""
+
+msgid "back"
+msgstr ""
+
+msgid "briefing"
+msgstr ""
+
+#, python-format
+msgid "by %(who)s"
+msgstr ""
+
+msgid "cannot apply"
+msgstr ""
+
+msgid "caution"
+msgstr ""
+
+msgid "caveat"
+msgstr ""
+
+msgid "change history"
+msgstr ""
+
+msgid "changed"
+msgstr ""
+
+msgid "changes requested"
+msgstr ""
+
+#, python-format
+msgid "changes that touched it (%(n)s)"
+msgstr ""
+
+msgid "cited:"
+msgstr ""
+
+msgid "claimed"
+msgstr ""
+
+msgid "comment"
+msgstr ""
+
+msgid "committed"
+msgstr ""
+
+msgid "concept ids"
+msgstr ""
+
+msgid "concept name or ID"
+msgstr ""
+
+msgid "consolidate"
+msgstr ""
+
+msgid "contextual"
+msgstr ""
+
+msgid "corrected"
+msgstr ""
+
+msgid "decision"
+msgstr ""
+
+msgid "defer"
+msgstr ""
+
+msgid "deferred"
+msgstr ""
+
+msgid "deprecate"
+msgstr ""
+
+msgid "deprecated"
+msgstr ""
+
+msgid "details"
+msgstr ""
+
+msgid "directive"
+msgstr ""
+
+msgid "distinct"
+msgstr ""
+
+msgid "done"
+msgstr ""
+
+msgid "edit"
+msgstr ""
+
+msgid "ended"
+msgstr ""
+
+msgid "error"
+msgstr ""
+
+msgid "event"
+msgstr ""
+
+msgid "expired"
+msgstr ""
+
+#, python-format
+msgid "expires %(at)s"
+msgstr ""
+
+msgid "expiry check"
+msgstr ""
+
+msgid "fact"
+msgstr ""
+
+msgid "file://host/path — this place and below"
+msgstr ""
+
+#, python-format
+msgid "for “%(query)s” · %(kind)s feedback · %(at)s"
+msgstr ""
+
+msgid "health check"
+msgstr ""
+
+msgid "helpful"
+msgstr ""
+
+msgid "human"
+msgstr ""
+
+msgid "info"
+msgstr ""
+
+msgid "irrelevant"
+msgstr ""
+
+msgid "keep"
+msgstr ""
+
+msgid "label or alias"
+msgstr ""
+
+msgid "lesson"
+msgstr ""
+
+msgid "location URIs, comma separated (file://host/path)"
+msgstr ""
+
+msgid "merge"
+msgstr ""
+
+msgid "merge held for review"
+msgstr ""
+
+msgid "merge into…"
+msgstr ""
+
+msgid "missed"
+msgstr ""
+
+msgid "missing"
+msgstr ""
+
+#, python-format
+msgid "model %(model)s, disagreement %(gap)s"
+msgstr ""
+
+msgid "must"
+msgstr ""
+
+#, python-format
+msgid "needs op %(ops)s"
+msgstr ""
+
+msgid "never checked"
+msgstr ""
+
+msgid "new concept"
+msgstr ""
+
+msgid "newer"
+msgstr ""
+
+msgid "no earlier versions recorded."
+msgstr ""
+
+msgid "no match"
+msgstr ""
+
+msgid "none"
+msgstr ""
+
+msgid "not applicable"
+msgstr ""
+
+msgid "obsolete"
+msgstr ""
+
+msgid "off"
+msgstr ""
+
+msgid "ok"
+msgstr ""
+
+msgid "older"
+msgstr ""
+
+msgid "only mine"
+msgstr ""
+
+#, python-format
+msgid "op %(n)s"
+msgstr ""
+
+msgid "open"
+msgstr ""
+
+msgid "open affected concept"
+msgstr ""
+
+msgid "open it to revise"
+msgstr ""
+
+msgid "optional"
+msgstr ""
+
+msgid "outdated"
+msgstr ""
+
+msgid "owner"
+msgstr ""
+
+msgid "parked"
+msgstr ""
+
+msgid "pending"
+msgstr ""
+
+msgid "prefer"
+msgstr ""
+
+msgid "preview"
+msgstr ""
+
+msgid "procedure"
+msgstr ""
+
+msgid "raw"
+msgstr ""
+
+msgid "reason"
+msgstr ""
+
+msgid "reason (optional)"
+msgstr ""
+
+msgid "reason for the others / for rejecting"
+msgstr ""
+
+msgid "recall"
+msgstr ""
+
+msgid "reference"
+msgstr ""
+
+msgid "rejected"
+msgstr ""
+
+msgid "relate"
+msgstr ""
+
+msgid "related concept"
+msgstr ""
+
+msgid "reparent"
+msgstr ""
+
+msgid "restore a version"
+msgstr ""
+
+msgid "retract"
+msgstr ""
+
+msgid "retracted"
+msgstr ""
+
+msgid "reverted"
+msgstr ""
+
+msgid "review contradiction"
+msgstr ""
+
+msgid "review feedback"
+msgstr ""
+
+msgid "review ontology change"
+msgstr ""
+
+msgid "review proposal"
+msgstr ""
+
+msgid "review source"
+msgstr ""
+
+msgid "review stale dependent"
+msgstr ""
+
+msgid "revise"
+msgstr ""
+
+#, python-format
+msgid "revision %(seq)s · confidence %(confidence)s · lifecycle %(lifecycle)s"
+msgstr ""
+
+#, python-format
+msgid "scheme %(scheme)s · value type %(value_type)s"
+msgstr ""
+
+#, python-format
+msgid "score %(score)s · relevance %(relevance)s"
+msgstr ""
+
+msgid "select"
+msgstr ""
+
+#, python-format
+msgid "selected %(scope)s"
+msgstr ""
+
+msgid "should"
+msgstr ""
+
+msgid "show deprecated"
+msgstr ""
+
+msgid "show everyone’s"
+msgstr ""
+
+msgid "source"
+msgstr ""
+
+msgid "source (actor)"
+msgstr ""
+
+msgid "split"
+msgstr ""
+
+msgid "stale"
+msgstr ""
+
+#, python-format
+msgid "submitted %(at)s · policy: %(reason)s"
+msgstr ""
+
+#, python-format
+msgid "successor %(n)s"
+msgstr ""
+
+msgid "supersede"
+msgstr ""
+
+msgid "superseded"
+msgstr ""
+
+msgid "task"
+msgstr ""
+
+#, python-format
+msgid "the model says %(same)s"
+msgstr ""
+
+msgid "the reader's session id"
+msgstr ""
+
+msgid "topical"
+msgstr ""
+
+msgid "unchanged"
+msgstr ""
+
+msgid "universal"
+msgstr ""
+
+msgid "unknown"
+msgstr ""
+
+msgid "unknown signals"
+msgstr ""
+
+msgid "unrelate"
+msgstr ""
+
+#, python-format
+msgid "valid until %(until)s"
+msgstr ""
+
+#, python-format
+msgid "version %(n)s"
+msgstr ""
+
+#, python-format
+msgid "versions (%(n)s)"
+msgstr ""
+
+msgid "vetted"
+msgstr ""
+
+msgid "view the last related change"
+msgstr ""
+
+msgid "warning"
+msgstr ""
+
+msgid "what should change"
+msgstr ""
+
+msgid "what you found (optional)"
+msgstr ""
+
+msgid "why (optional)"
+msgstr ""
+
+msgid "why it stands (optional)"
+msgstr ""
+
+msgid "why revert"
+msgstr ""
+
+msgid "why they differ (optional)"
+msgstr ""
+
+msgid "withdrawn"
+msgstr ""
+
+msgid "wrong"
+msgstr ""
+

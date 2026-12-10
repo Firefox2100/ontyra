@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Memories{% endblock %}
+{% block title %}{{ _("Memories") }}{% endblock %}
 {% block body %}
-<h1>Memories</h1>
+<h1>{{ _("Memories") }}</h1>
 <form class="row" method="get" action="/ui/memories" style="margin-bottom:14px">
-  <label>Kind <select name="kind"><option value="">all kinds</option>{% for k in kinds %}<option {{ 'selected' if k == kind }}>{{ k }}</option>{% endfor %}</select></label>
-  <label>Status <select name="status">{% for s in statuses %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}</select></label>
-  <label style="flex:1">Location <input type="text" name="uri" value="{{ uri }}" placeholder="file://host/path — this place and below" style="width:100%"></label>
-  <button>Filter</button><span class="muted small">{{ rows|length }} shown</span>
+  <label>{{ _("Kind") }} <select name="kind"><option value="">{{ _("all kinds") }}</option>{% for k in kinds %}<option value="{{ k }}" {{ 'selected' if k == kind }}>{{ label(k) }}</option>{% endfor %}</select></label>
+  <label>{{ _("Status") }} <select name="status">{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ label(s) }}</option>{% endfor %}</select></label>
+  <label style="flex:1">{{ _("Location") }} <input type="text" name="uri" value="{{ uri }}" placeholder="{{ _('file://host/path — this place and below') }}" style="width:100%"></label>
+  <button>{{ _("Filter") }}</button><span class="muted small">{% trans n=rows|length %}{{ n }} shown{% endtrans %}</span>
 </form>
 <div class="card"><table>
-<tr><th>Kind</th><th>Text</th><th>Rev</th></tr>
+<tr><th>{{ _("Kind") }}</th><th>{{ _("Text") }}</th><th>{{ _("Rev") }}</th></tr>
 {% for m in rows %}
-<tr><td><span class="tag {{ 'must' if m.content.get('strength') == 'must' }}">{{ m.kind }}{% if m.content.get('strength') %} · {{ m.content.get('strength') }}{% endif %}</span></td>
-<td><a href="/ui/memories/{{ m.memory.id }}">{{ m.text }}</a>{% if m.stale %} <span class="tag warn">stale</span>{% endif %}</td>
+<tr><td><span class="tag {{ 'must' if m.content.get('strength') == 'must' }}">{{ label(m.kind) }}{% if m.content.get('strength') %} · {{ label(m.content.get('strength')) }}{% endif %}</span></td>
+<td><a href="/ui/memories/{{ m.memory.id }}">{{ m.text }}</a>{% if m.stale %} <span class="tag warn">{{ _("stale") }}</span>{% endif %}</td>
 <td class="muted">{{ m.seq }}</td></tr>
-{% else %}<tr><td colspan="3" class="empty">No memories match.</td></tr>{% endfor %}
+{% else %}<tr><td colspan="3" class="empty">{{ _("No memories match.") }}</td></tr>{% endfor %}
 </table></div>
 {% endblock %}

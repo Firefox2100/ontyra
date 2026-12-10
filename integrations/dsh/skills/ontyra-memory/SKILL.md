@@ -135,6 +135,23 @@ When you read a file, page or paper and reach a conclusion worth keeping, store 
 the source changes. If a similar fact exists, `revise` it with the new source: a second independent
 source corroborates it. Add `scope: "contextual"` to a sourced fact that must be delivered unasked.
 
+### Ingesting whole documents (`ontyra-ingest`)
+
+To store what a whole document says (a datasheet, paper, manual, a folder of notes), do not write
+the facts one by one: run the `ontyra-ingest` command in your shell. It is a separate client the
+user installs (not a direct API call, so the rule above does not forbid it). Only when the user
+asks for a document to be ingested, or agrees when you offer:
+- If `ontyra-ingest` is not on the PATH, say so and stop; do not install it or call the daemon
+  yourself. It reads its daemon address, token and model from the environment.
+- It calls a language model for every chunk: a long document takes minutes. Tell the user what you
+  will ingest first, and try `--dry-run` on one file when unsure what will come out.
+- Run `ontyra-ingest run <files or folder>` in the background where your shell allows it; add
+  `--parser grobid` for a scholarly paper or `--parser mineru` for a laid-out PDF only when the
+  user has those services, and `--topic` with what the documents are about. A repeated run is safe:
+  finished work is not redone.
+- Report the line it prints per file: statements grounded in the text out of those extracted,
+  and how many were committed, held for review, refused or failed. The facts are reference material: look them up with `ontyra_consult` afterwards, not `ontyra_recall`.
+
 ## Concepts and the ontology
 
 `about` and qualifiers use concept ids. Look a term up with `ontyra_concepts` (label or alias) before

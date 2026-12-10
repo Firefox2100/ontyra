@@ -68,9 +68,12 @@ uri_path() {
 auth=()
 [ -n "${ONTYRA_TOKEN:-}" ] && auth=(-H "Authorization: Bearer $ONTYRA_TOKEN")
 
+# `X-Ontyra-Via: hook` files every call of this script under the harness's push in the daemon's
+# recall counters, apart from the agent's own tool calls.
 post() { # post PATH JSON: fire at the daemon, print the reply
   curl -sS --max-time 8 -X POST "$url/v1/$1" -H 'content-type: application/json' "${auth[@]}" \
-    -H "X-Ontyra-Actor: $actor" -H "X-Ontyra-Harness: $harness" -H "X-Ontyra-Machine: $host" -d "$2"
+    -H "X-Ontyra-Actor: $actor" -H "X-Ontyra-Harness: $harness" -H "X-Ontyra-Machine: $host" \
+    -H 'X-Ontyra-Via: hook' -d "$2"
 }
 
 episode() { # episode ROLE TEXT
@@ -127,6 +130,14 @@ case "$event" in
     query=null
     ;;
   UserPromptSubmit)
+    # The harness hands its own background-task events (`<task-notification>` blocks) to this hook
+    # as if they were a prompt. They are not the user's words: no recall (a third of all recorded
+    # queries were these), no episode (a quote must not ground on them), no reminder.
+    if jq -e '(.prompt // "") | gsub("<task-notification>[\\s\\S]*?</task-notification>"; "")
+        | test("^\\s*$")' <<<"$input" >/dev/null 2>&1 \
+      && grep -q '<task-notification>' <<<"$input"; then
+      exit 0
+    fi
     path=recall
     redeliver=false
     query=$(jq '.prompt // null' <<<"$input")
@@ -179,7 +190,8 @@ fi
 note=""
 if [ "$event" = SessionStart ]; then
   waiting=$(curl -sS --max-time 4 "$url/v1/proposals?limit=50" "${auth[@]}" \
-    -H "X-Ontyra-Actor: $actor" -H "X-Ontyra-Harness: $harness" -H "X-Ontyra-Machine: $host" 2>/dev/null) || waiting='[]'
+    -H "X-Ontyra-Actor: $actor" -H "X-Ontyra-Harness: $harness" -H "X-Ontyra-Machine: $host" \
+    -H 'X-Ontyra-Via: hook' 2>/dev/null) || waiting='[]'
   note=$(jq -r '[.[]? | select(.status == "changes_requested")] | if length == 0 then "" else
     "Ontyra: \(length) proposal(s) need changes before review (" + (map(.proposal // .id) | join(", ")) +
     "). Call pending_proposals to read the comments, then amend them." end' <<<"$waiting" 2>/dev/null) || note=""

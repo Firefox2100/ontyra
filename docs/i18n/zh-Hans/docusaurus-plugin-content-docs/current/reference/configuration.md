@@ -252,6 +252,7 @@ title: 配置参考
 | `ONTYRA_AUTH__TOKEN` | pydantic.types.SecretStr \| None | unset |
 | `ONTYRA_AUTH__ADMIN_TOKEN` | pydantic.types.SecretStr \| None | unset |
 | `ONTYRA_AUTH__SINGLE_USER_KIND` | `human` \| `agent` | `human` |
+| `ONTYRA_AUTH__AGENT_TOKEN` | pydantic.types.SecretStr \| None | unset |
 | `ONTYRA_AUTH__UI_SESSION_HOURS` | int | `12` |
 | `ONTYRA_AUTH__UI_COOKIE_SECURE` | bool \| None | unset |
 | `ONTYRA_AUTH__UI_ALLOWED_ORIGINS` | list | `[]` |

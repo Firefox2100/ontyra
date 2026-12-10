@@ -1,18 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Session{% endblock %}
+{% block title %}{{ _("Session") }}{% endblock %}
 {% block body %}
-<h1>What this session was shown</h1>
-<p class="muted small break-anywhere">Session <code>{{ view.session }}</code>. Every recall, briefing and check it made, oldest first,
-with what came back and what was reported about it. Recorded traces are pruned, so an old session may be incomplete.
-<a href="/ui/deliveries?session={{ view.session }}">Delivery ledger for this session</a></p>
+<h1>{{ _("What this session was shown") }}</h1>
+<p class="muted small break-anywhere">{% trans session=view.session %}Session <code>{{ session }}</code>. Every recall, briefing and check it made, oldest first,
+with what came back and what was reported about it. Recorded traces are pruned, so an old session may be incomplete.{% endtrans %}
+<a href="/ui/deliveries?session={{ view.session }}">{{ _("Delivery ledger for this session") }}</a></p>
 {% for c in view.calls %}
 <div class="card">
-  <p><strong>{{ c.path }}</strong> <span class="tag">{{ c.via or 'unknown' }}</span> <span class="muted small">{{ c.at }}</span>
-  {% if c.query %}<br><span class="small">Asked: {{ c.query }}</span>{% endif %}</p>
-  {% if c.items %}<table><thead><tr><th>Kind</th><th>Delivered</th><th>Reported</th></tr></thead><tbody>
-  {% for i in c.items %}<tr><td>{{ i.kind }}</td><td><a href="/ui/memories/{{ i.memory.id }}">{{ i.text }}</a></td><td>{{ i.feedback or '—' }}</td></tr>{% endfor %}
+  <p><strong>{{ c.path }}</strong> <span class="tag">{{ c.via or _('unknown') }}</span> <span class="muted small">{{ c.at }}</span>
+  {% if c.query %}<br><span class="small">{{ _("Asked:") }} {{ c.query }}</span>{% endif %}</p>
+  {% if c.items %}<table><thead><tr><th>{{ _("Kind") }}</th><th>{{ _("Delivered") }}</th><th>{{ _("Reported") }}</th></tr></thead><tbody>
+  {% for i in c.items %}<tr><td>{{ label(i.kind) }}</td><td><a href="/ui/memories/{{ i.memory.id }}">{{ i.text }}</a></td><td>{{ label(i.feedback) if i.feedback else '—' }}</td></tr>{% endfor %}
   </tbody></table>
-  {% else %}<p class="muted small">Nothing was delivered{% if c.abstain %} ({{ c.abstain }}){% endif %}.</p>{% endif %}
+  {% else %}<p class="muted small">{% if c.abstain %}{% trans why=c.abstain %}Nothing was delivered ({{ why }}).{% endtrans %}{% else %}{{ _("Nothing was delivered.") }}{% endif %}</p>{% endif %}
 </div>
-{% else %}<div class="card empty">No calls recorded for this session.</div>{% endfor %}
+{% else %}<div class="card empty">{{ _("No calls recorded for this session.") }}</div>{% endfor %}
 {% endblock %}

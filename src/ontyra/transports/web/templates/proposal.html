@@ -1,47 +1,47 @@
 {% extends "base.html" %}
-{% block title %}Proposal{% endblock %}
+{% block title %}{{ _("Proposal") }}{% endblock %}
 {% block body %}
-<h1>Proposal <span class="tag {{ 'ok' if p.status == 'committed' else ('warn' if p.status in ('pending', 'changes_requested') else 'must') }}">{{ p.status }}</span> <span class="muted small">version {{ p.version or 1 }}</span></h1>
+<h1>{{ _("Proposal") }} <span class="tag {{ 'ok' if p.status == 'committed' else ('warn' if p.status in ('pending', 'changes_requested') else 'must') }}">{{ label(p.status) }}</span> <span class="muted small">{% trans n=p.version or 1 %}version {{ n }}{% endtrans %}</span></h1>
 <div class="card small muted">
-  submitted {{ p.submitted_at.strftime('%Y-%m-%d %H:%M') }} · policy: {{ p.decision_reason }}
+  {% trans at=p.submitted_at.strftime('%Y-%m-%d %H:%M'), reason=p.decision_reason %}submitted {{ at }} · policy: {{ reason }}{% endtrans %}
   {% if p.note %}<br>{{ p.note }}{% endif %}
 </div>
-{% if p.findings %}<h2>Findings</h2><div class="card">
-{% for f in p.findings %}<div><span class="tag {{ 'must' if f.severity == 'error' else 'warn' }}">{{ f.severity }}</span>
+{% if p.findings %}<h2>{{ _("Findings") }}</h2><div class="card">
+{% for f in p.findings %}<div><span class="tag {{ 'must' if f.severity == 'error' else 'warn' }}">{{ label(f.severity) }}</span>
 <code>{{ f.code }}</code> {{ f.message }}</div>{% endfor %}</div>{% endif %}
-{% if p.comments %}<h2>Comments</h2><div class="card">
-{% for c in p.comments %}<div class="small"><span class="tag">v{{ c.version }}{% if c.op is defined %} · op {{ c.op }}{% endif %}</span> {{ c.text }}</div>{% endfor %}</div>{% endif %}
-<h2>Operations {% if p.history %}<a class="small" href="/ui/proposals/{{ p.id.id }}/versions">versions ({{ p.history|length + 1 }})</a>{% endif %}</h2>
+{% if p.comments %}<h2>{{ _("Comments") }}</h2><div class="card">
+{% for c in p.comments %}<div class="small"><span class="tag">v{{ c.version }}{% if c.op is defined %} · {% trans n=c.op %}op {{ n }}{% endtrans %}{% endif %}</span> {{ c.text }}</div>{% endfor %}</div>{% endif %}
+<h2>{{ _("Operations") }} {% if p.history %}<a class="small" href="/ui/proposals/{{ p.id.id }}/versions">{% trans n=p.history|length + 1 %}versions ({{ n }}){% endtrans %}</a>{% endif %}</h2>
 {% set waiting = p.status in ('pending', 'changes_requested') %}
 {% if waiting %}<form method="post" id="perop">
 <input type="hidden" name="version" value="{{ p.version or 1 }}">{% endif %}
 {% for op in p.ops %}
 <div class="card">
   <div class="row">{% if waiting %}<input type="checkbox" name="ops" value="{{ loop.index0 }}" aria-label="op {{ loop.index0 }}">{% endif %}
-    <span class="muted small">op {{ loop.index0 }}</span><span class="tag">{{ op.op }}</span>{% if op.kind %}<span class="tag">{{ op.kind }}</span>{% endif %}
-    {% if op.fields and op.fields.strength %}<span class="tag {{ 'must' if op.fields.strength == 'must' }}">{{ op.fields.strength }}</span>{% endif %}
-    {% if op.fields and op.fields.scope in ('universal', 'topical', 'reference') %}<span class="tag">{{ op.fields.scope }}</span>{% endif %}
-    {% if deps.get(loop.index0) %}<span class="small muted">needs op {{ deps[loop.index0] | join(', ') }}</span>{% endif %}</div>
+    <span class="muted small">{% trans n=loop.index0 %}op {{ n }}{% endtrans %}</span><span class="tag">{{ op.op }}</span>{% if op.kind %}<span class="tag">{{ label(op.kind) }}</span>{% endif %}
+    {% if op.fields and op.fields.strength %}<span class="tag {{ 'must' if op.fields.strength == 'must' }}">{{ label(op.fields.strength) }}</span>{% endif %}
+    {% if op.fields and op.fields.scope in ('universal', 'topical', 'reference') %}<span class="tag">{{ label(op.fields.scope) }}</span>{% endif %}
+    {% if deps.get(loop.index0) %}<span class="small muted">{% trans ops=deps[loop.index0] | join(', ') %}needs op {{ ops }}{% endtrans %}</span>{% endif %}</div>
   {% if op.fields and op.fields.text %}<div style="margin-top:6px">{{ op.fields.text }}</div>{% endif %}
-  {% if op.fields and op.fields.anchors %}<div class="small muted">anchors: {% for a in op.fields.anchors %}<code>{{ a.uri }}</code> {% endfor %}</div>{% endif %}
-  {% for c in p.comments or [] if c.op is defined and c.op == loop.index0 and c.version == (p.version or 1) %}<div class="small"><span class="tag warn">comment</span> {{ c.text }}</div>{% endfor %}
-  <details><summary class="small muted">raw</summary><pre>{{ op | tojson(indent=2) }}</pre></details>
+  {% if op.fields and op.fields.anchors %}<div class="small muted">{{ _("anchors:") }} {% for a in op.fields.anchors %}<code>{{ a.uri }}</code> {% endfor %}</div>{% endif %}
+  {% for c in p.comments or [] if c.op is defined and c.op == loop.index0 and c.version == (p.version or 1) %}<div class="small"><span class="tag warn">{{ _("comment") }}</span> {{ c.text }}</div>{% endfor %}
+  <details><summary class="small muted">{{ _("raw") }}</summary><pre>{{ op | tojson(indent=2) }}</pre></details>
 </div>
 {% endfor %}
 {% if waiting %}
 <div class="row small">
-  <label>Reason <input type="text" name="reason" placeholder="reason for the others / for rejecting"></label>
-  <button class="go" formaction="/ui/proposals/{{ p.id.id }}/approve-ops">Approve selected (and what they need)</button>
-  <button class="no" formaction="/ui/proposals/{{ p.id.id }}/reject-ops">Reject selected (and what needs them)</button>
+  <label>{{ _("Reason") }} <input type="text" name="reason" placeholder="{{ _('reason for the others / for rejecting') }}"></label>
+  <button class="go" formaction="/ui/proposals/{{ p.id.id }}/approve-ops">{{ _("Approve selected (and what they need)") }}</button>
+  <button class="no" formaction="/ui/proposals/{{ p.id.id }}/reject-ops">{{ _("Reject selected (and what needs them)") }}</button>
 </div></form>{% endif %}
-{% if p.decisions %}<h2>Decisions</h2><div class="card small">
-{% for d in p.decisions %}<div>v{{ d.version }} · op {{ d.op }} · <span class="tag {{ 'ok' if d.status == 'approved' else 'must' }}">{{ d.status }}</span> {{ d.summary }}{% if d.reason %} — {{ d.reason }}{% endif %}</div>{% endfor %}</div>{% endif %}
+{% if p.decisions %}<h2>{{ _("Decisions") }}</h2><div class="card small">
+{% for d in p.decisions %}<div>v{{ d.version }} · {% trans n=d.op %}op {{ n }}{% endtrans %} · <span class="tag {{ 'ok' if d.status == 'approved' else 'must' }}">{{ label(d.status) }}</span> {{ d.summary }}{% if d.reason %} — {{ d.reason }}{% endif %}</div>{% endfor %}</div>{% endif %}
 {% if p.status in ('pending', 'changes_requested') %}
 <div class="row">
-  <form class="inline" method="post" action="/ui/proposals/{{ p.id.id }}/approve"><button class="go">Approve</button></form>
+  <form class="inline" method="post" action="/ui/proposals/{{ p.id.id }}/approve"><button class="go">{{ _("Approve") }}</button></form>
   <form class="inline" method="post" action="/ui/proposals/{{ p.id.id }}/reject">
-    <label>Reason <input type="text" name="reason" placeholder="reason (optional)"></label><button class="no">Reject</button></form>
+    <label>{{ _("Reason") }} <input type="text" name="reason" placeholder="{{ _('reason (optional)') }}"></label><button class="no">{{ _("Reject") }}</button></form>
   <form class="inline" method="post" action="/ui/proposals/{{ p.id.id }}/request-changes">
-    <label>Requested change <input type="text" name="comment" placeholder="what should change" required></label><button>Request changes</button></form>
+    <label>{{ _("Requested change") }} <input type="text" name="comment" placeholder="{{ _('what should change') }}" required></label><button>{{ _("Request changes") }}</button></form>
 </div>{% endif %}
 {% endblock %}

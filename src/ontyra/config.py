@@ -238,7 +238,10 @@ class AuthSettings(BaseModel):
     """Authentication. Off by default (loopback use).
 
     Single-user mode (`multi_user` false): everything belongs to the global owner. Set `token`
-    to require `Authorization: Bearer <token>` on every request; leave it unset for none.
+    to require `Authorization: Bearer <token>` on every request; leave it unset for none. Set
+    `agent_token` too to tell harnesses from the person: a request with it is an agent's (writes
+    go through the agent policy, feedback weighs as an agent's) whatever its headers say, and it
+    cannot sign in to the console. Give it to the plugins and keep `token` for yourself.
     Multi-user mode: every request needs a credential issued to a user (see `/v1/admin`);
     `admin_token` is the bootstrap credential of the built-in `admin` account.
     """
@@ -247,11 +250,12 @@ class AuthSettings(BaseModel):
     token: SecretStr | None = None
     admin_token: SecretStr | None = None
     single_user_kind: Literal["human", "agent"] = "human"
+    agent_token: SecretStr | None = None
     ui_session_hours: int = 12
     ui_cookie_secure: bool | None = None
     ui_allowed_origins: list[str] = []
 
-    @field_validator("token", "admin_token", mode="before")
+    @field_validator("token", "admin_token", "agent_token", mode="before")
     @classmethod
     def _blank_is_unset(cls, value: object) -> object:
         return None if value == "" else value  # an empty variable in a compose file
@@ -279,7 +283,21 @@ class AuthSettings(BaseModel):
     def _check(self) -> AuthSettings:
         if self.multi_user and self.admin_token is None:
             raise ValueError("multi-user mode needs ONTYRA_AUTH__ADMIN_TOKEN (the bootstrap admin)")
-        for name, secret in (("token", self.token), ("admin_token", self.admin_token)):
+        if self.agent_token is not None:
+            if self.multi_user:
+                raise ValueError(
+                    "auth.agent_token is for single-user mode; in multi-user mode issue an agent "
+                    "credential instead"
+                )
+            if self.token is None:
+                raise ValueError("auth.agent_token needs auth.token (the person's own token)")
+            if self.agent_token.get_secret_value() == self.token.get_secret_value():
+                raise ValueError("auth.agent_token must differ from auth.token")
+        for name, secret in (
+            ("token", self.token),
+            ("admin_token", self.admin_token),
+            ("agent_token", self.agent_token),
+        ):
             if secret is not None and len(secret.get_secret_value()) < 32:
                 raise ValueError(f"auth.{name} must be at least 32 characters")
         return self

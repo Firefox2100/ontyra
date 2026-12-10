@@ -62,7 +62,10 @@ first migration: fields an older daemon had not defined yet are added, and nothi
   `ONTYRA_DB_PORT` in `.env`). Both use host networking and listen on loopback only, because
   authentication is off unless you set `ONTYRA_AUTH__TOKEN` or turn on multi-user mode
   ([Authentication](./authentication.md)). Do not publish the port to a network you do not trust.
-- The MCP endpoint (`/mcp/`, lite tool profile) and the operator console (`/ui/`).
+- The MCP endpoint (`/mcp/`, lite tool profile) and the operator console (`/ui/`). The console is
+  in English and Simplified Chinese: it follows the browser's language, and the language menu in its
+  header keeps a choice in a cookie. Only the console's own words are translated; memories, concept
+  labels and quotes appear as they were written.
 - Agents' writes wait for review; a human's own writes commit at once
   ([Review and policy](./review.md)).
 - The `fusion` recall engine, with embeddings from an OpenAI-compatible server.

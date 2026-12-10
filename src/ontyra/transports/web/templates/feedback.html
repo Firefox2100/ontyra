@@ -1,58 +1,57 @@
 {% extends "base.html" %}
-{% block title %}Feedback{% endblock %}
+{% block title %}{{ _("Feedback") }}{% endblock %}
 {% block body %}
-<h1>Feedback examples</h1>
-<p class="muted small">What recall learns from. Review the examples most likely to be mistakes and veto them: a vetoed
-example stops counting for the score layer and for any training, and stays out if it is sent again.</p>
+<h1>{{ _("Feedback examples") }}</h1>
+<p class="muted small">{{ _("What recall learns from. Review the examples most likely to be mistakes and veto them: a vetoed example stops counting for the score layer and for any training, and stays out if it is sent again.") }}</p>
 {% if note %}<div class="card small">{{ note }}</div>{% endif %}
 
 <div class="card small">
-  {{ summary.active }} active of {{ summary.total }} events ({{ summary.trainable_examples }} can train, {{ summary.with_features }} with lane scores).
-  Score layer: <span class="tag {{ 'ok' if layer.status == 'active' else 'warn' }}">{{ layer.status }}</span> {{ layer.reason }}
-  {% if layer.status != 'off' %}<span class="muted">(canary {{ layer.canary_base }} → {{ layer.canary_layer }})</span>{% endif %}
+  {% trans active=summary.active, total=summary.total, trainable=summary.trainable_examples, scored=summary.with_features %}{{ active }} active of {{ total }} events ({{ trainable }} can train, {{ scored }} with lane scores).{% endtrans %}
+  {{ _("Score layer:") }} <span class="tag {{ 'ok' if layer.status == 'active' else 'warn' }}">{{ label(layer.status) }}</span> {{ layer.reason }}
+  {% if layer.status != 'off' %}<span class="muted">{% trans base=layer.canary_base, scored=layer.canary_layer %}(canary {{ base }} → {{ scored }}){% endtrans %}</span>{% endif %}
 </div>
 
-<h2>Most likely to be wrong{% if everyone %} (everyone){% endif %}</h2>
-{% if admin %}<p class="small"><a href="/ui/feedback{{ '' if everyone else '?everyone=true' }}">{{ 'only mine' if everyone else 'show everyone’s' }}</a></p>{% endif %}
+<h2>{% if everyone %}{{ _("Most likely to be wrong (everyone)") }}{% else %}{{ _("Most likely to be wrong") }}{% endif %}</h2>
+{% if admin %}<p class="small"><a href="/ui/feedback{{ '' if everyone else '?everyone=true' }}">{{ _('only mine') if everyone else _('show everyone’s') }}</a></p>{% endif %}
 {% for o in outliers %}
 <div class="card">
   <div class="row">
-    <span class="tag {{ 'ok' if o.feedback.label in ('applied','helpful','missed') else 'warn' }}">{{ o.feedback.label }}</span>
-    {% for r in o.reasons %}<span class="tag warn">{{ r.replace('_', ' ') }}</span>{% endfor %}
-    {% if o.disagreement is not none %}<span class="muted small">model {{ '%.2f'|format(o.model_score) }}, disagreement {{ '%.2f'|format(o.disagreement) }}</span>{% endif %}
+    <span class="tag {{ 'ok' if o.feedback.label in ('applied','helpful','missed') else 'warn' }}">{{ label(o.feedback.label) }}</span>
+    {% for r in o.reasons %}<span class="tag warn">{{ label(r) if r in ('outdated', 'wrong') else r.replace('_', ' ') }}</span>{% endfor %}
+    {% if o.disagreement is not none %}<span class="muted small">{% trans model='%.2f'|format(o.model_score), gap='%.2f'|format(o.disagreement) %}model {{ model }}, disagreement {{ gap }}{% endtrans %}</span>{% endif %}
   </div>
-  <div class="small muted" style="margin-top:6px">for “{{ o.feedback.query }}” · {{ o.feedback.source_kind }} feedback · {{ o.feedback.created_at.strftime('%Y-%m-%d') }}</div>
+  <div class="small muted" style="margin-top:6px">{% trans query=o.feedback.query, kind=label(o.feedback.source_kind), at=o.feedback.created_at.strftime('%Y-%m-%d') %}for “{{ query }}” · {{ kind }} feedback · {{ at }}{% endtrans %}</div>
   <div style="margin-top:6px"><a href="/ui/memories/{{ o.feedback.memory.id }}">{{ o.text }}</a></div>
   <div class="row" style="margin-top:10px">
     <form class="inline" method="post" action="/ui/feedback/{{ o.feedback.id.id }}/veto">
-      <label>Reason <input type="text" name="reason" placeholder="why (optional)"></label><button class="no">Veto</button></form>
+      <label>{{ _("Reason") }} <input type="text" name="reason" placeholder="{{ _('why (optional)') }}"></label><button class="no">{{ _("Veto") }}</button></form>
   </div>
 </div>
-{% else %}<div class="empty">No active feedback yet.</div>{% endfor %}
+{% else %}<div class="empty">{{ _("No active feedback yet.") }}</div>{% endfor %}
 
-{% if vetoed %}<h2>Vetoed</h2>
-<div class="card"><table><thead><tr><th>Label</th><th>Query</th><th>Reason</th><th>Action</th></tr></thead><tbody>{% for v in vetoed %}
-<tr><td><span class="tag">{{ v.label }}</span></td><td>“{{ v.query }}”</td><td class="muted small">{{ v.veto_reason or '' }}</td>
-<td><form class="inline" method="post" action="/ui/feedback/{{ v.id.id }}/unveto"><button>Put back</button></form></td></tr>{% endfor %}
+{% if vetoed %}<h2>{{ _("Vetoed") }}</h2>
+<div class="card"><table><thead><tr><th>{{ _("Label") }}</th><th>{{ _("Query") }}</th><th>{{ _("Reason") }}</th><th>{{ _("Action") }}</th></tr></thead><tbody>{% for v in vetoed %}
+<tr><td><span class="tag">{{ label(v.label) }}</span></td><td>“{{ v.query }}”</td><td class="muted small">{{ v.veto_reason or '' }}</td>
+<td><form class="inline" method="post" action="/ui/feedback/{{ v.id.id }}/unveto"><button>{{ _("Put back") }}</button></form></td></tr>{% endfor %}
 </tbody></table></div>{% endif %}
 
-<h2>Kept out of learning</h2>
+<h2>{{ _("Kept out of learning") }}</h2>
 <div class="card">
-  {% for e in exclusions %}<div class="row small"><span class="tag warn">{{ e.kind.replace('_', ' ') }}</span> selected {{ e.scope }}
+  {% for e in exclusions %}<div class="row small"><span class="tag warn">{{ e.kind.replace('_', ' ') }}</span> {% trans scope=e.scope %}selected {{ scope }}{% endtrans %}
     <span class="muted">{{ e.reason }}</span>
-    <form class="inline" method="post" action="/ui/feedback/exclusions/{{ e.id.id }}/lift"><button>Lift</button></form></div>
-  {% else %}<div class="muted small">Nobody is excluded.</div>{% endfor %}
+    <form class="inline" method="post" action="/ui/feedback/exclusions/{{ e.id.id }}/lift"><button>{{ _("Lift") }}</button></form></div>
+  {% else %}<div class="muted small">{{ _("Nobody is excluded.") }}</div>{% endfor %}
   <div class="row" style="margin-top:12px">
     <form class="inline" method="post" action="/ui/feedback/opt-out">
       <input type="hidden" name="enabled" value="{{ 'false' if opted_out else 'true' }}">
-      <button>{{ 'Allow my feedback in training again' if opted_out else 'Keep my feedback out of training' }}</button></form>
-    <span class="muted small">Your own score layer keeps using it.</span>
+      <button>{{ _('Allow my feedback in training again') if opted_out else _('Keep my feedback out of training') }}</button></form>
+    <span class="muted small">{{ _("Your own score layer keeps using it.") }}</span>
   </div>
   {% if admin %}
   <form class="row" method="post" action="/ui/feedback/quarantine" style="margin-top:12px">
-    <label>Scope <select name="scope"><option value="source">source (actor)</option><option value="owner">owner</option></select></label>
-    <label>Target <input type="text" name="target" placeholder="actor:… or owner:…" required></label>
-    <label>Reason <input type="text" name="reason" placeholder="reason"></label><button class="no">Quarantine</button>
+    <label>{{ _("Scope") }} <select name="scope"><option value="source">{{ _("source (actor)") }}</option><option value="owner">{{ _("owner") }}</option></select></label>
+    <label>{{ _("Target") }} <input type="text" name="target" placeholder="actor:… / owner:…" required></label>
+    <label>{{ _("Reason") }} <input type="text" name="reason" placeholder="{{ _('reason') }}"></label><button class="no">{{ _("Quarantine") }}</button>
   </form>{% endif %}
 </div>
 {% endblock %}

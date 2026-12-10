@@ -6,7 +6,7 @@ import secrets
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 from urllib.parse import urlparse
 
 from fastapi import Depends, HTTPException, Request
@@ -14,8 +14,21 @@ from fastapi.templating import Jinja2Templates
 
 from ontyra.services import Caller, Principal
 from ontyra.transports.rest.deps import ServicesDep
+from ontyra.transports.web import i18n
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+# The console's own words go through gettext (`{% trans %}`, `_()`), in the request's language.
+templates.env.add_extension("jinja2.ext.i18n")
+templates.env.install_gettext_callables(  # type: ignore[attr-defined]
+    i18n.gettext_, i18n.ngettext_, newstyle=True
+)
+_globals: dict[str, Any] = templates.env.globals  # type: ignore[assignment]
+_globals.update(
+    label=i18n.label,
+    ui_language=i18n.current,
+    html_lang=i18n.html_lang,
+    ui_languages=i18n.LANGUAGES,
+)
 
 
 SESSION_COOKIE = "ontyra_session"

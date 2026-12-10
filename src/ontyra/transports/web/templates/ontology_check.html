@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Ontology health{% endblock %}
+{% block title %}{{ _("Ontology health") }}{% endblock %}
 {% block body %}
-<h1>Ontology health</h1>
-<div class="card small muted">{{ report.concepts }} concepts · {{ report.live_edges }} live relations · {{ report.findings|length }} finding(s). Read-only: nothing is fixed automatically.</div>
+<h1>{{ _("Ontology health") }}</h1>
+<div class="card small muted">{% trans concepts=report.concepts, edges=report.live_edges, findings=report.findings|length %}{{ concepts }} concepts · {{ edges }} live relations · {{ findings }} finding(s). Read-only: nothing is fixed automatically.{% endtrans %}</div>
 {% for f in report.findings %}
-<div class="card"><span class="tag {{ 'must' if f.severity == 'error' else ('warn' if f.severity == 'warning' else '') }}">{{ f.severity }}</span>
+<div class="card"><span class="tag {{ 'must' if f.severity == 'error' else ('warn' if f.severity == 'warning' else '') }}">{{ label(f.severity) }}</span>
   <code>{{ f.code }}</code> {{ f.message }}
-  <div class="small muted">{% for c in f.concepts %}<a href="/ui/concepts/{{ c.id }}">open affected concept</a>{{ ', ' if not loop.last }}{% endfor %}
-  {% if f.change %}· <a href="/ui/ontology/history">view the last related change</a>{% endif %}</div></div>
-{% else %}<div class="empty">No findings.</div>{% endfor %}
+  <div class="small muted">{% for c in f.concepts %}<a href="/ui/concepts/{{ c.id }}">{{ _("open affected concept") }}</a>{{ ', ' if not loop.last }}{% endfor %}
+  {% if f.change %}· <a href="/ui/ontology/history">{{ _("view the last related change") }}</a>{% endif %}</div></div>
+{% else %}<div class="empty">{{ _("No findings.") }}</div>{% endfor %}
 {% endblock %}

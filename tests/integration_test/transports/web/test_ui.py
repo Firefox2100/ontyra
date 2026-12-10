@@ -159,7 +159,7 @@ async def test_a_reviewer_can_send_a_proposal_back_and_the_agent_amends_it(
     sent = await ui.post(f"/ui/proposals/{pid}/request-changes", data={"comment": "name the repo"})
     assert sent.status_code == 303
     detail = await ui.get(f"/ui/proposals/{pid}")
-    assert "changes_requested" in detail.text and "name the repo" in detail.text
+    assert "changes requested" in detail.text and "name the repo" in detail.text
     assert "changes requested" in (await ui.get("/ui/review")).text
     ops = DIRECTIVE["ops"]
     amended = await ui.post(

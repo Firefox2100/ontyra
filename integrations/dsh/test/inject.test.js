@@ -165,3 +165,9 @@ test('proposals sent back by a reviewer become one line, others are ignored', ()
   assert.match(note ?? '', /1 proposal\(s\) need changes .*proposal:b/)
   assert.match(note ?? '', /ontyra_amend/)
 })
+
+test('humanPrompt skips a harness notification but keeps words around one', () => {
+  const note = '<task-notification>\n<task-id>b1</task-id>\n<event>done</event>\n</task-notification>'
+  assert.equal(humanPrompt([human('real prompt'), human(note)]), 'real prompt')
+  assert.equal(humanPrompt([human(`${note}\nwhy did it fail?`)]), 'why did it fail?')
+})

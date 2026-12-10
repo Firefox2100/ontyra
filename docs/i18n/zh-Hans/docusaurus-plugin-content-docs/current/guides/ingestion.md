@@ -22,6 +22,17 @@ uv run ontyra-ingest plugins                      # 解析器、身份识别器�
 
 每项设置都有对应的命令行选项，可通过 `--help` 查看。命令可以安全地重复运行：模型对各文本块的回答和已经接受的提案都保存在 `~/.local/state/ontyra-ingest/` 中。中断后可以继续，已经完成的内容不会再次处理。未通过引文核对的陈述会写入其中的 `rejected/` 目录，不会发送给 Ontyra。
 
+## 让智能体来运行
+
+插件附带的记忆技能会告诉智能体：当用户要求导入某份文档时，在它自己的 shell 中运行 `ontyra-ingest`。它会先说明要导入什么，可以先用 `--dry-run` 试一下，在后台运行命令，汇报每个文件的摘要行，之后用 `consult` 查找这些事实。智能体不会自己安装客户端，也不会直接调用守护进程，所以在智能体运行的地方，该命令必须在 `PATH` 中，并且环境变量已经设置好：
+
+```bash
+uv tool install ./integrations/ingest            # 把 ontyra-ingest 放到 PATH 中
+# 在智能体的环境中设置 ONTYRA_URL、ONTYRA_TOKEN 和 ONTYRA_INGEST_*，同上
+```
+
+启用多用户认证时，请给客户端一个独立的智能体凭据，这样它的提案会记在它名下，并像其他智能体的提案一样经过审核。
+
 ## 论文：GROBID
 
 对学术论文，`--parser grobid` 会通过 [GROBID](https://github.com/kermitt2/grobid) 读取 PDF。它像读者那样切分论文：标题、摘要、带编号的章节、段落、公式、图表标题、脚注和附录，而参考文献、致谢和资助信息会被单独区分开，不会被当作内容导入。论文的 DOI 或 arXiv 编号取自其头部信息，因此配合 `--identity basic`，来源就是 `arxiv:2507.04127`（或 `doi:...`），与文件名和论文版本无关。用只含 CRF 模型的镜像即可在 CPU 上运行：

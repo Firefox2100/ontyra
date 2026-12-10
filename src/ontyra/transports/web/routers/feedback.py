@@ -10,6 +10,7 @@ from ontyra.models import RecordId
 from ontyra.models.feedback import ExclusionRequest
 from ontyra.transports.rest.deps import FeedbackReviewDep, FeedbackServiceDep
 from ontyra.transports.web.deps import SameOriginDep, UiCallerDep, templates
+from ontyra.transports.web.i18n import _
 
 router = APIRouter(prefix="/ui", tags=["ui"], include_in_schema=False)
 
@@ -56,7 +57,7 @@ async def veto(
     reason: Annotated[str, Form()] = "",
 ) -> RedirectResponse:
     await review.veto(caller, RecordId("feedback", feedback_id), reason)
-    return _back("vetoed: it no longer counts")
+    return _back(_("Vetoed: it no longer counts."))
 
 
 @router.post("/feedback/{feedback_id}/unveto", dependencies=[SameOriginDep])
@@ -64,7 +65,7 @@ async def unveto(
     feedback_id: str, caller: UiCallerDep, review: FeedbackReviewDep
 ) -> RedirectResponse:
     await review.unveto(caller, RecordId("feedback", feedback_id))
-    return _back("put back")
+    return _back(_("Put back."))
 
 
 @router.post("/feedback/quarantine", dependencies=[SameOriginDep])
@@ -76,7 +77,7 @@ async def quarantine(
     reason: Annotated[str, Form()] = "",
 ) -> RedirectResponse:
     if scope not in ("source", "owner"):
-        return _back("unknown scope")
+        return _back(_("Unknown scope."))
     await review.exclude(
         caller,
         ExclusionRequest(
@@ -86,7 +87,7 @@ async def quarantine(
             reason=reason,  # type: ignore[arg-type]
         ),
     )
-    return _back("quarantined")
+    return _back(_("Quarantined."))
 
 
 @router.post("/feedback/exclusions/{exclusion_id}/lift", dependencies=[SameOriginDep])
@@ -94,7 +95,7 @@ async def lift(
     exclusion_id: str, caller: UiCallerDep, review: FeedbackReviewDep
 ) -> RedirectResponse:
     await review.lift(caller, RecordId("learning_exclusion", exclusion_id))
-    return _back("lifted")
+    return _back(_("Lifted."))
 
 
 @router.post("/feedback/opt-out", dependencies=[SameOriginDep])
@@ -102,4 +103,4 @@ async def opt_out(
     caller: UiCallerDep, review: FeedbackReviewDep, enabled: Annotated[bool, Form()] = True
 ) -> RedirectResponse:
     await review.opt_out(caller, enabled)
-    return _back("opted out of training" if enabled else "opted back in")
+    return _back(_("Opted out of training.") if enabled else _("Opted back in."))
