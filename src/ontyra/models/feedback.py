@@ -161,6 +161,7 @@ class GateRequest(Model):
 
     query: str
     candidates: list[GateCandidate]
+    group: str = ""  # the world it comes from: requests of one group are not independent
 
 
 class TrainOptions(Model):

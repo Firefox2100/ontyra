@@ -52,6 +52,7 @@ class GateCandidate(BaseModel):
 class GateRequest(BaseModel):
     query: str
     candidates: list[GateCandidate]
+    group: str = ""
 
 
 class OptionsIn(BaseModel):

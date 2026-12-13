@@ -11,7 +11,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from ontyra.calibration.failures import first_failure
 from ontyra.calibration.models import Step
+from ontyra.calibration.ranking import Row
 from ontyra.models.recall import RecallPack
 
 
@@ -38,6 +40,7 @@ class StepScore:
     ranked_low: list[str]
     problems: list[str] = field(default_factory=list)
     rows: list[list[Any]] | None = None  # per-memory lane scores (probe), when recorded
+    lost: dict[str, str] = field(default_factory=lambda: {})  # missing key -> failure stage
     tp: int = 0
     ms: float = 0.0
     tokens: int = 0
@@ -199,3 +202,23 @@ class Cell:
             "precision": self.precision,
             "recall": self.recall,
         }
+
+
+def lost_at(missing: list[str], stored: set[str], rows: list[list[Any]] | None) -> dict[str, str]:
+    """The stage each missing expected memory was lost at (`ontyra.calibration.failures`).
+    `stored`: world keys written to the store. Without rows (a briefing has no lanes) only the
+    write stage is observed; a row recorded before the `retrieved` column leaves that unknown."""
+    by_key = {r.key: r for r in (Row.from_list(raw) for raw in rows or [])}
+    out: dict[str, str] = {}
+    for key in missing:
+        row = by_key.get(key)
+        if key not in stored or rows is None:
+            stage = first_failure(stored=key in stored)
+        elif row is None:  # written but not in the live index: superseded, retracted, expired
+            stage = first_failure(stored=True, eligible=False)
+        else:
+            stage = first_failure(
+                stored=True, eligible=row.applies, retrieved=row.retrieved, delivered=False
+            )
+        out[key] = stage or "unknown"
+    return out

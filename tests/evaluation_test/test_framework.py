@@ -7,6 +7,7 @@ import json
 from fastmcp import Client
 
 from evaluation_test.framework.agent import Executed, load_contract, run_agent, tool_specs
+from evaluation_test.framework.knowledge import fold
 from evaluation_test.framework.llm import Reply, ScriptedChat, ToolCall, clean
 from evaluation_test.framework.models import (
     DecisionCase,
@@ -414,3 +415,47 @@ async def test_a_saved_transcript_is_regraded_without_the_model(world_app) -> No
     fixed = regrade(rows, scenarios)
     assert [r["passed"] for r in fixed] == [True, False]
     assert compare(summarise(fixed))["both_vs_none"] == -1.0
+
+
+def test_a_missing_answer_is_labelled_with_the_stage_it_was_lost_at() -> None:
+    from evaluation_test.framework.knowledge import Stored, lost_groups
+    from evaluation_test.framework.models import KnowledgeCase
+
+    case = KnowledgeCase(
+        id="k",
+        kind="lookup",
+        q="q",
+        answer="a",
+        must=[["3.3 V"], ["40 MHz"], ["GPIO12"], ["deep sleep"], ["SPI"], ["I2C"]],
+    )
+    lost = lost_groups(
+        case,
+        delivered=["runs at 3.3 V", "GPIO12 is a strapping pin", "SPI and I2C buses"],
+        wide=["runs at 3.3 V", "GPIO12 is a strapping pin", "deep sleep draws 10 uA", "SPI, I2C"],
+        stored=Stored(
+            live=[
+                "runs at 3.3 V",
+                "GPIO12 is a strapping pin",
+                "deep sleep draws 10 uA",
+                "SPI I2C",
+            ],
+            gone=["the crystal is 40 MHz"],
+        ),
+        answer="It runs at 3.3 V and has SPI; GPIO12 straps the flash voltage.",
+    )
+    assert lost == {
+        "40 MHz": "ineligible",  # only in a retracted or superseded memory
+        "deep sleep": "dropped",  # retrieval found it, the budget cut it
+        "I2C": "not_used",  # delivered, but the answer left it out
+    }
+    # a store too large to list proves nothing by not holding a group: unknown, not absent
+    partial = Stored(live=["SPI"], gone=[], complete=False)
+    assert lost_groups(case, delivered=[], wide=[], stored=partial)["40 MHz"] == "unknown"
+    assert lost_groups(case, delivered=[], wide=[], stored=partial)["SPI"] == "not_retrieved"
+    full = Stored(live=[], gone=[])
+    assert lost_groups(case, delivered=[], wide=[], stored=full)["SPI"] == "absent"
+
+
+def test_markdown_in_an_answer_does_not_hide_a_value_from_the_scorer() -> None:
+    assert fold("**T_A = 3** iterations") == fold("T A = 3 iterations")
+    assert fold("m* = 3") == fold("m = 3")

@@ -6,8 +6,9 @@ score, a relative cut-off, an optional reranker.
 3. One score per memory: `alpha * lexical + (1 - alpha) * dense`, where lexical is BM25 relative
    to the best applicable hit times query coverage, and dense is the cosine rescaled between
    the mean (or minimum) cosine of the candidates and the best one. No lane maximum, no RRF.
-4. If a reranker is configured it rescoring the top `rerank_candidates`; its probability is
-   blended in with weight `rerank_weight`.
+4. If a reranker is configured it rescores the top `rerank_candidates`; its probability is
+   blended in with weight `rerank_weight`. It may add candidates to the deterministic fused cut,
+   but does not remove candidates that already passed that cut.
 5. Silence when the best cosine is below `abstain_cosine` (calibrated per embedder).
 6. If a decision model is configured (`ONTYRA_DECISION__*`) it is asked, in one request, which of
    the top `decision_candidates` matter for the situation; its probability is blended in with
@@ -74,6 +75,14 @@ class FusionResult:
 def _probability(score: float) -> float:
     """Rerankers return probabilities or raw logits; map logits into (0, 1)."""
     return score if 0.0 <= score <= 1.0 else 1.0 / (1.0 + math.exp(-score))
+
+
+def _passes_cut(
+    *, standing: float, best: float, margin: float, final: float, protected: bool
+) -> bool:
+    """Whether selection keeps a candidate. `protected` is the deterministic fused cut that an
+    optional reranker may extend but not erase."""
+    return final > 0 and (standing >= best - margin or protected)
 
 
 def situation_text(request: RecallRequest, text: str) -> str:
@@ -188,7 +197,14 @@ class FusionRecallService(RecallService):
             s.fused = alpha * s.lexical + (1 - alpha) * s.dense + cfg.concept_boost * s.concept
             s.final = s.fused
         ranked = sorted(pool.values(), key=lambda c: (-raw[c.rev].fused, str(c.rev)))
+        reranker_keep: set[RecordId] = set()
         if self.reranker is not None and ranked:
+            fused_best = raw[ranked[0].rev].fused
+            reranker_keep = {
+                c.rev
+                for c in ranked
+                if raw[c.rev].fused > 0 and raw[c.rev].fused >= fused_best - cfg.fusion_margin
+            }
             await self._blend_reranker(text, ranked, raw)
             ranked.sort(key=lambda c: (-raw[c.rev].final, str(c.rev)))
         if not cut:
@@ -206,7 +222,8 @@ class FusionRecallService(RecallService):
             judgement = await self._decide(situation, ranked, raw)
             if judgement is not None:
                 ranked.sort(key=lambda c: (-raw[c.rev].final, str(c.rev)))
-        if await self._learn(caller, ranked, raw):
+        learned = await self._learn(caller, ranked, raw)
+        if learned:
             ranked.sort(key=lambda c: (-raw[c.rev].final, str(c.rev)))
         factors = self._weigh_sources(ranked, raw)
         if factors:
@@ -220,7 +237,22 @@ class FusionRecallService(RecallService):
         keep: list[Candidate] = []
         dropped: list[dict[str, Any]] = []
         for c in ranked:
-            if standing[c.rev] >= best - margin and raw[c.rev].final > 0:
+            # A reranker is an extra selection signal, not authority to erase a candidate that
+            # passed deterministic fusion. A decision model, learned owner layer, or a source
+            # demotion is allowed to make that stronger decision later in the pipeline.
+            protected = (
+                c.rev in reranker_keep
+                and judgement is None
+                and not learned
+                and factors.get(c.rev, 1.0) >= 1.0
+            )
+            if _passes_cut(
+                standing=standing[c.rev],
+                best=best,
+                margin=margin,
+                final=raw[c.rev].final,
+                protected=protected,
+            ):
                 keep.append(c)
             else:
                 dropped.append(

@@ -284,7 +284,9 @@ def _anchors() -> tuple[list[RerankExample], list[GateRequest]]:
     return (
         [RerankExample(source="anchor", **e) for e in anchors.anchor_examples()],
         [
-            GateRequest.model_validate({"query": r["query"], "candidates": r["candidates"]})
+            GateRequest.model_validate(
+                {"query": r["query"], "candidates": r["candidates"], "group": r["group"]}
+            )
             for r in anchors.gate_requests()
         ],
     )

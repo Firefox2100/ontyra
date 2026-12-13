@@ -62,9 +62,20 @@ def test_the_gate_set_is_scored_by_rank_and_pairs() -> None:
         "pairwise": 1.0,
         "requests": 2.0,
         "reciprocal": [1.0, 1.0],
+        "groups": ["", ""],
     }
     inverted = mrr_and_accuracy(
         requests, lambda pairs: [0.0 if t == "good" else 1.0 for _, t in pairs]
     )
     assert inverted["mrr"] == 0.5 and inverted["pairwise"] == 0.0
     assert inverted["reciprocal"] == [0.5, 0.5]
+
+
+def test_each_ranked_request_reports_its_group_in_step_with_the_ranks() -> None:
+    requests = [
+        {"query": "q1", "group": "w1", "candidates": [{"text": "good", "relevant": True}]},
+        {"query": "q2", "group": "w2", "candidates": [{"text": "bad", "relevant": False}]},
+        {"query": "q3", "group": "w3", "candidates": [{"text": "good", "relevant": True}]},
+    ]
+    got = mrr_and_accuracy(requests, lambda pairs: [1.0 for _ in pairs])
+    assert got["groups"] == ["w1", "w3"] and len(got["reciprocal"]) == 2  # q2 has no relevant one

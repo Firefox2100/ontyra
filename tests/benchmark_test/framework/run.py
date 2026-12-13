@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 
-from benchmark_test.framework.score import StepScore, score_step
+from benchmark_test.framework.score import StepScore, lost_at, score_step
 from ontyra.app import Application
 from ontyra.calibration.models import Case, Step
 from ontyra.calibration.probe import Probe
@@ -66,4 +66,5 @@ async def _one(
         twins=twins,
     )
     scored.rows = rows
+    scored.lost = lost_at(scored.missing, set(keys.values()), rows)
     return scored

@@ -12,7 +12,7 @@ import asyncio
 import logging
 import random
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from datetime import datetime, timedelta
 from typing import Any
@@ -382,9 +382,39 @@ class FeedbackService:
 Anchors = Callable[[], tuple[list[RerankExample], list[GateRequest]]]
 
 
-# Training from the same feedback with another seed moved MRR on the trusted requests by this much
-# (three seeds, plans/30): a change smaller than that cannot be told from the seed.
-SEED_SPREAD = 0.012
+RESAMPLES = 2000  # bootstrap resamples for the interval of a change in MRR (plans/30, plans/38)
+
+
+def paired_interval(
+    before: Sequence[float],
+    after: Sequence[float],
+    groups: Sequence[str] | None = None,
+    *,
+    resamples: int = RESAMPLES,
+    level: float = 0.95,
+) -> tuple[float, float, float]:
+    """(mean change, low, high): the change in mean reciprocal rank between two scorings of the
+    same requests, with a percentile bootstrap interval. The pairs are resampled together, and
+    whole groups at a time when `groups` names them (requests of one scenario or session are not
+    independent). Seeded, so the same scorings give the same interval. This replaces reading a
+    fixed three-seed spread as a threshold (plans/38): it is a property of these requests."""
+    deltas = [y - x for x, y in zip(before, after, strict=True)]
+    if not deltas:
+        return 0.0, 0.0, 0.0
+    clusters: dict[str, list[float]] = {}
+    for i, d in enumerate(deltas):
+        clusters.setdefault(groups[i] if groups else str(i), []).append(d)
+    parts = list(clusters.values())
+    rng = random.Random(0)
+    means: list[float] = []
+    for _ in range(resamples):
+        drawn = [d for _ in parts for d in rng.choice(parts)]
+        means.append(sum(drawn) / len(drawn))
+    means.sort()
+    tail = (1 - level) / 2
+    low = means[int(tail * (resamples - 1))]
+    high = means[int((1 - tail) * (resamples - 1))]
+    return sum(deltas) / len(deltas), low, high
 
 
 def request_changes(before: dict[str, Any], after: dict[str, Any]) -> tuple[int, int] | None:
@@ -400,8 +430,9 @@ def request_changes(before: dict[str, Any], after: dict[str, Any]) -> tuple[int,
 
 def metric_gate(metrics: dict[str, Any], tolerance: float) -> GateVerdict | None:
     """The verdict from the trusted requests scored before and after (None when none were). The
-    detail says how many requests got better and worse, and whether the change in MRR is within
-    what a different training seed alone moves (still a pass or a fail by the tolerance)."""
+    detail says how many requests got better and worse and gives a paired interval for the change
+    in MRR; `uncertain` means the interval includes no change. Pass or fail is still decided by
+    the tolerance on the aggregates: the detail is for the person who activates a version."""
     before, after = metrics.get("gate_before"), metrics.get("gate_after")
     if not before or not after:
         return None
@@ -409,7 +440,16 @@ def metric_gate(metrics: dict[str, Any], tolerance: float) -> GateVerdict | None
     changes = request_changes(before, after)
     if changes is not None:
         detail["repaired"], detail["regressed"] = changes
-    detail["within_seed_variation"] = abs(after["mrr"] - before["mrr"]) < SEED_SPREAD
+        groups = before.get("groups")
+        if not groups or len(groups) != len(before["reciprocal"]) or not any(groups):
+            groups = None
+        mean, low, high = paired_interval(before["reciprocal"], after["reciprocal"], groups)
+        detail["mrr_change"] = {
+            "mean": round(mean, 4),
+            "low": round(low, 4),
+            "high": round(high, 4),
+        }
+        detail["uncertain"] = low <= 0 <= high
     passed = all(after[k] >= before[k] - tolerance for k in ("mrr", "pairwise"))
     return GateVerdict(passed=passed, detail=detail)
 
@@ -504,12 +544,13 @@ class RerankTrainingService:
             raise InvalidRequestError(str(error)) from error
         verdict = metric_gate(result.metrics, self.cfg.gate_tolerance)
         activated, note = False, result.note
-        if verdict is not None and verdict.detail.get("within_seed_variation"):
-            note = "; ".join(
-                x
-                for x in (note, "the change in MRR is within what another training seed gives")
-                if x
+        if verdict is not None and verdict.detail.get("uncertain"):
+            change = verdict.detail["mrr_change"]
+            said = (
+                f"the change in MRR ({change['mean']:+.4f}, 95% interval {change['low']:+.4f} to "
+                f"{change['high']:+.4f}) cannot be told from no change on these requests"
             )
+            note = "; ".join(x for x in (note, said) if x)
         if verdict is not None and not verdict.passed:
             note = "; ".join(x for x in (note, "rejected by the promotion gate") if x)
         elif opts.activate:

@@ -117,6 +117,34 @@ async def test_a_reranker_blends_into_the_fused_score(make_app, agent: Caller, r
     assert first.memory == a
 
 
+async def _delivered(app: Application, agent: Caller) -> list[RecordId]:
+    await app.indexer.backfill()
+    pack = await app.recall.recall(agent, RecallRequest(query="run tests"))
+    return [i.memory for i in pack.must_follow + pack.applicable + pack.context + pack.how_to]
+
+
+async def test_a_reranker_extends_the_deterministic_cut_and_does_not_erase_it(
+    make_app, agent: Caller, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ontyra.services import recall_fusion
+
+    app = await make_app(
+        recall=RecallSettings(engine="fusion", fusion_margin=0.9, rerank_weight=0.9)
+    )
+    a = await remember_in(app, agent, "run tests with pytest")
+    b = await remember_in(app, agent, "run tests with unittest")
+    assert {a, b} <= set(await _delivered(app, agent))  # fusion alone keeps both
+    app.recall.reranker = _Boost("pytest")  # type: ignore[attr-defined]
+    # the reranker puts b far below a: b is still delivered because fusion alone kept it
+    assert {a, b} <= set(await _delivered(app, agent))
+    # the setup is meaningful: without the protection the same reranker removes b
+    real = recall_fusion._passes_cut  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setattr(
+        recall_fusion, "_passes_cut", lambda **kw: real(**{**kw, "protected": False})
+    )
+    assert b not in await _delivered(app, agent)
+
+
 class _Down:
     """A reranker that is busy, slow or gone."""
 

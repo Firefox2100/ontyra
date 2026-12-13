@@ -48,13 +48,15 @@ class Probe:
         pool = len(self.docs)
         bm25 = {h.rev: h.score for h in await store.search_text(text, owners, limit=pool)}
         cos: dict[Any, float] = {}
+        vector: list[float] | None = None
         space = await self.app.spaces.active()
         if self.app.embedder is not None and space is not None:
-            vector = await self.app.embedder.embed_query(text)
+            vector = list(await self.app.embedder.embed_query(text))
             cos = {
                 h.rev: h.score
                 for h in await store.search_vector(vector, owners, space=space, limit=pool)
             }
+        retrieved = await self._retrieved(text, resolved, vector, space)
         cands = await self.service.query_candidates(self.caller, text, resolved, [])
         for doc in self.docs:
             cands.setdefault(doc.rev, Candidate(doc.rev, doc=doc))
@@ -89,9 +91,34 @@ class Probe:
                     _r(fused[doc.rev].fused) if doc.rev in fused else None,
                     _r(fused[doc.rev].rerank) if doc.rev in fused else None,
                     _r(fused[doc.rev].final) if doc.rev in fused else None,
+                    int(doc.rev in retrieved),
                 ]
             )
         return out
+
+    async def _retrieved(
+        self, text: str, resolved: Any, vector: list[float] | None, space: Any
+    ) -> set[Any]:
+        """What the configured engine's lanes find at its *own* candidate limits (the probe's
+        lanes are widened to the whole pool): the "retrieved" stage of `failures.py`."""
+        engine = self.app.recall
+        fusion = isinstance(engine, FusionRecallService)
+        n = engine.cfg.overfetch if fusion else engine.cfg.candidates
+        owners = self.caller.visible_owners()
+        out = {
+            h.rev for h in await engine.store.search_text(text, owners, reference=False, limit=n)
+        }
+        if vector is not None and space is not None:
+            floor = 0.0 if fusion else engine.cfg.vector_floor  # legacy drops cosines at the floor
+            out |= {
+                h.rev
+                for h in await engine.store.search_vector(
+                    vector, owners, space=space, reference=False, limit=n
+                )
+                if h.score > floor
+            }
+        concept = await engine.concept_lane(text, resolved, owners, [], n if fusion else n * 2)
+        return out | {doc.rev for _, doc, _ in concept}
 
 
 def _r(value: float | None) -> float | None:

@@ -72,6 +72,19 @@ _UNNUMBERED = re.compile(
     r"discussion|broader impacts?|reproducibility|supplementary)\b",
     re.IGNORECASE,
 )
+# Occasionally GROBID puts a whole comparison table inside a paragraph: prose, then several
+# method/value rows flattened onto one line, then prose again. Keep that block isolated like a
+# real table so the extractor does not read the rows as incidental citations. Two row-shaped
+# runs plus a table reference is deliberately conservative; ordinary prose with numbers stays prose.
+_FLAT_ROW = re.compile(
+    r"(?:--|\s)(?:\+\s*)?[A-Z][\w-]*(?:\s+[A-Z][\w-]*){0,3}"
+    r"(?:\s+\([^)]{1,80}\))?\s+\d+(?:\.\d+)?(?:%|\u00d7)?\s+\d+(?:\.\d+)?"
+)
+_TABLE_REF = re.compile(r"\bTable\s+\d+\b", re.I)
+
+
+def _flattened_table(text: str) -> bool:
+    return bool(_TABLE_REF.search(text) and len(_FLAT_ROW.findall(text)) >= 2)
 
 
 def _level(number: str | None) -> int:
@@ -93,9 +106,18 @@ class _Reader:
         self.floats: list[list[Block]] = []  # captions and tables, which GROBID puts last
         self.numbered = False
 
-    def add(self, text: str, level: int = 0, page: int | None = None) -> None:
+    def add(
+        self, text: str, level: int = 0, page: int | None = None, *, table: bool = False
+    ) -> None:
         if text:
-            self.blocks.append(Block(text=text, level=level, page=page))
+            self.blocks.append(
+                Block(
+                    text=text,
+                    level=level,
+                    page=page,
+                    table=table or (level == 0 and _flattened_table(text)),
+                )
+            )
 
     def heading(self, child: ET.Element) -> None:
         number = child.get("n")
@@ -265,7 +287,9 @@ def parse_tei(xml: str) -> ParsedDocument:
 class GrobidParser:
     name = "grobid"
     suffixes = frozenset({".pdf"})
-    reading = "3"  # our reading of GROBID's TEI; 3: splits round page breaks and formulas joined
+    # 3: split paragraphs around page breaks/formulas joined; 4: flattened comparison tables marked
+    # as table material. This version is part of the parse-cache key.
+    reading = "4"
 
     def __init__(
         self,

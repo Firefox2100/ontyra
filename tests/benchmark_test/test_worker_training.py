@@ -55,7 +55,10 @@ def test_retraining_on_clean_and_poisoned_feedback(tmp_path: Path, capsys: Any) 
     assert not hw.problems, hw.problems
     manifest = Manifest("v0001", cfg.model, "qwen3", "now", template=template(cfg), note="baseline")
     scorer = TorchScorer(cfg, hw, resolve_dtype("auto", hw), manifest, tmp_path)
-    gate = [{"query": r["query"], "candidates": r["candidates"]} for r in gate_requests()]
+    gate = [
+        {"query": r["query"], "candidates": r["candidates"], "group": r["group"]}
+        for r in gate_requests()
+    ]
     tune = _requests("tune")
     rng = random.Random(5)
     small = rng.sample(tune, 40)
@@ -96,7 +99,10 @@ def test_live_head_edit_is_bounded_replayable_and_gated(tmp_path: Path, capsys: 
     assert not hw.problems, hw.problems
     manifest = Manifest("v0001", cfg.model, "qwen3", "now", template=template(cfg), note="baseline")
     scorer = TorchScorer(cfg, hw, resolve_dtype("auto", hw), manifest, tmp_path)
-    gate = [{"query": r["query"], "candidates": r["candidates"]} for r in gate_requests()]
+    gate = [
+        {"query": r["query"], "candidates": r["candidates"], "group": r["group"]}
+        for r in gate_requests()
+    ]
     tune = _requests("tune")
     small = random.Random(5).sample(tune, 40)
     features = Features()

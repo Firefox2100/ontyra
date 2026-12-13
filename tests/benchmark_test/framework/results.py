@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from benchmark_test.framework.score import Cell, StepScore
+from ontyra.calibration.failures import tally
 from ontyra.calibration.models import Case
 from ontyra.calibration.ranking import COLUMNS, Row, mean_metrics, step_metrics
 
@@ -47,6 +48,10 @@ def summarise(outcomes: list[tuple[Case, list[StepScore]]]) -> dict[str, Any]:
         "overall": overall.as_dict(),
         "by_split": {k: v.as_dict() for k, v in sorted(by_split.items())},
         "by_tag": {k: v.as_dict() for k, v in sorted(by_tag.items())},
+        # where the expected memories that did not arrive were lost (plans/38)
+        "lost_at": tally(
+            stage for _, steps in outcomes for s in steps for stage in s.lost.values()
+        ),
     }
 
 
@@ -113,6 +118,7 @@ def write_result(
                         "ms": round(s.ms, 1),
                         "tokens": s.tokens,
                         "tolerated": s.tolerated,
+                        "lost": s.lost,
                         "metrics": metrics,
                         "returned": [asdict(r) for r in s.returned],
                     }

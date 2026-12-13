@@ -30,6 +30,7 @@ COLUMNS = (
     "fused",
     "rerank",
     "final",
+    "retrieved",
 )
 LANES = ("bm25", "lexical", "cosine", "concept", "relevance", "score", "fused", "rerank", "final")
 KS = (1, 3, 5, 10)
@@ -48,13 +49,25 @@ class Row:
     fused: float | None = None  # fusion engine only
     rerank: float | None = None
     final: float | None = None
+    retrieved: bool | None = None  # found by the engine's own lane limits (None: not recorded)
 
     @classmethod
     def from_list(cls, raw: Sequence[Any]) -> Row:
         key, bm25, cos, concept, cov, applies, relevance, score, *extra = raw
-        fused, rerank, final = [*list(extra), None, None, None][:3]
+        fused, rerank, final, retrieved = [*list(extra), None, None, None, None][:4]
         return cls(
-            key, bm25, cos, concept, cov, bool(applies), relevance, score, fused, rerank, final
+            key,
+            bm25,
+            cos,
+            concept,
+            cov,
+            bool(applies),
+            relevance,
+            score,
+            fused,
+            rerank,
+            final,
+            None if retrieved is None else bool(retrieved),
         )
 
 

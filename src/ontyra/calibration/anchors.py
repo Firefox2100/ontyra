@@ -43,6 +43,7 @@ def _requests(split: str) -> list[dict[str, Any]]:
         out.append(
             {
                 "id": case.id,
+                "group": case.world,
                 "query": query,
                 "candidates": [
                     {"text": text[k], "relevant": k in relevant}

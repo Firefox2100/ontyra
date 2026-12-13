@@ -36,7 +36,7 @@ class RecallSettings(Model):
     overfetch: int = 150  # per lane, before applicability filtering
     fusion_alpha: float = 0.2  # weight of the lexical score; 1 - alpha goes to the dense score
     fusion_baseline: Literal["mean", "min"] = "mean"  # dense score = (cos - base) / (top - base)
-    fusion_margin: float = 0.1  # keep candidates within this of the best fused score
+    fusion_margin: float = 0.1  # keep candidates within this of the best score (a reranker may add)
     calibrated_for: str | None = None  # the embedder the thresholds were tuned for (calibrate)
     abstain_cosine: float = 0.0  # stay silent when the best cosine is below this (per embedder)
     concept_boost: float = 0.0  # added to the fused score, times the concept lane weight

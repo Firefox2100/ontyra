@@ -27,7 +27,7 @@ BENCH_LIVE=1 BENCH_ONLY=t-remember uv run pytest tests/evaluation_test -s  # cas
 Environment (all `BENCH_*`, see `framework/config.py`): `BENCH_LLM_URL` (default
 `http://127.0.0.1:8081/v1`, the owner's LocalAI), `BENCH_LLM_MODEL` (default
 `qwen4-35b-a3b-heretic`), `BENCH_LLM_API_KEY`, `BENCH_LLM_TEMPERATURE` (0),
-`BENCH_LLM_MAX_TOKENS`, `BENCH_LLM_THINKING` (off: Qwen3 style reasoning is slow and noisy; sent as `reasoning_effort: "none"`, which LocalAI honours, plus the `enable_thinking` kwarg),
+`BENCH_LLM_MAX_TOKENS`, `BENCH_LLM_THINKING` (off: Qwen3 style reasoning is slow and noisy; sent as `reasoning_effort: "none"` (`BENCH_LLM_EFFORT_OFF` changes the word: some chat templates only accept `off`), which LocalAI honours, plus the `enable_thinking` kwarg),
 `BENCH_ARMS` (scenario arms, default all four), `BENCH_REPEAT` (samples per case; useful only above temperature 0), `BENCH_LABEL`, `BENCH_ONLY`,
 `BENCH_RESULTS_DIR`. The world-based areas use the benchmark's embedder (`BENCH_EMBED_*`, hash by
 default) over the same `commons` world.
@@ -90,3 +90,24 @@ No model is called. It needs a daemon that has the document ingested:
 `BENCH_KNOWLEDGE_URL=http://127.0.0.1:8787 BENCH_KNOWLEDGE_TOKEN=... uv run pytest tests/evaluation_test/test_knowledge.py -s`.
 Absent-fact questions are for an answering model and are not scored here. First corpus: the
 ESP32-S3-WROOM-1 datasheet (plan 28, A7/A8).
+
+Each answer group that did not arrive is labelled with the stage it was lost at
+(`ontyra.calibration.failures`, plans/38), read through the API: `absent` (no memory holds it),
+`ineligible` (only superseded, retracted or expired ones do), `not_retrieved` (`consult` at its
+largest limit, 50, does not return it), `dropped` (returned at 50, cut by the 8-entry budget), and,
+in `test_knowledge_agent.py`, `not_used` (the model saw it and left it out of its answer). A store
+with more live memories than one listing returns is checked by full-text search instead, so there
+a group no search finds is `unknown`, not `absent`. Rows carry `lost`; the run prints the counts.
+
+## Against a live daemon
+
+Evaluations that call a live daemon send `X-Ontyra-Actor: bench-eval` and `X-Ontyra-Harness: evaluation`
+(`eval_headers`), so plan 34's natural-usage counts can leave them out. `consult`, `search` and the memory
+listing write no recall trace, so the knowledge suites do not enter those counts at all. Every agent row
+records `sufficient_after`, the first lookup after which each group had been seen: a forced answer with it
+set is a loop that did not stop although it had the evidence. The absent cases (37) are checked against
+the ingested document with `consult` at its widest limit before they are added. The agent instruction uses
+a bounded negative path: a one-part question has a told budget of two total calls; a comparison or
+multi-part question gets one call per distinct part and one total follow-up only when results name a
+concrete table, section or term. Multiple variants in one turn are forbidden. This is a told stopping
+rule, not a daemon cap; the 66 answerable cases guard against false abstention.

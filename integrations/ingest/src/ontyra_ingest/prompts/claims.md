@@ -21,6 +21,10 @@ The smallest statement that is complete and true on its own.
 - `predicate`: what is said of it, a short verb phrase.
 - `object`: the rest: a value, a thing, or a short phrase.
 - A table row is written `Column: value; Column: value`: a claim about a row quotes that one row.
+- A parser may flatten a comparison table into prose, with several visible names and numeric columns
+  interleaved with surrounding sentences. Do not skip those rows as citations: extract one self-contained
+  claim for every visible row, keeping the row's name, dataset/column meaning, values and units. Quote the
+  shortest unbroken span that contains that row; never invent a missing header or value.
 - `text`: the whole claim as one self-contained sentence.
 - `quote`: words copied character for character from the excerpt that support the claim, one or
   two sentences at most, one unbroken passage (never words joined from places that are not next

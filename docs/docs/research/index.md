@@ -32,6 +32,7 @@ Ontyra. Read them as supporting evidence, not as a measurement of Ontyra.
 | [Hybrid retrieval](./hybrid-retrieval.md) | Lexical and dense signals are fused; neither alone. |
 | [Recall is small and may stay silent](./lean-recall.md) | A budgeted slice beats the full history; below threshold, say nothing. |
 | [Duplicates are reported, not merged](./duplicates-reported-not-merged.md) | The daemon never merges memories by similarity. |
+| [Measuring a change](./measuring-changes.md) | Find the stage where memory was lost; report changes with an interval, not one number. |
 
 ## Evidence not acted on yet
 

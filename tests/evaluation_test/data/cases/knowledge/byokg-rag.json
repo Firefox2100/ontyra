@@ -37,6 +37,18 @@
     {"id": "bk-ab-gpt4", "kind": "absent", "q": "How does BYOKG-RAG perform with GPT-4 as the LLM?", "answer": "not stated", "must": [], "page": null, "split": "holdout", "absent": true},
     {"id": "bk-ab-gpu", "kind": "absent", "q": "How many GPU hours does BYOKG-RAG take to run?", "answer": "not stated", "must": [], "page": null, "split": "tune", "absent": true},
     {"id": "bk-ab-lang", "kind": "absent", "q": "Does BYOKG-RAG handle questions in languages other than English?", "answer": "not stated", "must": [], "page": null, "split": "holdout", "absent": true},
-    {"id": "bk-ab-cost", "kind": "absent", "q": "What is the dollar cost of answering one question with BYOKG-RAG?", "answer": "not stated", "must": [], "page": null, "split": "tune", "absent": true}
+    {"id": "bk-ab-cost", "kind": "absent", "q": "What is the dollar cost of answering one question with BYOKG-RAG?", "answer": "not stated", "must": [], "page": null, "split": "tune", "absent": true},
+    {"id": "ab-seed", "kind": "absent", "q": "Which random seed was used in the experiments?", "answer": "not stated", "absent": true, "must": [], "page": null, "split": "tune"},
+    {"id": "ab-annotators", "kind": "absent", "q": "How many human annotators judged the answers?", "answer": "not stated", "absent": true, "must": [], "page": null, "split": "tune"},
+    {"id": "ab-context-window", "kind": "absent", "q": "What context window does the LLM backbone have?", "answer": "not stated (LLM backbones are named, their context size is not)", "absent": true, "must": [], "page": null, "split": "holdout"},
+    {"id": "ab-learning-rate", "kind": "absent", "q": "What learning rate was used to train the model?", "answer": "not stated", "absent": true, "must": [], "page": null, "split": "tune"},
+    {"id": "ab-params", "kind": "absent", "q": "How many parameters does the LLM backbone have?", "answer": "not stated", "absent": true, "must": [], "page": null, "split": "tune"},
+    {"id": "ab-gpu-model", "kind": "absent", "q": "Which GPU model ran the experiments?", "answer": "not stated", "absent": true, "must": [], "page": null, "split": "holdout"},
+    {"id": "ab-metaqa", "kind": "absent", "q": "What Hit rate does BYOKG-RAG reach on MetaQA?", "answer": "not stated (other datasets are evaluated, MetaQA is not)", "absent": true, "must": [], "page": null, "split": "tune"},
+    {"id": "ab-hotpotqa", "kind": "absent", "q": "What F1 does BYOKG-RAG get on HotpotQA?", "answer": "not stated", "absent": true, "must": [], "page": null, "split": "tune"},
+    {"id": "ab-embedding-dim", "kind": "absent", "q": "What is the dimension of the embedding model used for entity linking?", "answer": "not stated", "absent": true, "must": [], "page": null, "split": "holdout"},
+    {"id": "ab-tokens", "kind": "absent", "q": "How many tokens does one query consume on average?", "answer": "not stated (LLM calls are counted, tokens are not)", "absent": true, "must": [], "page": null, "split": "tune"},
+    {"id": "ab-stars", "kind": "absent", "q": "How many GitHub stars does the BYOKG-RAG repository have?", "answer": "not stated (the repository link is given, its popularity is not)", "absent": true, "must": [], "page": null, "split": "tune"},
+    {"id": "ab-human-eval", "kind": "absent", "q": "What accuracy did human evaluators give BYOKG-RAG answers?", "answer": "not stated", "absent": true, "must": [], "page": null, "split": "holdout"}
   ]
 }

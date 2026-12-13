@@ -9,7 +9,7 @@ import pytest
 
 from benchmark_test.framework.config import BenchSettings, Profile
 from benchmark_test.framework.results import summarise, write_result
-from benchmark_test.framework.score import Cell, score_step
+from benchmark_test.framework.score import Cell, lost_at, score_step
 from benchmark_test.framework.validate import case_problems, world_problems
 from ontyra.calibration.models import Case, MemorySpec, Step, World, memory_fields
 from ontyra.models.recall import Caution, RecallItem, RecallPack
@@ -461,3 +461,34 @@ def test_merge_packs_adds_only_new_items() -> None:
     merged = merge_packs([a, b])
     assert [str(i.memory) for i in merged.applicable] == ["memory:a", "memory:b"]
     assert [str(i.memory) for i in merged.context] == ["memory:c"]
+
+
+def _row(key: str, applies: bool, retrieved: bool | None) -> list[object]:
+    raw: list[object] = [key, 1.0, 0.5, None, 1.0, int(applies), 0.5, 0.5, None, None, None]
+    return raw if retrieved is None else [*raw, int(retrieved)]
+
+
+def test_each_missing_memory_is_labelled_with_the_stage_it_was_lost_at() -> None:
+    rows = [_row("hidden", False, True), _row("far", True, False), _row("cut", True, True)]
+    stored = {"hidden", "far", "cut", "gone"}
+    lost = lost_at(["never", "gone", "hidden", "far", "cut"], stored, rows)
+    assert lost == {
+        "never": "absent",  # no such memory was written
+        "gone": "ineligible",  # written, but not live (not in the index)
+        "hidden": "ineligible",  # live, but does not apply here
+        "far": "not_retrieved",  # applies, but no lane found it at the engine's limits
+        "cut": "dropped",  # found, then lost to fusion, precedence or packing
+    }
+
+
+def test_without_lane_rows_only_the_write_stage_is_known() -> None:
+    assert lost_at(["a", "b"], {"a"}, None) == {"a": "unknown", "b": "absent"}
+    old = [_row("a", True, None)]  # a result file from before the `retrieved` column
+    assert lost_at(["a"], {"a"}, old) == {"a": "unknown"}
+
+
+def test_the_summary_counts_where_memories_were_lost() -> None:
+    c = case(include=["a"])
+    step = score_step(c, pack(), KEYS)
+    step.lost = {"a": "not_retrieved"}
+    assert summarise([(c, [step])])["lost_at"] == {"not_retrieved": 1}

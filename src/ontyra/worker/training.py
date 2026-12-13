@@ -87,6 +87,7 @@ def mrr_and_accuracy(
     `reciprocal` lists each request's own reciprocal rank (same order every time), so two runs
     can be compared request by request."""
     rr: list[float] = []
+    groups: list[str] = []
     acc: list[float] = []
     for r in requests:
         cands = r["candidates"]
@@ -96,6 +97,7 @@ def mrr_and_accuracy(
         if not ranks:
             continue
         rr.append(1.0 / min(ranks))
+        groups.append(str(r.get("group", "")))
         value = auc(logits, [1.0 if c["relevant"] else 0.0 for c in cands])
         if value is not None:
             acc.append(value)
@@ -104,6 +106,7 @@ def mrr_and_accuracy(
         "pairwise": round(sum(acc) / len(acc), 4) if acc else 0.0,
         "requests": float(len(rr)),
         "reciprocal": [round(x, 4) for x in rr],
+        "groups": groups,  # each request's group, aligned with `reciprocal`
     }
 
 

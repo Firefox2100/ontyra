@@ -92,6 +92,15 @@ PYTHONPATH=tests uv run python -m benchmark_test.explain CASE_ID RESULT...   # o
 PYTHONPATH=tests uv run python -m benchmark_test.fusion RESULT...            # lanes, RRF and convex combinations, tune vs holdout
 ```
 
+**Where a missing memory was lost.** Every expected memory that did not arrive is labelled with
+the first stage it failed (`ontyra.calibration.failures`, plans/38): `absent` (never written),
+`ineligible` (not live, or does not apply here), `not_retrieved` (no lane found it at the engine's
+own candidate limits: the probe's `retrieved` column), `dropped` (found, then cut by fusion,
+precedence, collapse or packing). A step's `lost` maps key to stage; the summary's `lost_at` counts
+them, and the run prints the counts. A briefing has no lanes, so past the write stage it is
+`unknown`. A ranking change helps `dropped`, a retrieval change `not_retrieved`; neither helps the
+first two.
+
 Lane scores do not depend on the embedder's `vector_floor`, so one run per model is enough to
 compare models and fusion strategies offline; floor sweeps only matter for the pass/fail view.
 
@@ -99,7 +108,7 @@ compare models and fusion strategies offline; floor sweeps only matter for the p
 
 `BENCH_PROFILES`, `BENCH_LABEL`, `BENCH_ONLY` (case id substring), `BENCH_RESULTS_DIR`, `BENCH_ASSERT`
 (default: only for the hash embedder), `BENCH_EMBED_URL|MODEL|DIM|API_KEY|QUERY_PREFIX|
-DOCUMENT_PREFIX|CLASS_PATH|KWARGS`, `BENCH_RERANK_CLASS_PATH|KWARGS`. The OpenAI-compatible
+DOCUMENT_PREFIX|CLASS_PATH|KWARGS`, `BENCH_RERANK_CLASS_PATH|KWARGS`. A profile's `reranker` takes `api_key_env`, the name of the environment variable that holds the key (a key is never written into a profile). The OpenAI-compatible
 embedder needs `langchain-openai` (a dev dependency).
 
 Rule: do not tune a threshold from unlabelled data; add a labelled case first, tune on

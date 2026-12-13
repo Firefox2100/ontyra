@@ -17,15 +17,33 @@ import pytest
 
 from evaluation_test.framework import agent as agent_module
 from evaluation_test.framework.agent import load_contract, run_agent, tool_specs
-from evaluation_test.framework.knowledge import fold, missing_groups
+from evaluation_test.framework.knowledge import (
+    eval_headers,
+    fold,
+    lost_groups,
+    missing_groups,
+    store_texts,
+    wide_consult,
+)
 from evaluation_test.framework.models import load_knowledge_cases
+from ontyra.calibration.failures import tally
 
 URL = os.environ.get("BENCH_KNOWLEDGE_URL", "")
 SYSTEM = (
     "You answer questions about a product datasheet. The only source is the `consult` tool, which "
     "looks things up in notes taken from the datasheet. Look things up as often as you need (a "
     "question about two things usually needs two specific lookups). Then answer in one or two "
-    "sentences, using only what the notes say. If the notes do not say, answer exactly: not stated."
+    "sentences, using only what the notes say. If the notes do not say, answer exactly: not stated. "
+    "As soon as the notes you already have answer the question, stop looking and answer: do not "
+    "repeat a lookup, and do not re-word one that has returned what you need. You have a strict total "
+    "lookup budget: for a one-part question, call consult at most twice; for a comparison or other "
+    "multi-part question, call it at most once for each distinct part, plus one follow-up in total only "
+    "when earlier notes name a specific table, section, or term to check. Never issue several variants "
+    "of the same query in one turn. When the budget is spent without direct evidence, stop and answer "
+    "exactly: not stated. Do not infer an unstated standard, frequency, feature, capability, or "
+    "performance value from related capabilities or general knowledge. A list of supported features "
+    "does not prove that an unlisted feature is unsupported: unless the notes explicitly say only, "
+    "unsupported, not supported, or equivalent, answer not stated."
 )
 NOT_STATED = re.compile(
     r"not stated|not (?:mentioned|specified|provided|listed|documented|found|covered)"
@@ -64,12 +82,13 @@ class RestConsult:
 async def test_a_model_looks_things_up(chat, settings, recorder, capsys, monkeypatch) -> None:
     monkeypatch.setattr(agent_module, "RESULT_CHARS", 12000)
     token = os.environ.get("BENCH_KNOWLEDGE_TOKEN", "")
-    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    headers = eval_headers(token)
     consult = [t for t in load_contract("lite") if t["name"] == "consult"]
     tools = tool_specs(consult)
     cases = [c for c in load_knowledge_cases() if not settings.only or settings.only in c.id]
     rows: list[dict[str, Any]] = []
     async with httpx.AsyncClient(base_url=URL, headers=headers, timeout=120) as client:
+        stored = await store_texts(client, cases)
         for case in cases:
             trace = await run_agent(
                 chat,
@@ -90,13 +109,41 @@ async def test_a_model_looks_things_up(chat, settings, recorder, capsys, monkeyp
                 for e in trace.calls
                 for h in e.data.get("hits", [])
             ]
+            per_call = [
+                [
+                    h["text"] + " " + " ".join(s.get("quote") or "" for s in h.get("sources", []))
+                    for h in e.data.get("hits", [])
+                ]
+                for e in trace.calls
+            ]
+            sufficient_after = next(
+                (
+                    i
+                    for i in range(1, len(per_call) + 1)
+                    if not case.absent
+                    and not missing_groups(case, [t for part in per_call[:i] for t in part])
+                ),
+                None,
+            )
             queries = [
                 str(e.call.args.get("request", e.call.args).get("query", "")) for e in trace.calls
             ]
+            lost: dict[str, str] = {}
             if case.absent:
                 passed = bool(NOT_STATED.search(trace.final)) and bool(trace.final)
             else:
                 passed = not missing_groups(case, seen)
+                lost = lost_groups(
+                    case,
+                    delivered=seen,
+                    # the agent's own lookups, widened; its question if it made none
+                    wide=await wide_consult(
+                        client,
+                        [a.get("request", a) for a in (e.call.args for e in trace.calls)] or case.q,
+                    ),
+                    stored=stored,
+                    answer=trace.final,
+                )
             rows.append(
                 {
                     "variant": "agent",
@@ -109,10 +156,14 @@ async def test_a_model_looks_things_up(chat, settings, recorder, capsys, monkeyp
                     else ["retrieved too little" if not case.absent else "did not say not stated"],
                     "calls": len(queries),
                     "forced_answer": forced,
+                    # the first call after which every group had been seen: a forced answer
+                    # with this set is a loop that did not stop (it had what it needed)
+                    "sufficient_after": sufficient_after,
                     "queries": queries,
                     "args": [e.call.args for e in trace.calls],
                     "hits_per_call": [len(e.data.get("hits", [])) for e in trace.calls],
                     "answer": trace.final,
+                    "lost": lost,  # per `must` group, including `not_used` (seen, not answered)
                     "answer_has_it": (
                         None
                         if case.absent
@@ -128,5 +179,9 @@ async def test_a_model_looks_things_up(chat, settings, recorder, capsys, monkeyp
             f"\nknowledge agent: retrieved {sum(r['passed'] for r in answerable)}/{len(answerable)}"
             f", absent {sum(r['passed'] for r in absent)}/{len(absent)}"
             f", calls/question {sum(r['calls'] for r in rows) / max(1, len(rows)):.1f}"
+            f", forced answers {sum(r['forced_answer'] for r in rows)}"
+            f" (already had the evidence: "
+            f"{sum(r['forced_answer'] and r['sufficient_after'] is not None for r in rows)})"
+            f", lost at {tally(v for r in rows for v in r['lost'].values())}"
             f"  failed: {[r['id'] for r in rows if not r['passed']]}  -> {path}"
         )

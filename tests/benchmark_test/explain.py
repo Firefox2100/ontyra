@@ -78,6 +78,8 @@ def main(case_id: str, paths: list[str]) -> int:
             show(case, index, path, [Row.from_list(r) for r in got], returned)
             if step["problems"]:
                 print("   problems:", "; ".join(step["problems"]))
+            if step.get("lost"):
+                print("   lost at:", ", ".join(f"{k} {v}" for k, v in step["lost"].items()))
     return 0
 
 

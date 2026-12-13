@@ -192,3 +192,31 @@ def test_a_sentence_interrupted_by_a_formula_is_read_whole() -> None:
         for t in texts
     )
     assert not any(t.startswith("based on the candidates") for t in texts)
+
+
+def test_a_comparison_table_flattened_into_prose_is_still_marked_as_a_table() -> None:
+    flattened = (
+        "Table 1 demonstrates the results. Table 1 also evalu- "
+        "--ToG (Sun et al., 2024) 82.6 11.2 67.6 14.3 "
+        "EffiQA (Dong et al., 2025) 82.9 4.4 69.5 6.5 "
+        "BYOKG-RAG (scoring) 85.4 2 68.7 3 "
+        "BYOKG-RAG (agentic) 87.1 4.5 71.1 6.3 ates the variants."
+    )
+    xml = (
+        '<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader/><text><body><div>'
+        '<head n="4">Results</head><p coords="7,1,1,1,1">Before the table.</p>'
+        f'<p coords="7,1,1,1,1">{flattened}</p>'
+        '<p coords="7,1,1,1,1">After the table.</p>'
+        "</div></body></text></TEI>"
+    )
+    doc = parse_tei(xml)
+    block = next(b for b in doc.blocks if "ToG" in b.text)
+    assert block.table is True
+
+    from ontyra_ingest.chunking import chunk
+
+    chunks = chunk(doc.blocks, max_chars=4000, overlap=80)
+    table_chunk = next(c for c in chunks if "ToG" in c.text)
+    assert "Before the table" not in table_chunk.text
+    assert "After the table" not in table_chunk.text
+    assert all(value in table_chunk.text for value in ("ToG", "67.6", "85.4", "71.1"))

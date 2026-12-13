@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any
@@ -73,7 +74,11 @@ class Profile(BaseModel):
 
     def rerank(self) -> RerankSettings:
         if self.reranker:
-            return RerankSettings.model_validate(self.reranker)
+            options = dict(self.reranker)
+            # a key is never written into a profile: it names the environment variable that holds it
+            if env := options.pop("api_key_env", None):
+                options["api_key"] = os.environ[env]
+            return RerankSettings.model_validate(options)
         if not self.rerank_class_path:
             return RerankSettings()
         return RerankSettings(

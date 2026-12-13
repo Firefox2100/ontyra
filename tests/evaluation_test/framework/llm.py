@@ -8,6 +8,7 @@ a scripted one (offline tests). Messages are plain dicts:
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -98,7 +99,8 @@ def _thinking_options(thinking: bool) -> dict[str, Any]:
     """
     body: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": thinking}}
     if not thinking:
-        body["reasoning_effort"] = "none"
+        # the word for "off" depends on the model's chat template (qwen3.6: none; this one: off)
+        body["reasoning_effort"] = os.environ.get("BENCH_LLM_EFFORT_OFF", "none")
     return body
 
 

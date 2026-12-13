@@ -25,6 +25,23 @@ when its own code did not change.
   background, report the summary line, look the facts up with `consult`. The ingestion guide
   says how to put the client on the agent's `PATH`.
 
+### Changed
+
+- A reranker retrain's gate detail gives the change in MRR with a paired bootstrap interval over
+  the trusted requests (`mrr_change`, `uncertain`) instead of comparing it with a fixed three-seed
+  spread (`within_seed_variation` is gone); the run note says when the change cannot be told from
+  none. Whether a version passes is decided as before.
+- The recall benchmark and the knowledge evaluation label every expected memory or answer that did
+  not arrive with the stage it was lost at: absent, ineligible, not retrieved, dropped, or (with an
+  answering model) not used. The benchmark's probe records a `retrieved` column for this.
+- Fusion recall no longer lets a reranker remove a memory that the deterministic fused cut already
+  kept: the reranker can add candidates and reorder, a decision model, the owner's learned layer or a
+  source demotion can still remove. (Retraining a reranker on `irrelevant` feedback therefore cannot
+  push a memory below the fusion cut by itself.)
+- Ingestion client: GROBID reading 4 marks a comparison table flattened into a paragraph as table
+  material and the claims prompt asks for every visible row; the new reading version invalidates cached
+  GROBID parses, so a re-ingest re-parses.
+
 ### Fixed
 
 - The Claude Code and Codex hooks no longer treat the harness's own background-task events

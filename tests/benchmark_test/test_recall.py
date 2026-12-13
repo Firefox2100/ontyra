@@ -63,6 +63,9 @@ async def test_recall_suite(
                 f" recall={'n/a' if r is None else f'{r:.2f}'}"
             )
         print(f"  overall: {summary['overall']['passed']}/{summary['overall']['cases']}")
+        if summary["lost_at"]:
+            stages = ", ".join(f"{k} {v}" for k, v in summary["lost_at"].items())
+            print(f"  missing memories lost at: {stages}")
 
     asserting = bench.assert_results if bench.assert_results is not None else profile.baseline
     if not asserting:

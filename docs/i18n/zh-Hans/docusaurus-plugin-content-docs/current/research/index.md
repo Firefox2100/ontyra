@@ -23,6 +23,7 @@ sidebar_position: 1
 | [混合检索](./hybrid-retrieval.md) | 词法与稠密信号融合，不单用其一。 |
 | [召回要小，也可以沉默](./lean-recall.md) | 有预算的片段胜过完整历史；低于阈值就什么都不说。 |
 | [重复只报告，不合并](./duplicates-reported-not-merged.md) | 守护进程绝不凭相似度合并记忆。 |
+| [如何衡量一项改动](./measuring-changes.md) | 找出记忆丢在哪个阶段；用区间而不是一个数字报告改动。 |
 
 ## 尚未采纳的证据
 
