@@ -9,6 +9,8 @@ when its own code did not change.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-13
+
 ### Added
 
 - `ONTYRA_AUTH__AGENT_TOKEN`: a second token for single-token mode. Whoever presents it is an
@@ -41,6 +43,7 @@ when its own code did not change.
 - Ingestion client: GROBID reading 4 marks a comparison table flattened into a paragraph as table
   material and the claims prompt asks for every visible row; the new reading version invalidates cached
   GROBID parses, so a re-ingest re-parses.
+- DSH plugin: made for DSH 0.3.0-rc.1 (`engines.dsh` `^0.3.0-rc.1`). The `tools` switch and the tools profile now work through an agent tool registry, because 0.3.0 removed the per-step `when` condition; a session whose tool calls run on another machine reports no local paths or project signals to the daemon.
 
 ### Fixed
 
