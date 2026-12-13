@@ -881,6 +881,45 @@ async def test_a_preview_ignores_the_callers_seen_list(
     assert shown.items() and shown.preview
 
 
+async def test_a_preview_shows_a_correction_without_spending_it(
+    app: Application, agent: Caller, remember
+) -> None:
+    """The card's preview is a question, so it must not use up the one-time notice: the session
+    still needs to hear that what it was given has changed."""
+    mem = await remember("fact", "the api listens on port 8080")
+    ctx = RecallContext(session="s1")
+    await recall(app, agent, "which port does the api use", ctx)
+    await app.memory.submit(
+        agent,
+        ProposalRequest(
+            ops=[ReviseMemory(memory=mem, fields={"text": "the api listens on port 9090"})]
+        ),
+    )
+    preview = await recall(app, agent, "which port does the api use", ctx=ctx, preview=True)
+    assert [n.kind for n in preview.notices] == ["superseded"]
+    # ...and the real call still carries it, exactly once.
+    real = await recall(app, agent, "which port does the api use", ctx=ctx)
+    assert [n.kind for n in real.notices] == ["superseded"]
+    assert not (await recall(app, agent, "unrelated words", ctx=ctx)).notices
+
+
+async def test_a_check_that_only_carries_a_correction_is_not_silent(
+    app: Application, agent: Caller, remember
+) -> None:
+    """`check` reports a stale answer as something it has to say, so a client that keys on
+    `silent` still shows it."""
+    mem = await remember("fact", "the api listens on port 8080")
+    ctx = RecallContext(session="s-check")
+    await recall(app, agent, "which port does the api use", ctx)
+    await app.memory.submit(
+        agent,
+        ProposalRequest(ops=[RetractMemory(memory=mem, reason="wrong port")]),
+    )
+    result = await app.recall.check(agent, "read a file", ctx)
+    assert [n.kind for n in result.pack.notices] == ["retracted"]
+    assert not result.pack.silent and result.pack.abstain is None
+
+
 async def test_a_conclusion_that_cites_nothing_is_nudged_toward_what_it_was_just_shown(
     app: Application, agent: Caller, remember
 ) -> None:

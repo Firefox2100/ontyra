@@ -365,9 +365,6 @@ export async function apply(ctx, rawConfig) {
     })
     } catch (error) {
       ctx.logger?.warn?.(error)
-      try {
-        writeFileSync(join(homedir(), '.dsh', 'ontyra-inject-error.txt'), String(error?.stack ?? error))
-      } catch {}
     }
   }
 }

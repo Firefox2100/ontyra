@@ -715,6 +715,7 @@ class RecallService:
         seen: Sequence[str] = (),
         workspace: str | None = None,
         window: int = 0,
+        preview: bool = False,
     ) -> tuple[list[Candidate], list[Notice], list[dict[str, Any]]]:
         """Drop what this session was already shown, and what the caller says it has shown its
         own model (`seen`). Both are skipped unless the caller asked to redeliver.
@@ -740,7 +741,9 @@ class RecallService:
                 if isinstance(d, Delivery) and d.session != session and d.delivered_at >= cutoff
             )
         delivered_revs = {d.rev for d in deliveries}
-        notices = await self._notices(deliveries) if deliveries else []
+        # A preview shows the corrections a real recall would carry, but must not consume them:
+        # the note is one-time per delivery, and the session still needs it on the next real call.
+        notices = await self._notices(deliveries, mark=not preview) if deliveries else []
         dropped: list[dict[str, Any]] = []
         if not redeliver:
             # A client echoes the ids it was given; accept them with or without the table prefix.
@@ -756,7 +759,11 @@ class RecallService:
             kept = fresh
         return kept, notices, dropped
 
-    async def _notices(self, deliveries: list[Delivery]) -> list[Notice]:
+    async def _notices(self, deliveries: list[Delivery], *, mark: bool = True) -> list[Notice]:
+        """The one-time corrections owed for earlier deliveries, newest state of each memory.
+
+        `mark=False` reports them without spending them, which is what a preview does: the
+        person is looking at what the next real recall would say."""
         pending = [d for d in deliveries if not d.notified]
         if not pending:
             return []
@@ -786,7 +793,7 @@ class RecallService:
                         )
                     )
                 writes.append(Update(d.id, {"notified": True}))
-        if writes:
+        if writes and mark:
             await self.store.apply(writes)
         return notices
 
@@ -1097,9 +1104,12 @@ class RecallService:
         musts = [i for i in briefing.must_follow if i.memory not in known]
         pack.must_follow = [*pack.must_follow, *musts]
         pack.path = "check"
-        pack.silent = not pack.items()
+        # A correction owed for an earlier delivery is something this check has to say, so it is
+        # not silent: `check` answers questions about the action, and a stale answer is one.
+        pack.silent = not pack.items() and not pack.notices
         pack.delivered = [i.revision for i in pack.items()]
-        pack.abstain = "no_match" if pack.silent else None  # nothing was written about this action
+        # Nothing was written about this action.
+        pack.abstain = "no_match" if pack.silent else None
         pack.rendered = render_pack(pack, request.profile)  # the musts added above are in it
         pack.tokens = estimate_tokens(pack.rendered) if pack.rendered else 0
         pack.affordances = self._affordances(pack)
@@ -1138,6 +1148,7 @@ class RecallService:
             seen=() if request.preview else request.seen,
             workspace=request.context.workspace,
             window=self.cfg.workspace_window,
+            preview=request.preview,
         )
         budget = request.budget_tokens or (
             self.cfg.briefing_budget_tokens

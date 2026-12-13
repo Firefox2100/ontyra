@@ -51,7 +51,7 @@ integrations/dsh/
   assets/ontyra-mark.svg# 插件行的图标（package.json 的 icon）
   lib/index.js          # Host 插件（ESM，手写，无构建）
   lib/client.js         # 设置卡（lazy-CJS 工厂 bundle，手写，无构建）
-  lib/tools.js          # 13 个原生工具的映射面（lite 暴露 11 个）：描述/参数/渲染手写，路由由契约测试钉住
+  lib/tools.js          # 15 个原生工具的映射面（lite 暴露 13 个）：描述/参数/渲染手写，路由由契约测试钉住
   lib/{context,ontyra,settings,inject,inject-core,skill}.js
   skills/ontyra-memory/SKILL.md # DSH 版技能（工具名带 ontyra_ 前缀，语言随 DSH 走）
   scripts/doctor.mjs    # 只读自查：daemon 存活、Host 是否在发客户端半
@@ -84,7 +84,7 @@ integrations/dsh/
 | `timeoutMs` | `2500` | 注入（briefing/recall）的单次 HTTP 预算，超时静默放弃 |
 | `toolTimeoutMs` | `20000` | 工具调用预算，每次调用现读；远端 daemon 的 recall 约 2.3 s |
 | `tools` | `true` | 暴露原生工具（按步过滤，改了下一步生效） |
-| `toolsProfile` | `lite` | 下拉：`lite` 暴露 11 个；`full` 再加 `ontyra_concepts`、`ontyra_propose_ontology_change` |
+| `toolsProfile` | `lite` | 下拉：`lite` 暴露 13 个；`full` 再加 `ontyra_concepts`、`ontyra_propose_ontology_change` |
 | `episodes` | `true` | 记录 episode |
 | `capture` | `true` | capture 提醒（含规则/偏好/纠正类措辞即时触发；随注入上下文附带，不额外占用回合） |
 | `captureEvery` | `5` | 每 N 轮定期提醒一次 |

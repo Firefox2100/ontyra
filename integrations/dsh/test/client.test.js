@@ -131,11 +131,14 @@ function loadClientHalf() {
 /**
  * A client context whose services record what the card asks for.
  * @param {Record<string, unknown>} stored - the field values the fake describe mirror serves.
- * @param {{ served?: boolean, writable?: boolean, error?: string | null }} [options] - mirror shape.
+ * @param {{ served?: boolean, writable?: boolean, error?: string | null, token?: unknown }} [options]
+ *   - mirror shape, and what the credential store reports for the token reference.
  */
 function fakeContext(stored, options = {}) {
   const writes = []
   const unset = []
+  const described = []
+  const token = options.token ?? { configured: false, writable: true }
   const writable = options.writable ?? true
   const served = options.served ?? true
   const form = {
@@ -183,13 +186,17 @@ function fakeContext(stored, options = {}) {
     },
     remote: {
       credentials: {
-        describe: async () => ({ configured: false, writable: true }),
+        // 0.3.0: `describe(refs: string[])` answers a record keyed by reference.
+        describe: async (refs) => {
+          described.push(refs)
+          return Object.fromEntries(refs.map((ref) => [ref, token]))
+        },
         set: async () => {},
         unset: async () => {},
       },
     },
   }
-  return { ctx, form, writes, unset, registered, mirror }
+  return { ctx, form, writes, unset, registered, mirror, described }
 }
 
 /**
@@ -613,4 +620,30 @@ test('the settings card offers a connection test beside the saved target', () =>
   const buttons = elements(tree).filter((node) => node.type === 'button')
   assert.ok(buttons.some((node) => labelOf(node) === 'testConnection'), 'the card can probe the daemon')
   assert.ok(buttons.some((node) => labelOf(node) === 'save'), 'and still saves settings')
+})
+
+
+test('a credential reference is described by list, and its record is what comes back', async () => {
+  // 0.3.0 answers `describe(refs: string[])` with a record keyed by reference; a bare string is
+  // refused as a bad request. The card read that refusal as "no token stored" and reported a
+  // successful save as failed.
+  const exports = loadClientHalf()
+  const asked = []
+  const configured = await exports.describeCredential(
+    {
+      async describe(refs) {
+        asked.push(refs)
+        return { ONTYRA_TOKEN: { configured: true, writable: true } }
+      },
+    },
+    'ONTYRA_TOKEN',
+  )
+  assert.deepEqual(asked, [['ONTYRA_TOKEN']], 'the reference travels in a list')
+  assert.deepEqual(configured, { configured: true, writable: true }, 'the record entry is the state')
+
+  const absent = await exports.describeCredential(
+    { async describe() { return {} } },
+    'ONTYRA_TOKEN',
+  )
+  assert.equal(absent, undefined, 'an unmentioned reference reads as absent')
 })

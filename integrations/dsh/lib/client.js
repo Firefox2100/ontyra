@@ -941,8 +941,8 @@ window.__ModuleLoader__.load({
           let alive = true
           const credentials = ctx.remote?.credentials
           if (!credentials || typeof credentials.describe !== 'function') return () => { alive = false }
-          Promise.resolve(credentials.describe(tokenRef))
-            .then((described) => { if (alive) setTokenState(described) })
+          Promise.resolve(describeCredential(credentials, tokenRef))
+            .then((state) => { if (alive) setTokenState(state) })
             .catch(() => { if (alive) setTokenState(undefined) })
           return () => { alive = false }
         }, [ctx, tokenRef])
@@ -1017,7 +1017,7 @@ window.__ModuleLoader__.load({
           try {
             await credentials.set(tokenRef, tokenDraft)
             setTokenDraft('')
-            setTokenState(await credentials.describe(tokenRef))
+            setTokenState(await describeCredential(credentials, tokenRef))
             setStatus('saved')
           } catch {
             setStatus('failed')
@@ -1031,7 +1031,7 @@ window.__ModuleLoader__.load({
           setStatus('saving')
           try {
             await credentials.unset(tokenRef)
-            setTokenState(await credentials.describe(tokenRef))
+            setTokenState(await describeCredential(credentials, tokenRef))
             setStatus('saved')
           } catch {
             setStatus('failed')
@@ -1365,6 +1365,21 @@ window.__ModuleLoader__.load({
       } catch (error) {
         return { ok: false, error: String(error?.message ?? error), pending: false }
       }
+    }
+
+    /**
+     * One credential reference's state, through the remote service's 0.3.0 shape.
+     *
+     * `credentials.describe` takes a list of references and answers a record keyed by reference;
+     * asked with a bare string it is refused as a bad request. The card only ever needs one.
+     * @param {{ describe(refs: string[]): Promise<Record<string, unknown>> }} credentials - the
+     *   remote credential service.
+     * @param {string} ref - the reference the daemon reads its token from.
+     * @returns {Promise<any>} that reference's state, or undefined when it is not reported.
+     */
+    async function describeCredential(credentials, ref) {
+      const described = await credentials.describe([ref])
+      return described?.[ref]
     }
 
     /**
@@ -1822,6 +1837,7 @@ window.__ModuleLoader__.load({
     module.exports = {
       apply,
       correctMemory,
+      describeCredential,
       fetchDelivered,
       fetchDetail,
       fetchLast,
