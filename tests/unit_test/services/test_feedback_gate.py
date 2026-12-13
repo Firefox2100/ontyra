@@ -38,7 +38,8 @@ def test_a_consistent_gain_has_an_interval_above_zero() -> None:
 
 def test_the_interval_is_paired_seeded_and_resamples_whole_groups() -> None:
     before, after = [0.5, 0.5, 1.0, 1.0], [1.0, 1.0, 0.5, 0.5]
-    assert paired_interval(before, after) == paired_interval(before, after)  # deterministic
+    first, again = paired_interval(before, after), paired_interval(before, after)
+    assert first == again  # deterministic
     mean, low, high = paired_interval([0.25] * 6, [0.75] * 6)
     assert mean == low == high == 0.5  # every pair moved the same way: no uncertainty
     # two scenarios of three requests each: the gain lives in one of them, so resampling

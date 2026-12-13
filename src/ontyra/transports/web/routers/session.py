@@ -70,7 +70,7 @@ async def logout(request: Request) -> RedirectResponse:
 
 @router.post("/language", dependencies=[SameOriginDep])
 async def set_language(
-    language: Annotated[str, Form()], next: Annotated[str, Form()] = "/ui/"
+    request: Request, language: Annotated[str, Form()], next: Annotated[str, Form()] = "/ui/"
 ) -> RedirectResponse:
     """Remember the console's language in a cookie. It holds no secret, so it needs no sign-in;
     only a page of this console may go back to (`next` outside `/ui` goes home)."""
@@ -78,6 +78,12 @@ async def set_language(
     response = RedirectResponse(target, status_code=303)
     if language in i18n.LANGUAGES:
         response.set_cookie(
-            i18n.COOKIE, language, max_age=365 * 24 * 3600, path="/ui", samesite="strict"
+            i18n.COOKIE,
+            language,
+            max_age=365 * 24 * 3600,
+            httponly=True,
+            secure=getattr(request.app.state, "ui_cookie_secure", False),
+            samesite="strict",
+            path="/ui",
         )
     return response
