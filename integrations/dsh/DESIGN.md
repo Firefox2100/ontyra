@@ -102,8 +102,11 @@ integrations/dsh/
   `POST /v1/memories/{id}/correct` 与 `POST /v1/memories/forget`，MCP 同名工具在 lite 档就有。
 - 名称、描述、参数与路由写死在 `lib/tools.js`，由 `test/contract.test.js` 对着 MCP 契约逐条断言
   （见 §6）；不生成代码，也不引入构建步骤。
-- 全部 15 个工具**都注册**，可见性由 `defineTool` 的 `when: () => toolVisible(settingsNow(), name)`
-  每步判定。注册期就筛掉子集会让 `tools`/`toolsProfile` 改动要等重载，而设置卡承诺下一步生效。
+- 全部 15 个工具**都注册**进一个 `AgentToolRegistry`（`@deepseek-ai/dsh-tools/pipeline`），再
+  `ctx.tools.include(registry)`；每个 agent 只看到 `registry.set(agent, names)` 给它的那几个，
+  `names` 由 `toolVisible(settingsNow(), name)` 过滤。`set` 在 `agent/created`、每次 `agent/pre-step`
+  以及插件加载时对已有 agent 调用。0.3.0 以前用 `register(tool, { when })` 逐步判定，该选项已被移除
+  （见 §10）；一步的工具集在 pre-step **之前**捕获，所以设置改动最迟在下一步生效，仍不需要重载。
 - id 映射：模型给的 `table:id` 前缀一律**替换**（`idOf()` 剥任意前缀，`recordRef()` 补回正确的表），
   所以 `proposal:abc` 贴进 amend 路径得到 `/v1/proposals/abc/amend`，`trace:abc` 变成
   `recall_trace:abc`。这两个曾是真机 404/500 的 bug。
@@ -320,3 +323,59 @@ GET http://127.0.0.1:<gui-port>/plugins/??dsh-ontyra-memory/client.js&rev=…
 - `ontyra_propose_ontology_change` 已真机调用：`define` 产出 `ontology_change:01a1eeadd901f5201e3b01`、
   `status: pending`。拒绝要 `{reason}` 且**只允许人类**（`only a human can reject an ontology change`），
   所以冒烟留下的 pending 变更需要用户自己在设置页/控制台处理，而不是插件代劳。
+
+## 10. DSH 0.3.0-rc.1 迁移（2026-12-13，对照 0.2.2-rc.5）
+
+对照 `../deepseek-harness` 的 `dsh-v0.3.0-rc.1`（约 5000 个提交，`docs/upgrade-guide/v0.2.3-*`、`v0.3.0-alpha.1`
+的各条指南）逐个核对本插件用到的面。**两处是真的破坏，已修；其余兼容。**
+
+已修：
+
+| 变化 | 影响 | 处理 |
+|---|---|---|
+| 版本门：`engines.dsh` 单独决定是否加载 | 旧范围 `>=0.2.2-rc.1 <0.2.3` 使 0.3.0 拒载整个插件 | `engines.dsh` 与 peer 依赖改为 `^0.3.0-rc.1`（下限抄运行版本，含预发布后缀）；`test/meta.test.js` 钉住 |
+| `ctx.tools.register(tool, { when })` 被移除（`tool-registry-roots` 指南：工具执行器变成根注册表，按步条件由「提供者给每个 agent 加工具」取代） | `when` 被静默忽略：`tools` 开关与 `toolsProfile` 失效，lite 档也会露出 `full` 才有的两个工具 | `AgentToolRegistry` + `include` + `set`，见 §4.2；已用 0.3.0 的真实类验证：lite 13、full 15、关闭 0 |
+
+兼容（读过源码或指南，未发现需要改）：`agent/pre-step`（仍是 `{ messages, … }` 的 waterfall，`agent` 在载荷里）、
+`agent/turn-stopping`、`agent/disposed`、`compaction/end`、`ctx.sessionProjections.register`（客户端不可见单元
+照旧只在 Host；0.3.0 起一次 `append([...])` 批量只发一帧，且读取不再抑制帧，本插件不依赖逐事件帧）、
+`ctx.systemPrompt.section`（改成「已提交段落 + 追加通知」模型：段落文本变了会追加一条替换通知，所以
+`RULES` 不要频繁改字）、`ctx.skills.register`、`ctx.userQuestions.ask`（`approval` 意图的 `always` 改名
+`remember`，本插件只用提问卡，不受影响）、`ctx.workingDirectory.get`、`ctx.credentials.resolve`、
+`settings.section` 与 `conversation.view` 两个槽（`id/order/label` 不变）、`ctx.locale`。
+
+行为变化，要知道：
+
+- **Web 路由默认要鉴权。** `ctx.webServer.register` 的路由 `auth` 默认 `required`：请求必须经 Connection 的
+  `webserver/authorize` 得到 Peer，否则 401/503。浏览器端 `fetch('/ontyra/...')` 带会话 cookie，已在 0.3.0
+  Host 上实测 `/ontyra/ping` 返回 200；无 cookie 得 401。处理器多了第三个参数 `peer`，本插件不用。若以后要让
+  某条路由匿名（例如纯健康探针），显式写 `auth: 'anonymous'`。
+- **`scripts/doctor.mjs` 的模块图检查依赖 `dsh-hmr` 插件。** `/plugins/events` 现在只由开发用的 `hmr`
+  提供；没装它时该项 404 是预期。客户端半是否入图，也可以读首页内嵌的 `window.__DSH_BOOT__.entries`
+  （0.3.0 实测含 `dsh-ontyra-memory`）。
+- **其他 DSH 插件同样被版本门拒载**：`@dsh-ai-providers/openai`、`runtime` 0.6.0 在 0.3.0-rc.1 下被跳过，
+  所以开发 profile 里没有模型路由；这不是本插件的问题。
+- 客户端运行时换成 React 19（`react-19-client-runtime` 指南）。本插件是手写 JS，只 `require('react')`，
+  未使用被移除的 API；**未在浏览器里确认渲染**（见下）。
+
+用原生能力改进的地方：
+
+1. **远端工作目录不再记到本机名下。** 0.3.0 的 `workingDirectory.host(session)` 在会话的工具调用跑在另一台
+   机器（exec-host，例如 SSH）时返回该主机；此时 `cwdOf` 返回 `null`，`recallContext` 只带 session，不带本机
+   的 `file://` 锚点、工程信号与平台概念（它们描述的是错的机器）。`ExecHostInfo` 只有 `handle` 与
+   `displayName`，没有可靠主机名，所以**不**为远端自造 `ssh://` 锚点。已知缺口：模型在远端会话里手写的
+   `file:` 锚点仍会被 `qualifyOps` 改成本机名；要做对需要 exec-host 暴露主机名。
+2. **设置卡也出现在插件管理页的插件行上。** `settings.section` 的文档说明：当插件行没有自己的配置表单时，
+   Plugins 页在登记它的包的那一行（或 bundle）上也显示该条目。这正是 §2 里「`plugins.bundle.config` 没有表单、
+   用户只看到介绍」那个问题的原生解法。本插件已登记 `settings.section`，理论上无需改动；**但本插件的行带
+   `config`，是否满足「无自己的配置」要靠真机确认，待验证**。
+3. **工具专属提示文字有了正式位置**：`ToolDefinition.guidance`（工具可调用时才显示）。官方不鼓励新增，
+   工具应自述于 schema；本插件的 `RULES` 是跨工具策略，不适合放进某个工具，保持 `systemPrompt.section`。
+
+未做 / 待办：
+
+- 没有在 0.3.0 的浏览器里确认设置卡、Memory 标签页与审批卡片的渲染：自动化导航被 Host 的来源检查 403
+  拒绝（Host 侧的限制，非本插件）。需要人在浏览器里打开 Host 打印的带 token 地址确认。
+- 没有跑带真实模型的会话来观察工具列表（缺可用的模型 provider，见上）。
+- 开发用 profile `~/workspace/dsh-dev-home/profiles/ontyra-dev` 是一次性的，`baseUrl` 指向不存在的端口
+  `127.0.0.1:18999`，避免碰真实 daemon。

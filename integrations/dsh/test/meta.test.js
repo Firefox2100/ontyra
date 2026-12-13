@@ -26,7 +26,7 @@ function dictionary(language) {
 test('the manifest carries the fields the Plugins page reads', () => {
   assert.equal(manifest.dsh.manifestVersion, 1)
   assert.ok(manifest.description.length > 0, 'the description is the fallback for the row')
-  assert.equal(manifest.engines.dsh, '>=0.2.2-rc.1 <0.2.3', 'those are the only releases checked')
+  assert.equal(manifest.engines.dsh, '^0.3.0-rc.1', 'the release line this plugin is checked against')
   assert.deepEqual(
     manifest.exports['./locale/*.json'],
     './locale/*.json',

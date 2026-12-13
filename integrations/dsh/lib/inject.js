@@ -149,7 +149,7 @@ async function waitingProposals(client, signal, timeoutMs) {
  * @param {object} deps - the plugin's collaborators.
  * @param {() => any} deps.settingsNow - the live settings.
  * @param {{ call(call: any, signal: AbortSignal): Promise<any> }} deps.client - daemon client.
- * @param {(session: any) => string | undefined} deps.cwdOf - the session's working directory.
+ * @param {(session: any) => string | null | undefined} deps.cwdOf - the session's working directory.
  * @param {((sessionId: string, parts: Array<{ name: string, text: string }>) => void)} [deps.remember]
  *   - keeps the last injected pack per session, for the settings card to show.
  * @returns {Promise<void>} when the projection is registered and the listeners are mounted.

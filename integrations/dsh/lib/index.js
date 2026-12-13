@@ -14,6 +14,7 @@
 
 import z from '@deepseek-ai/schemastery'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { AgentToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -33,12 +34,13 @@ export const name = 'ontyra'
 
 /**
  * The two services this plugin cannot work without. Injection rides on `sessionProjections`
- * (`lib/inject.js` reads it to learn what a session was already handed), and Cordis refuses an
+ * (`lib/inject.js` reads it to learn what a session was already handed) and `agents` (the tool
+ * registry lists the live agents when it mounts), and Cordis refuses an
  * undeclared read with `cannot get property "sessionProjections" without inject` — so it belongs
  * here, not in a `ctx.inject` block. `credentials` and `workingDirectory` are reached through
  * `ctx.inject`, so a deployment that composes fewer services still gets the tools.
  */
-export const inject = ['tools', 'sessionProjections']
+export const inject = ['tools', 'sessionProjections', 'agents']
 
 /** The plugin's settings; the namespace is the Loader entry id (`ontyra`). */
 const Config = z.object({
@@ -67,30 +69,32 @@ export { Config }
 /**
  * Register the daemon's tool surface.
  *
- * Every tool is registered once, and its `when` condition decides step by step whether it is
- * offered: that is what makes the `tools` switch and the `toolsProfile` picker take effect on
- * the next step instead of on the next reload. The registry takes its own timeout at
+ * Every tool is registered once, in an `AgentToolRegistry` (DSH 0.3.0 removed the per-step
+ * `when` condition): each agent sees only the tools `offer()` sets for it, and `offer()` runs when
+ * an agent is created and before every step, so the `tools` switch and the `toolsProfile` picker
+ * take effect within a step instead of on the next reload. The registry takes its own timeout at
  * registration, so that one is a generous backstop; `toolTimeoutMs` is read live and bounds each
  * call, which is what lets a daemon on another host work without a reload.
  * @param {import('@deepseek-ai/cordis').Context} ctx - the plugin context.
  * @param {() => typeof DEFAULTS} settingsNow - the live settings.
  * @param {{ call(call: any, signal: AbortSignal): Promise<unknown> }} client - daemon client.
- * @param {(session: any) => string | undefined} cwdOf - the session's working directory.
+ * @param {(session: any) => string | null | undefined} cwdOf - the session's working directory.
  */
 function registerTools(ctx, settingsNow, client, cwdOf, outbox) {
   // A backstop only: the live budget below cuts every call first, and it is the settings value,
   // not this number, that a deployment tunes.
   const backstopMs = 120_000
-  for (const tool of TOOLS) {
-    const when = () => {
-      try {
-        return toolVisible(settingsNow(), tool.name)
-      } catch {
-        // A settings read that failed must not look like "this tool was removed".
-        return true
-      }
+  const registry = new AgentToolRegistry()
+  const visible = (name) => {
+    try {
+      return toolVisible(settingsNow(), name)
+    } catch {
+      // A settings read that failed must not look like "this tool was removed".
+      return true
     }
-    ctx.effect(() => ctx.tools.register(defineTool({
+  }
+  for (const tool of TOOLS) {
+    ctx.effect(() => registry.register(defineTool({
       name: tool.name,
       description: tool.description,
       parameters: tool.parameters,
@@ -143,8 +147,28 @@ function registerTools(ctx, settingsNow, client, cwdOf, outbox) {
           }
         }
       },
-    }), { when }), `ontyra: tool ${tool.name}`)
+    })), `ontyra: tool ${tool.name}`)
   }
+  // Including after registration lets a name conflict fail this plugin at load.
+  ctx.effect(() => ctx.tools.include(registry), 'ontyra: tool registry')
+
+  /** Show an agent the tools the live settings offer it (an empty list hides every tool). */
+  const offer = (agent) => {
+    try {
+      registry.set(agent, TOOLS.map((tool) => tool.name).filter(visible))
+    } catch (error) {
+      ctx.logger?.warn?.(error)
+    }
+  }
+  // A step captures the tools set before it starts, so a change of settings is seen by the step
+  // after the next pre-step: the first step of an agent is covered by its creation.
+  ctx.on('agent/created', ({ agent }) => { offer(agent) })
+  ctx.on('agent/pre-step', async ({ agent }, next) => {
+    offer(agent)
+    return next()
+  })
+  // Agents created before this plugin loaded (a reload) receive no creation event.
+  for (const agent of ctx.agents?.list?.() ?? []) offer(agent)
 }
 
 /**
@@ -298,15 +322,20 @@ export async function apply(ctx, rawConfig) {
     }
   })
 
-  /** @type {{ get(session: any): string } | undefined} */
+  /** @type {{ get(session: any): string, host?(session: any): unknown } | undefined} */
   let workingDirectory
   ctx.inject(['workingDirectory'], (directoryCtx) => {
     workingDirectory = directoryCtx.workingDirectory
   })
 
+  /**
+   * The directory a request is about: `null` while the session's tool calls run on another
+   * machine (DSH 0.3.0 `workingDirectory.host`), where this machine's directory is not the place.
+   */
   const cwdOf = (session) => {
     if (workingDirectory !== undefined) {
       try {
+        if (workingDirectory.host?.(session) !== undefined) return null
         return workingDirectory.get(session)
       } catch {
         // The directory service can refuse a session it does not own; the header still can.

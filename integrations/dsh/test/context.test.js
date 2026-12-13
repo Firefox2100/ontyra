@@ -114,3 +114,10 @@ test('anchors a model wrote are qualified, and the argument is not mutated', () 
   assert.equal(out[2].fields, ops[2].fields)
   assert.equal(out[3], ops[3])
 })
+
+test('a session on another machine reports no local paths or signals', () => {
+  const context = recallContext({ cwd: null, session: 's1' })
+  assert.deepEqual(context.uris, [])
+  assert.deepEqual(context.signals, [])
+  assert.equal(context.session, 's1')
+})

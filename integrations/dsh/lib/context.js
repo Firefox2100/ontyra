@@ -144,12 +144,15 @@ export function workspaceRoot(cwd) {
 /**
  * The context a recall or briefing is asked for: where the agent works, what it works on, which
  * session it is, and which working copy — two harnesses in one repository are one reader.
- * @param {{ cwd?: string, session?: string | null, workspace?: string | null }} where - the
- *   session's directory and id.
+ * @param {{ cwd?: string | null, session?: string | null, workspace?: string | null }} where - the
+ *   session's directory and id. A `cwd` of `null` means the session works on another machine
+ *   (a DSH execution host): this machine's paths, project files and platform say nothing about
+ *   it, so only the session is reported rather than anchoring the request to the wrong device.
  * @returns {Record<string, unknown>} the `RecallContext` body field.
  */
 export function recallContext({ cwd, session, workspace }) {
   const shared = workspace ?? null
+  if (cwd === null) return { uris: [], signals: [], session: session ?? null, workspace: shared }
   if (cwd === undefined || cwd === '') {
     return {
       uris: [],

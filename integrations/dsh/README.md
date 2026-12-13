@@ -192,7 +192,7 @@ integrations/dsh/scripts/with-dev-home.sh node integrations/dsh/scripts/doctor.m
 ```
 
 Start a pinned DSH release with `npx` (the version the plugin is tested against, currently
-`0.2.2-rc.5`), not a globally installed `dsh`. The profile needs `@deepseek-ai/dsh-web-app` among its
+`0.3.0-rc.1`), not a globally installed `dsh`. The profile needs `@deepseek-ai/dsh-web-app` among its
 bundles for the GUI and the browser half. The Host prints its address with a sign-in token; give the
 doctor that address as it is (or `--gui-token` / `DSH_GUI_TOKEN`): the token goes to the Host only,
 as a bearer header.
