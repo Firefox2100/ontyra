@@ -1,0 +1,168 @@
+[
+  {
+    "id": "ab-no-match",
+    "world": "commons",
+    "tags": ["abstain", "silence"],
+    "why": "nothing in the store is relevant, so recall abstains",
+    "mode": "recall",
+    "query": "what is the weather in Reykjavik tomorrow",
+    "silent": true,
+    "abstain": "no_match",
+    "split": "tune"
+  },
+  {
+    "id": "ab-no-match-holdout",
+    "world": "commons",
+    "tags": ["abstain", "silence"],
+    "why": "an unrelated question abstains instead of returning a weak match",
+    "mode": "recall",
+    "query": "who painted the Mona Lisa",
+    "silent": true,
+    "abstain": "no_match",
+    "split": "holdout"
+  },
+  {
+    "id": "ab-anchor-elsewhere",
+    "world": "commons",
+    "tags": ["abstain", "anchor"],
+    "why": "the vitest directive applies to lanternkit, not to tidewatch",
+    "mode": "recall",
+    "query": "should vitest replace jest here",
+    "context": {
+      "uris": ["file:///home/mira/src/tidewatch/src/api/routes.py"]
+    },
+    "silent": true,
+    "abstain": "not_applicable_here",
+    "split": "tune"
+  },
+  {
+    "id": "ab-anchor-elsewhere-holdout",
+    "world": "commons",
+    "tags": ["abstain", "anchor"],
+    "why": "the lanternkit test runner directive stays hidden in tidewatch",
+    "mode": "recall",
+    "query": "vitest or jest for this project",
+    "context": {
+      "uris": ["file:///home/mira/src/tidewatch/src/api/routes.py"]
+    },
+    "silent": true,
+    "abstain": "not_applicable_here",
+    "split": "holdout"
+  },
+  {
+    "id": "ab-qualifier-weekend",
+    "world": "commons",
+    "tags": ["abstain", "qualifier"],
+    "why": "the film night directive needs a weekday",
+    "mode": "recall",
+    "query": "what film should I pick for film night",
+    "context": {
+      "signals": [{"concept": "day_type", "value": "weekend"}]
+    },
+    "silent": true,
+    "abstain": "not_applicable_here",
+    "split": "tune"
+  },
+  {
+    "id": "ab-qualifier-weekend-holdout",
+    "world": "commons",
+    "tags": ["abstain", "qualifier"],
+    "why": "on a weekend the film night directive does not apply",
+    "mode": "recall",
+    "query": "which film for film night",
+    "context": {
+      "signals": [{"concept": "day_type", "value": "weekend"}]
+    },
+    "silent": true,
+    "abstain": "not_applicable_here",
+    "split": "holdout"
+  },
+  {
+    "id": "ab-already-delivered-tune",
+    "world": "commons",
+    "tags": ["abstain", "session"],
+    "why": "the same session gets its briefing once, then abstains as already delivered",
+    "mode": "briefing",
+    "context": {
+      "uris": ["file:///home/mira/src/lanternkit/src/button.ts"],
+      "session": "ab-session-vitest"
+    },
+    "include": ["d-vitest", "d-no-force-push"],
+    "allow": [
+      "f-node",
+      "p-lk-release",
+      "t-docs",
+      "d-ruff",
+      "d-apt",
+      "d-tomllib",
+      "d-windows-ps"
+    ],
+    "exclude": ["d-pytest"],
+    "then": [
+      {
+        "mode": "briefing",
+        "context": {
+          "uris": ["file:///home/mira/src/lanternkit/src/button.ts"],
+          "session": "ab-session-vitest"
+        },
+        "silent": true,
+        "abstain": "already_delivered",
+        "exclude": ["d-vitest", "d-no-force-push"]
+      }
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "ab-already-delivered-holdout",
+    "world": "commons",
+    "tags": ["abstain", "session"],
+    "why": "a second tidewatch briefing in the same session abstains as already delivered",
+    "mode": "briefing",
+    "context": {
+      "uris": ["file:///home/mira/src/tidewatch/src/api/routes.py"],
+      "signals": [
+        {"concept": "ubuntu"},
+        {"concept": "python", "value": "3.12"},
+        {"concept": "ram", "value": 32, "unit": "GB"},
+        {"concept": "docker"}
+      ],
+      "session": "ab-session-tidewatch"
+    },
+    "include": ["d-no-force-push", "d-pytest", "d-uv", "d-ruff", "d-types", "d-apt", "d-tomllib", "d-compose"],
+    "allow": [
+      "f-db",
+      "f-port",
+      "f-python",
+      "f-ci",
+      "dec-uv",
+      "dec-sqlite-cache",
+      "l-pgdata",
+      "l-utc-flaky",
+      "p-release",
+      "p-migrate",
+      "e-pg16",
+      "d-no-friday-deploy",
+      "d-friday-ok"
+    ],
+    "exclude": ["d-vitest", "d-windows-ps", "d-low-ram", "d-freeze", "d-scripts-notypes", "d-conda", "f-db-old", "f-mysql", "l-crlf", "p-lk-release", "f-node", "t-docs", "e-disk", "t-rotate-key"],
+    "then": [
+      {
+        "mode": "briefing",
+        "context": {
+          "uris": ["file:///home/mira/src/tidewatch/src/api/routes.py"],
+          "signals": [
+            {"concept": "ubuntu"},
+            {"concept": "python", "value": "3.12"},
+            {"concept": "ram", "value": 32, "unit": "GB"},
+            {"concept": "docker"}
+          ],
+          "session": "ab-session-tidewatch"
+        },
+        "silent": true,
+        "abstain": "already_delivered",
+        "exclude": ["d-no-force-push", "d-pytest"]
+      }
+    ],
+    "split": "holdout"
+  }
+]

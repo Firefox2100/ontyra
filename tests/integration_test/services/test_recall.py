@@ -2,6 +2,7 @@
 qualifier semantics, the session ledger, determinism. Run through the real pipeline against
 SurrealDB (embedded and server mode)."""
 
+from collections.abc import Sequence
 from datetime import timedelta
 
 import pytest
@@ -782,6 +783,18 @@ async def test_silence_names_no_match(app: Application, agent: Caller, remember)
     assert pack.silent and pack.abstain == "no_match"
 
 
+async def test_already_delivered_survives_a_candidate_below_threshold(
+    app: Application, agent: Caller, remember
+) -> None:
+    await remember("directive", "run the test suite with pytest, never unittest", strength="must")
+    await remember("fact", "the staging postgres runs on port 5433")
+    ctx = RecallContext(session="s-weak")
+    first = await recall(app, agent, "how do I run the tests?", ctx=ctx)
+    assert first.delivered
+    again = await recall(app, agent, "how do I run the tests?", ctx=ctx)
+    assert again.silent and again.abstain == "already_delivered"
+
+
 async def test_silence_names_a_memory_that_does_not_apply_here(
     app: Application, agent: Caller, remember
 ) -> None:
@@ -973,3 +986,42 @@ async def test_a_conclusion_that_cites_nothing_is_nudged_toward_what_it_was_just
         ),
     )
     assert "derived_from_missing" not in [f.code for f in cited.findings]
+
+
+class _DownEmbedder:
+    """An embedder that is busy, slow or gone."""
+
+    @property
+    def name(self) -> str:
+        return "down"
+
+    @property
+    def dimension(self) -> int:
+        return 256
+
+    async def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        raise RuntimeError("503: the embedder is busy")
+
+    async def embed_query(self, text: str) -> list[float]:
+        raise RuntimeError("503: the embedder is busy")
+
+
+class _DownReranker:
+    """A reranker that is busy, slow or gone."""
+
+    async def rerank(self, query: str, texts: Sequence[str]) -> list[float]:
+        raise RuntimeError("503: the reranker is busy")
+
+
+async def test_unavailable_models_leave_the_legacy_ranking(
+    app: Application, agent: Caller, remember
+) -> None:
+    mem = await remember("directive", "run the test suite with pytest", strength="must")
+    await app.indexer.backfill()
+    plain = await recall(app, agent, "how do I run the tests?", redeliver=True)
+    app.recall.embedder = _DownEmbedder()  # type: ignore[attr-defined]
+    app.recall.reranker = _DownReranker()  # type: ignore[attr-defined]
+    pack = await recall(app, agent, "how do I run the tests?", redeliver=True)
+    assert [i.memory for i in pack.items()] == [mem]
+    assert pack.items()[0].score > 0
+    assert plain.items()[0].memory == mem

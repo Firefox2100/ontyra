@@ -1,0 +1,100 @@
+[
+  {
+    "id": "ct-alert-pagerduty",
+    "world": "commons",
+    "tags": [
+      "contradiction",
+      "anchor"
+    ],
+    "why": "two contradicting directives surface with a caution",
+    "mode": "recall",
+    "query": "how are Atlas production alerts routed",
+    "include": [
+      "tm-directive-pagerduty",
+      "tm-directive-email"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "min_cautions": 1,
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "ct-alert-email-holdout",
+    "world": "commons",
+    "tags": [
+      "contradiction",
+      "semantic"
+    ],
+    "why": "the contrariness survives a differently worded question",
+    "mode": "recall",
+    "query": "which channel should Atlas alerts use",
+    "include": [
+      "tm-directive-pagerduty",
+      "tm-directive-email"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "min_cautions": 1,
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "ct-cache-redis",
+    "world": "commons",
+    "tags": [
+      "contradiction"
+    ],
+    "why": "both cache directives are returned with a caution",
+    "mode": "recall",
+    "query": "what should the Atlas cache use in production",
+    "include": [
+      "tm-directive-cache-redis",
+      "tm-directive-cache-memcached"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "min_cautions": 1,
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "ct-cache-holdout",
+    "world": "commons",
+    "tags": [
+      "contradiction"
+    ],
+    "why": "a question asking Redis or Memcached surfaces the conflict",
+    "mode": "recall",
+    "query": "should the Atlas cache be Redis or Memcached",
+    "include": [
+      "tm-directive-cache-redis",
+      "tm-directive-cache-memcached"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "min_cautions": 1,
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  }
+]

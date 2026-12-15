@@ -254,6 +254,44 @@
      "quote": "about one percent of mangrove area is lost each year"
     }
    ]
+  },
+  {
+   "key": "k15",
+   "text": "Cold-water coral larvae tolerate ocean acidification without reduced calcification",
+   "subject": "ocean_acidification",
+   "object": "calcification",
+   "confidence": 0.3,
+   "sources": [
+    {
+     "src": "forum",
+     "locator": "post 9",
+     "quote": "larvae are fine in lower pH"
+    }
+   ]
+  },
+  {
+   "key": "k16",
+   "text": "Mangrove sediments hold three to five times the carbon per hectare of upland forest soils",
+   "subject": "mangroves",
+   "object": "soils",
+   "confidence": 0.95,
+   "sources": [
+    {
+     "src": "mangrove",
+     "locator": "p. 4",
+     "quote": "several times the carbon density of upland soils"
+    },
+    {
+     "src": "bluecarbon",
+     "locator": "p. 12",
+     "quote": "mangrove soils are the densest carbon stores"
+    },
+    {
+     "src": "seagrass",
+     "locator": "p. 8",
+     "quote": "mangrove soil carbon exceeds upland forest soils"
+    }
+   ]
   }
  ],
  "directives": [

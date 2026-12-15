@@ -1,0 +1,637 @@
+{
+  "concepts": [
+    {
+      "label": "Aurora engine"
+    },
+    {
+      "label": "Beacon journal"
+    },
+    {
+      "label": "Cobalt cache"
+    },
+    {
+      "label": "Delta cluster"
+    },
+    {
+      "label": "Ember sidecar"
+    },
+    {
+      "label": "Fjord ingest"
+    },
+    {
+      "label": "Garden lock"
+    },
+    {
+      "label": "Halcyon relay"
+    },
+    {
+      "label": "Indigo valve"
+    },
+    {
+      "label": "Jasper gate"
+    },
+    {
+      "label": "Kestrel port"
+    },
+    {
+      "label": "Lumen probe"
+    },
+    {
+      "label": "Mariner sensor"
+    },
+    {
+      "label": "Nimbus beacon"
+    },
+    {
+      "label": "Oracle switch"
+    },
+    {
+      "label": "Pillar gauge"
+    },
+    {
+      "label": "Quartz clock"
+    },
+    {
+      "label": "Ridge pump"
+    },
+    {
+      "label": "Saffron node"
+    },
+    {
+      "label": "Topaz link"
+    },
+    {
+      "label": "Umber core"
+    },
+    {
+      "label": "Vesper rail"
+    },
+    {
+      "label": "Willow bus"
+    },
+    {
+      "label": "Xenon pad"
+    }
+  ],
+  "relations": [],
+  "memories": [
+    {
+      "key": "tu-aurora_engine-1",
+      "kind": "fact",
+      "text": "The Aurora engine throttle limit is 8 requests per second.",
+      "about": [
+        "aurora_engine"
+      ],
+      "fields": {
+        "subject": "aurora_engine",
+        "predicate": "throttle limit",
+        "object": "8 requests per second"
+      },
+      "source": "file:///data/tune/aurora_engine-v1.pdf"
+    },
+    {
+      "key": "tu-aurora_engine-2",
+      "kind": "fact",
+      "text": "The Aurora engine throttle limit is 12 requests per second.",
+      "about": [
+        "aurora_engine"
+      ],
+      "fields": {
+        "subject": "aurora_engine",
+        "predicate": "throttle limit",
+        "object": "12 requests per second"
+      },
+      "source": "file:///data/tune/aurora_engine-v2.pdf",
+      "update_of": "tu-aurora_engine-1"
+    },
+    {
+      "key": "tu-aurora_engine-3",
+      "kind": "fact",
+      "text": "The Aurora engine throttle limit is 16 requests per second.",
+      "about": [
+        "aurora_engine"
+      ],
+      "fields": {
+        "subject": "aurora_engine",
+        "predicate": "throttle limit",
+        "object": "16 requests per second"
+      },
+      "source": "file:///data/tune/aurora_engine-v3.pdf",
+      "update_of": "tu-aurora_engine-2"
+    },
+    {
+      "key": "tu-beacon_journal-1",
+      "kind": "fact",
+      "text": "The Beacon journal retention window is 14 days.",
+      "about": [
+        "beacon_journal"
+      ],
+      "fields": {
+        "subject": "beacon_journal",
+        "predicate": "retention window",
+        "object": "14 days"
+      },
+      "source": "file:///data/tune/beacon_journal-v1.pdf"
+    },
+    {
+      "key": "tu-beacon_journal-2",
+      "kind": "fact",
+      "text": "The Beacon journal retention window is 21 days.",
+      "about": [
+        "beacon_journal"
+      ],
+      "fields": {
+        "subject": "beacon_journal",
+        "predicate": "retention window",
+        "object": "21 days"
+      },
+      "source": "file:///data/tune/beacon_journal-v2.pdf",
+      "update_of": "tu-beacon_journal-1"
+    },
+    {
+      "key": "tu-beacon_journal-3",
+      "kind": "fact",
+      "text": "The Beacon journal retention window is 30 days.",
+      "about": [
+        "beacon_journal"
+      ],
+      "fields": {
+        "subject": "beacon_journal",
+        "predicate": "retention window",
+        "object": "30 days"
+      },
+      "source": "file:///data/tune/beacon_journal-v3.pdf",
+      "update_of": "tu-beacon_journal-2"
+    },
+    {
+      "key": "tu-cobalt_cache-1",
+      "kind": "fact",
+      "text": "The Cobalt cache capacity is 32 GB.",
+      "about": [
+        "cobalt_cache"
+      ],
+      "fields": {
+        "subject": "cobalt_cache",
+        "predicate": "capacity",
+        "object": "32 GB"
+      },
+      "source": "file:///data/tune/cobalt_cache-v1.pdf"
+    },
+    {
+      "key": "tu-cobalt_cache-2",
+      "kind": "fact",
+      "text": "The Cobalt cache capacity is 48 GB.",
+      "about": [
+        "cobalt_cache"
+      ],
+      "fields": {
+        "subject": "cobalt_cache",
+        "predicate": "capacity",
+        "object": "48 GB"
+      },
+      "source": "file:///data/tune/cobalt_cache-v2.pdf",
+      "update_of": "tu-cobalt_cache-1"
+    },
+    {
+      "key": "tu-cobalt_cache-3",
+      "kind": "fact",
+      "text": "The Cobalt cache capacity is 64 GB.",
+      "about": [
+        "cobalt_cache"
+      ],
+      "fields": {
+        "subject": "cobalt_cache",
+        "predicate": "capacity",
+        "object": "64 GB"
+      },
+      "source": "file:///data/tune/cobalt_cache-v3.pdf",
+      "update_of": "tu-cobalt_cache-2"
+    },
+    {
+      "key": "tu-delta_cluster-1",
+      "kind": "fact",
+      "text": "The Delta cluster quorum size is 2 replicas.",
+      "about": [
+        "delta_cluster"
+      ],
+      "fields": {
+        "subject": "delta_cluster",
+        "predicate": "quorum size",
+        "object": "2 replicas"
+      },
+      "source": "file:///data/tune/delta_cluster-v1.pdf"
+    },
+    {
+      "key": "tu-delta_cluster-2",
+      "kind": "fact",
+      "text": "The Delta cluster quorum size is 3 replicas.",
+      "about": [
+        "delta_cluster"
+      ],
+      "fields": {
+        "subject": "delta_cluster",
+        "predicate": "quorum size",
+        "object": "3 replicas"
+      },
+      "source": "file:///data/tune/delta_cluster-v2.pdf",
+      "update_of": "tu-delta_cluster-1"
+    },
+    {
+      "key": "tu-delta_cluster-3",
+      "kind": "fact",
+      "text": "The Delta cluster quorum size is 4 replicas.",
+      "about": [
+        "delta_cluster"
+      ],
+      "fields": {
+        "subject": "delta_cluster",
+        "predicate": "quorum size",
+        "object": "4 replicas"
+      },
+      "source": "file:///data/tune/delta_cluster-v3.pdf",
+      "update_of": "tu-delta_cluster-2"
+    },
+    {
+      "key": "tu-ember_sidecar-1",
+      "kind": "fact",
+      "text": "The Ember sidecar heartbeat interval is 5 seconds.",
+      "about": [
+        "ember_sidecar"
+      ],
+      "fields": {
+        "subject": "ember_sidecar",
+        "predicate": "heartbeat interval",
+        "object": "5 seconds"
+      },
+      "source": "file:///data/tune/ember_sidecar-v1.pdf"
+    },
+    {
+      "key": "tu-ember_sidecar-2",
+      "kind": "fact",
+      "text": "The Ember sidecar heartbeat interval is 10 seconds.",
+      "about": [
+        "ember_sidecar"
+      ],
+      "fields": {
+        "subject": "ember_sidecar",
+        "predicate": "heartbeat interval",
+        "object": "10 seconds"
+      },
+      "source": "file:///data/tune/ember_sidecar-v2.pdf",
+      "update_of": "tu-ember_sidecar-1"
+    },
+    {
+      "key": "tu-ember_sidecar-3",
+      "kind": "fact",
+      "text": "The Ember sidecar heartbeat interval is 15 seconds.",
+      "about": [
+        "ember_sidecar"
+      ],
+      "fields": {
+        "subject": "ember_sidecar",
+        "predicate": "heartbeat interval",
+        "object": "15 seconds"
+      },
+      "source": "file:///data/tune/ember_sidecar-v3.pdf",
+      "update_of": "tu-ember_sidecar-2"
+    },
+    {
+      "key": "tu-fjord_ingest-1",
+      "kind": "fact",
+      "text": "The Fjord ingest batch size is 100 rows.",
+      "about": [
+        "fjord_ingest"
+      ],
+      "fields": {
+        "subject": "fjord_ingest",
+        "predicate": "batch size",
+        "object": "100 rows"
+      },
+      "source": "file:///data/tune/fjord_ingest-v1.pdf"
+    },
+    {
+      "key": "tu-fjord_ingest-2",
+      "kind": "fact",
+      "text": "The Fjord ingest batch size is 250 rows.",
+      "about": [
+        "fjord_ingest"
+      ],
+      "fields": {
+        "subject": "fjord_ingest",
+        "predicate": "batch size",
+        "object": "250 rows"
+      },
+      "source": "file:///data/tune/fjord_ingest-v2.pdf",
+      "update_of": "tu-fjord_ingest-1"
+    },
+    {
+      "key": "tu-fjord_ingest-3",
+      "kind": "fact",
+      "text": "The Fjord ingest batch size is 400 rows.",
+      "about": [
+        "fjord_ingest"
+      ],
+      "fields": {
+        "subject": "fjord_ingest",
+        "predicate": "batch size",
+        "object": "400 rows"
+      },
+      "source": "file:///data/tune/fjord_ingest-v3.pdf",
+      "update_of": "tu-fjord_ingest-2"
+    },
+    {
+      "key": "tu-garden_lock-1",
+      "kind": "fact",
+      "text": "The Garden lock lease length is 30 seconds.",
+      "about": [
+        "garden_lock"
+      ],
+      "fields": {
+        "subject": "garden_lock",
+        "predicate": "lease length",
+        "object": "30 seconds"
+      },
+      "source": "file:///data/tune/garden_lock-v1.pdf"
+    },
+    {
+      "key": "tu-garden_lock-2",
+      "kind": "fact",
+      "text": "The Garden lock lease length is 45 seconds.",
+      "about": [
+        "garden_lock"
+      ],
+      "fields": {
+        "subject": "garden_lock",
+        "predicate": "lease length",
+        "object": "45 seconds"
+      },
+      "source": "file:///data/tune/garden_lock-v2.pdf",
+      "update_of": "tu-garden_lock-1"
+    },
+    {
+      "key": "tu-garden_lock-3",
+      "kind": "fact",
+      "text": "The Garden lock lease length is 60 seconds.",
+      "about": [
+        "garden_lock"
+      ],
+      "fields": {
+        "subject": "garden_lock",
+        "predicate": "lease length",
+        "object": "60 seconds"
+      },
+      "source": "file:///data/tune/garden_lock-v3.pdf",
+      "update_of": "tu-garden_lock-2"
+    },
+    {
+      "key": "co-1-halcyon_relay",
+      "kind": "fact",
+      "text": "The Halcyon relay emits 4 pulses per cycle.",
+      "about": [
+        "halcyon_relay"
+      ],
+      "fields": {
+        "subject": "halcyon_relay",
+        "predicate": "pulse rate",
+        "object": "4 pulses per cycle"
+      },
+      "source": "file:///data/tune/halcyon_relay.pdf"
+    },
+    {
+      "key": "co-1-indigo_valve",
+      "kind": "fact",
+      "text": "The Indigo valve emits 4 pulses per cycle.",
+      "about": [
+        "indigo_valve"
+      ],
+      "fields": {
+        "subject": "indigo_valve",
+        "predicate": "pulse rate",
+        "object": "4 pulses per cycle"
+      },
+      "source": "file:///data/tune/indigo_valve.pdf",
+      "agrees_with": "co-1-halcyon_relay"
+    },
+    {
+      "key": "co-1-jasper_gate",
+      "kind": "fact",
+      "text": "The Jasper gate emits 4 pulses per cycle.",
+      "about": [
+        "jasper_gate"
+      ],
+      "fields": {
+        "subject": "jasper_gate",
+        "predicate": "pulse rate",
+        "object": "4 pulses per cycle"
+      },
+      "source": "file:///data/tune/jasper_gate.pdf",
+      "agrees_with": "co-1-halcyon_relay"
+    },
+    {
+      "key": "co-1-kestrel_port",
+      "kind": "fact",
+      "text": "The Kestrel port emits 4 pulses per cycle.",
+      "about": [
+        "kestrel_port"
+      ],
+      "fields": {
+        "subject": "kestrel_port",
+        "predicate": "pulse rate",
+        "object": "4 pulses per cycle"
+      },
+      "source": "file:///data/tune/kestrel_port.pdf",
+      "agrees_with": "co-1-halcyon_relay"
+    },
+    {
+      "key": "co-2-lumen_probe",
+      "kind": "fact",
+      "text": "The Lumen probe uses 16-bit counters.",
+      "about": [
+        "lumen_probe"
+      ],
+      "fields": {
+        "subject": "lumen_probe",
+        "predicate": "counter width",
+        "object": "16-bit counters"
+      },
+      "source": "file:///data/tune/lumen_probe.pdf"
+    },
+    {
+      "key": "co-2-mariner_sensor",
+      "kind": "fact",
+      "text": "The Mariner sensor uses 16-bit counters.",
+      "about": [
+        "mariner_sensor"
+      ],
+      "fields": {
+        "subject": "mariner_sensor",
+        "predicate": "counter width",
+        "object": "16-bit counters"
+      },
+      "source": "file:///data/tune/mariner_sensor.pdf",
+      "agrees_with": "co-2-lumen_probe"
+    },
+    {
+      "key": "co-2-nimbus_beacon",
+      "kind": "fact",
+      "text": "The Nimbus beacon uses 16-bit counters.",
+      "about": [
+        "nimbus_beacon"
+      ],
+      "fields": {
+        "subject": "nimbus_beacon",
+        "predicate": "counter width",
+        "object": "16-bit counters"
+      },
+      "source": "file:///data/tune/nimbus_beacon.pdf",
+      "agrees_with": "co-2-lumen_probe"
+    },
+    {
+      "key": "co-2-oracle_switch",
+      "kind": "fact",
+      "text": "The Oracle switch uses 16-bit counters.",
+      "about": [
+        "oracle_switch"
+      ],
+      "fields": {
+        "subject": "oracle_switch",
+        "predicate": "counter width",
+        "object": "16-bit counters"
+      },
+      "source": "file:///data/tune/oracle_switch.pdf",
+      "agrees_with": "co-2-lumen_probe"
+    },
+    {
+      "key": "co-3-pillar_gauge",
+      "kind": "fact",
+      "text": "The Pillar gauge warms up in 250 milliseconds.",
+      "about": [
+        "pillar_gauge"
+      ],
+      "fields": {
+        "subject": "pillar_gauge",
+        "predicate": "warmup time",
+        "object": "250 milliseconds"
+      },
+      "source": "file:///data/tune/pillar_gauge.pdf"
+    },
+    {
+      "key": "co-3-quartz_clock",
+      "kind": "fact",
+      "text": "The Quartz clock warms up in 250 milliseconds.",
+      "about": [
+        "quartz_clock"
+      ],
+      "fields": {
+        "subject": "quartz_clock",
+        "predicate": "warmup time",
+        "object": "250 milliseconds"
+      },
+      "source": "file:///data/tune/quartz_clock.pdf",
+      "agrees_with": "co-3-pillar_gauge"
+    },
+    {
+      "key": "co-3-ridge_pump",
+      "kind": "fact",
+      "text": "The Ridge pump warms up in 250 milliseconds.",
+      "about": [
+        "ridge_pump"
+      ],
+      "fields": {
+        "subject": "ridge_pump",
+        "predicate": "warmup time",
+        "object": "250 milliseconds"
+      },
+      "source": "file:///data/tune/ridge_pump.pdf",
+      "agrees_with": "co-3-pillar_gauge"
+    },
+    {
+      "key": "co-4-saffron_node",
+      "kind": "fact",
+      "text": "The Saffron node ships with 9 profiles.",
+      "about": [
+        "saffron_node"
+      ],
+      "fields": {
+        "subject": "saffron_node",
+        "predicate": "profile count",
+        "object": "9 profiles"
+      },
+      "source": "file:///data/tune/saffron_node.pdf"
+    },
+    {
+      "key": "co-4-topaz_link",
+      "kind": "fact",
+      "text": "The Topaz link ships with 9 profiles.",
+      "about": [
+        "topaz_link"
+      ],
+      "fields": {
+        "subject": "topaz_link",
+        "predicate": "profile count",
+        "object": "9 profiles"
+      },
+      "source": "file:///data/tune/topaz_link.pdf",
+      "agrees_with": "co-4-saffron_node"
+    },
+    {
+      "key": "co-4-umber_core",
+      "kind": "fact",
+      "text": "The Umber core ships with 9 profiles.",
+      "about": [
+        "umber_core"
+      ],
+      "fields": {
+        "subject": "umber_core",
+        "predicate": "profile count",
+        "object": "9 profiles"
+      },
+      "source": "file:///data/tune/umber_core.pdf",
+      "agrees_with": "co-4-saffron_node"
+    },
+    {
+      "key": "co-5-vesper_rail",
+      "kind": "fact",
+      "text": "The Vesper rail requires 3.3 V.",
+      "about": [
+        "vesper_rail"
+      ],
+      "fields": {
+        "subject": "vesper_rail",
+        "predicate": "supply",
+        "object": "3.3 V"
+      },
+      "source": "file:///data/tune/vesper_rail.pdf"
+    },
+    {
+      "key": "co-5-willow_bus",
+      "kind": "fact",
+      "text": "The Willow bus requires 3.3 V.",
+      "about": [
+        "willow_bus"
+      ],
+      "fields": {
+        "subject": "willow_bus",
+        "predicate": "supply",
+        "object": "3.3 V"
+      },
+      "source": "file:///data/tune/willow_bus.pdf",
+      "agrees_with": "co-5-vesper_rail"
+    },
+    {
+      "key": "co-5-xenon_pad",
+      "kind": "fact",
+      "text": "The Xenon pad requires 3.3 V.",
+      "about": [
+        "xenon_pad"
+      ],
+      "fields": {
+        "subject": "xenon_pad",
+        "predicate": "supply",
+        "object": "3.3 V"
+      },
+      "source": "file:///data/tune/xenon_pad.pdf",
+      "agrees_with": "co-5-vesper_rail"
+    }
+  ]
+}

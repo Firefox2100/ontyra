@@ -1,0 +1,935 @@
+[
+  {
+    "id": "tv-now-available",
+    "world": "commons",
+    "tags": [
+      "temporal",
+      "validity"
+    ],
+    "why": "a fact valid from this week is available, a future-dated one is not",
+    "mode": "recall",
+    "query": "when is the Atlas canary available",
+    "include": [
+      "tm-now"
+    ],
+    "exclude": [
+      "tm-future"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "tv-future-not-yet",
+    "world": "commons",
+    "tags": [
+      "temporal",
+      "validity"
+    ],
+    "why": "a fact that only becomes valid in January must stay hidden in November",
+    "mode": "recall",
+    "query": "when does the Atlas canary ship",
+    "include": [
+      "tm-now"
+    ],
+    "exclude": [
+      "tm-future"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "tv-expired-window",
+    "world": "commons",
+    "tags": [
+      "temporal",
+      "validity"
+    ],
+    "why": "an expired time-bounded fact is gone while the active one remains",
+    "mode": "recall",
+    "query": "is the Atlas canary trial still open",
+    "include": [
+      "tm-now"
+    ],
+    "exclude": [
+      "tm-expired"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "tv-event-history",
+    "world": "commons",
+    "tags": [
+      "temporal",
+      "validity"
+    ],
+    "why": "an event records when the canary was deployed",
+    "mode": "recall",
+    "query": "when was Atlas deployed to the canary",
+    "include": [
+      "tm-event"
+    ],
+    "exclude": [
+      "tm-future"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "tv-procedure",
+    "world": "commons",
+    "tags": [
+      "temporal",
+      "procedure"
+    ],
+    "why": "a procedure's steps are kept in order",
+    "mode": "recall",
+    "query": "how do I ship an Atlas release",
+    "include": [
+      "tm-procedure"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "procedure_order": {
+      "tm-procedure": [
+        "tag the release",
+        "run the canary",
+        "promote the build"
+      ]
+    },
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "tv-lesson",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "a lesson learned from a stalled canary rollout is recalled",
+    "mode": "recall",
+    "query": "why did the Atlas canary rollout stall",
+    "include": [
+      "tm-lesson"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "tv-task",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "an open task with a due date is brought back",
+    "mode": "recall",
+    "query": "when is the Atlas canary sign-off due",
+    "include": [
+      "tm-task"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    }
+  },
+  {
+    "id": "tv-dentist-due",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "reminder with a near-term due date is recalled",
+    "mode": "recall",
+    "query": "Book or check the dentist appointment reminder due date",
+    "include": [
+      "dl-remind-dentist"
+    ],
+    "allow_prefix": [
+      "dl-"
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "tv-tax-overdue",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "an overdue task is still recalled",
+    "mode": "recall",
+    "query": "Send the annual tax declaration reminder to the accountant",
+    "include": [
+      "dl-remind-tax"
+    ],
+    "allow_prefix": [
+      "dl-"
+    ],
+    "split": "tune",
+    "allow": [
+      "mh-tax"
+    ]
+  },
+  {
+    "id": "tv-gift-future",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "a far-future dated task is recalled",
+    "mode": "recall",
+    "query": "Buy a birthday present reminder",
+    "include": [
+      "dl-remind-gift"
+    ],
+    "allow_prefix": [
+      "dl-"
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "tv-gym-decision",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "decision date is recalled with its exercise context",
+    "mode": "recall",
+    "query": "When was the gym membership cancelled for the exercise routine",
+    "include": [
+      "dl-gym"
+    ],
+    "allow_prefix": [
+      "dl-"
+    ],
+    "split": "tune",
+    "context": {
+      "signals": [
+        {
+          "concept": "exercise routine"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tv-holiday-active",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "an unexpired bounded directive still applies",
+    "mode": "recall",
+    "query": "On holiday until 20 November do not schedule meetings, scheduling preference",
+    "include": [
+      "dl-holiday"
+    ],
+    "allow_prefix": [
+      "dl-"
+    ],
+    "split": "tune",
+    "context": {
+      "signals": [
+        {
+          "concept": "scheduling preference"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tv-water-leak",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "event date is recalled at its place",
+    "mode": "recall",
+    "query": "When did the washing machine hose burst and flood the kitchen, home insurance",
+    "include": [
+      "dh-water-leak"
+    ],
+    "allow_prefix": [
+      "dh-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "place:home/kitchen"
+      ],
+      "signals": [
+        {
+          "concept": "home insurance"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tv-node22-due",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "task due date within the project",
+    "mode": "recall",
+    "query": "When must storefront continuous integration upgrade to Node 22",
+    "include": [
+      "dm-node22"
+    ],
+    "allow_prefix": [
+      "dm-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/storefront"
+      ]
+    }
+  },
+  {
+    "id": "tv-db-migration",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "event time and superseded version excluded",
+    "mode": "recall",
+    "query": "When was production migrated to PostgreSQL 16",
+    "include": [
+      "e-pg16"
+    ],
+    "allow_prefix": [
+      "d-",
+      "dec-",
+      "e-",
+      "f-",
+      "t-",
+      "ws-"
+    ],
+    "split": "tune",
+    "exclude": [
+      "f-db-old"
+    ],
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch"
+      ]
+    }
+  },
+  {
+    "id": "tv-disk-stall",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "host-scoped event date",
+    "mode": "recall",
+    "query": "Why did the buildbox disk fill up and stall the pipeline",
+    "include": [
+      "e-disk"
+    ],
+    "allow_prefix": [
+      "d-",
+      "dec-",
+      "e-",
+      "f-",
+      "t-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "ssh://mira@buildbox"
+      ]
+    }
+  },
+  {
+    "id": "tv-key-rotate",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "overdue host-scoped task",
+    "mode": "recall",
+    "query": "When is the buildbox deploy key rotation due",
+    "include": [
+      "t-rotate-key"
+    ],
+    "allow_prefix": [
+      "d-",
+      "dec-",
+      "e-",
+      "f-",
+      "t-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "ssh://mira@buildbox"
+      ]
+    }
+  },
+  {
+    "id": "tv-budget-current",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "current budget, stale value excluded",
+    "mode": "recall",
+    "query": "What is the 2026 marketing budget",
+    "include": [
+      "fi-budget"
+    ],
+    "allow_prefix": [
+      "fi-"
+    ],
+    "split": "tune",
+    "exclude": [
+      "fi-budget-old"
+    ]
+  },
+  {
+    "id": "tv-petty-cash",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "overdue finance task at its anchor",
+    "mode": "recall",
+    "query": "When is the petty cash reconciliation due at the finance wiki",
+    "include": [
+      "fi-petty"
+    ],
+    "allow_prefix": [
+      "fi-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "https://wiki.northwind.example/finance"
+      ]
+    }
+  },
+  {
+    "id": "tv-appraisal-deadline",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "overdue HR task",
+    "mode": "recall",
+    "query": "When must the draft appraisal forms be sent to HR",
+    "include": [
+      "ad-appraisal-task"
+    ],
+    "allow_prefix": [
+      "ad-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "https://wiki.northwind.example/hr"
+      ]
+    }
+  },
+  {
+    "id": "tv-office-days",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "event announcing a future policy",
+    "mode": "recall",
+    "query": "From 2027 what are the office days after the September all-hands, working from home",
+    "include": [
+      "ad-allhands"
+    ],
+    "allow_prefix": [
+      "ad-"
+    ],
+    "split": "tune",
+    "context": {
+      "signals": [
+        {
+          "concept": "Working from home"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tv-aquarium-temp",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "lab event date",
+    "mode": "recall",
+    "query": "Why were embryos excluded after the aquarium rose to 31 degrees",
+    "include": [
+      "bi-temp"
+    ],
+    "allow_prefix": [
+      "bi-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/zebrafish"
+      ]
+    }
+  },
+  {
+    "id": "tv-spill",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "lab event at its anchor",
+    "mode": "recall",
+    "query": "What caused the minor solvent waste spill in the polymer lab",
+    "include": [
+      "ch-spill"
+    ],
+    "allow_prefix": [
+      "ch-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/polymer-lab"
+      ]
+    }
+  },
+  {
+    "id": "tv-vacuum",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "physics event date",
+    "mode": "recall",
+    "query": "When did the cryostat lose vacuum and run 412 get discarded",
+    "include": [
+      "ph-vacuum"
+    ],
+    "allow_prefix": [
+      "ph-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/neutrino-detector"
+      ]
+    }
+  },
+  {
+    "id": "tv-replication",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "August replication event",
+    "mode": "recall",
+    "query": "What was the result of the replication of the primed-sleepiness effect",
+    "include": [
+      "ps-replic"
+    ],
+    "allow_prefix": [
+      "ps-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/sleep-study"
+      ]
+    }
+  },
+  {
+    "id": "tv-pilot",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "pilot event history",
+    "mode": "recall",
+    "query": "What happened to question 14 in the March pilot survey",
+    "include": [
+      "so-pilot"
+    ],
+    "allow_prefix": [
+      "so-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/survey-2026"
+      ]
+    }
+  },
+  {
+    "id": "tv-r-version",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "current R version, stale version excluded",
+    "mode": "recall",
+    "query": "Which R version and tidyverse are used for analyses",
+    "include": [
+      "st-r"
+    ],
+    "allow_prefix": [
+      "st-"
+    ],
+    "split": "tune",
+    "exclude": [
+      "st-r-old"
+    ],
+    "context": {
+      "signals": [
+        {
+          "concept": "R language"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tv-bh-decision",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "statistics decision",
+    "mode": "recall",
+    "query": "Choose Benjamini-Hochberg over Bonferroni for gene expression screens",
+    "include": [
+      "st-bh"
+    ],
+    "allow_prefix": [
+      "st-"
+    ],
+    "split": "tune",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/stats-core"
+      ]
+    }
+  },
+  {
+    "id": "tv-bundle-event",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout event",
+    "mode": "recall",
+    "query": "Why did the storefront bundle grow to 4 MB in October",
+    "include": [
+      "dm-bundle"
+    ],
+    "allow_prefix": [
+      "dm-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/storefront"
+      ]
+    }
+  },
+  {
+    "id": "tv-migration-guide",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout task",
+    "mode": "recall",
+    "query": "When is the lanternkit migration guide due to be written",
+    "include": [
+      "t-docs"
+    ],
+    "allow_prefix": [
+      "d-",
+      "dec-",
+      "e-",
+      "f-",
+      "t-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/lanternkit"
+      ]
+    }
+  },
+  {
+    "id": "tv-vat-return",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout finance task",
+    "mode": "recall",
+    "query": "When is the quarterly VAT return due",
+    "include": [
+      "fi-vat-return"
+    ],
+    "allow_prefix": [
+      "fi-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "https://wiki.northwind.example/finance"
+      ]
+    }
+  },
+  {
+    "id": "tv-handbook-review",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout HR task",
+    "mode": "recall",
+    "query": "When is the remote-work section review of the staff handbook due",
+    "include": [
+      "ad-handbook"
+    ],
+    "allow_prefix": [
+      "ad-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "https://wiki.northwind.example/hr"
+      ]
+    }
+  },
+  {
+    "id": "tv-animal-protocol",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout lab task",
+    "mode": "recall",
+    "query": "When must the animal protocol be renewed before expiry",
+    "include": [
+      "bi-renew"
+    ],
+    "allow_prefix": [
+      "bi-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/zebrafish"
+      ]
+    }
+  },
+  {
+    "id": "tv-gloves-order",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout lab task",
+    "mode": "recall",
+    "query": "When should a new batch of nitrile gloves be ordered",
+    "include": [
+      "ch-gloves"
+    ],
+    "allow_prefix": [
+      "ch-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/polymer-lab"
+      ]
+    }
+  },
+  {
+    "id": "tv-rebuttal",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout rebuttal event",
+    "mode": "recall",
+    "query": "What happened to accuracy in the June rebuttal with two baselines",
+    "include": [
+      "cr-rebuttal"
+    ],
+    "allow_prefix": [
+      "cr-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/graph-nn"
+      ]
+    },
+    "allow": [
+      "wr-response"
+    ]
+  },
+  {
+    "id": "tv-recalibration",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout physics task",
+    "mode": "recall",
+    "query": "When must the detector calibration be re-run after the cryostat repair",
+    "include": [
+      "ph-recal"
+    ],
+    "allow_prefix": [
+      "ph-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/neutrino-detector"
+      ]
+    }
+  },
+  {
+    "id": "tv-preregistration",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout psychology task",
+    "mode": "recall",
+    "query": "When must the preregistration be uploaded to OSF",
+    "include": [
+      "ps-upload"
+    ],
+    "allow_prefix": [
+      "ps-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/sleep-study"
+      ]
+    }
+  },
+  {
+    "id": "tv-ethics-amendment",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout overdue task",
+    "mode": "recall",
+    "query": "When is the ethics amendment due for the follow-up wave",
+    "include": [
+      "so-amend"
+    ],
+    "allow_prefix": [
+      "so-"
+    ],
+    "split": "holdout",
+    "context": {
+      "uris": [
+        "file:///home/mira/research/survey-2026"
+      ]
+    }
+  },
+  {
+    "id": "tv-word-limit",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout writing task",
+    "mode": "recall",
+    "query": "When should the journal word limit be checked before submitting the manuscript",
+    "include": [
+      "wr-limit"
+    ],
+    "allow_prefix": [
+      "wr-"
+    ],
+    "split": "holdout",
+    "context": {
+      "signals": [
+        {
+          "concept": "abstract"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tv-audit",
+    "world": "commons",
+    "tags": [
+      "temporal"
+    ],
+    "why": "holdout audit event",
+    "mode": "recall",
+    "query": "What did the 2026 external audit find",
+    "include": [
+      "fi-audit"
+    ],
+    "allow_prefix": [
+      "fi-"
+    ],
+    "split": "holdout",
+    "context": {
+      "signals": [
+        {
+          "concept": "audit"
+        }
+      ]
+    }
+  }
+]

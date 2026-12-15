@@ -1020,6 +1020,18 @@
      "type": "array<string>",
      "default": "[]",
      "readonly": true
+    },
+    "successes": {
+     "ddl": "DEFINE FIELD OVERWRITE successes ON procedure_rev TYPE int DEFAULT 0 READONLY",
+     "type": "int",
+     "default": "0",
+     "readonly": true
+    },
+    "failures": {
+     "ddl": "DEFINE FIELD OVERWRITE failures ON procedure_rev TYPE int DEFAULT 0 READONLY",
+     "type": "int",
+     "default": "0",
+     "readonly": true
     }
    },
    "indexes": {},

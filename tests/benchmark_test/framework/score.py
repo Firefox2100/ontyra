@@ -27,6 +27,8 @@ class Returned:
     caveats: list[str]
     checks: list[str]
     why: list[str]
+    detail: dict[str, Any] = field(default_factory=dict)
+    seq: int = 0
 
 
 @dataclass
@@ -44,13 +46,14 @@ class StepScore:
     tp: int = 0
     ms: float = 0.0
     tokens: int = 0
+    abstain: str | None = None  # what the pack said when it stayed silent
 
     @property
     def passed(self) -> bool:
         return not self.problems
 
 
-SECTIONS = ("must_follow", "applicable", "context", "how_to", "open_tasks")
+SECTIONS = ("must_follow", "applicable", "context", "how_to", "open_tasks", "knowledge")
 
 
 def returned_items(pack: RecallPack, keys: dict[str, str]) -> tuple[list[Returned], int]:
@@ -73,6 +76,8 @@ def returned_items(pack: RecallPack, keys: dict[str, str]) -> tuple[list[Returne
                     caveats=list(item.caveats),
                     checks=list(item.checks),
                     why=list(item.why),
+                    detail=dict(item.detail),
+                    seq=int(item.detail.get("seq", 0)),
                 )
             )
     items.sort(key=lambda r: -r.score)
@@ -134,6 +139,7 @@ def score_step(
         tp=len(wanted) - len(missing),
         ms=ms,
         tokens=pack.tokens,
+        abstain=pack.abstain,
     )
     if missing:
         out.problems.append(f"missing {missing}")
@@ -156,6 +162,49 @@ def score_step(
     for key, texts in step.caveats.items():
         have = " | ".join(by_key[key].caveats) if key in by_key else ""
         out.problems += [f"{key}: no caveat mentions {t!r}" for t in texts if t not in have]
+    if step.abstain is not None and pack.abstain != step.abstain:
+        out.problems.append(f"abstained {pack.abstain!r}, expected {step.abstain!r}")
+    if step.notices is not None:
+        actual: dict[str, str] = {}
+        for notice in pack.notices:
+            key = keys.get(str(notice.memory))
+            if key is None:
+                out.problems.append(f"notice for unknown memory {notice.memory}")
+                continue
+            actual[key] = notice.kind
+        for key, kind in step.notices.items():
+            if actual.get(key) != kind:
+                out.problems.append(f"notice {key}: {actual.get(key)!r}, expected {kind!r}")
+        for key, kind in actual.items():
+            if key not in step.notices:
+                out.problems.append(f"unexpected notice for {key} ({kind})")
+    for key, seq in step.revisions.items():
+        have_seq = by_key[key].seq if key in by_key else None
+        if have_seq != seq:
+            out.problems.append(f"{key}: revision {have_seq}, expected {seq}")
+    for key, texts in step.procedure_order.items():
+        item = by_key.get(key)
+        steps = item.detail.get("steps") if item is not None else None
+        if not isinstance(steps, list):
+            out.problems.append(f"{key}: no procedure steps returned")
+            continue
+        rendered = [
+            s.get("text", "") if isinstance(s, dict) else str(s) for s in steps
+        ]
+        position = -1
+        for text in texts:
+            found = next(
+                (n for n in range(position + 1, len(rendered)) if text in rendered[n]), None
+            )
+            if found is None:
+                out.problems.append(f"{key}: step order lacks {text!r} after {position}")
+                break
+            position = found
+    for key, rate in step.procedure_rates.items():
+        item = by_key.get(key)
+        have = item.detail.get("success_rate") if item is not None else None
+        if have is None or abs(float(have) - rate) > 0.001:
+            out.problems.append(f"{key}: success_rate {have!r}, expected {rate}")
     return out
 
 

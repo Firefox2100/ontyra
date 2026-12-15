@@ -1,0 +1,622 @@
+[
+  {
+    "id": "ln-correct-db",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "notice",
+      "correction"
+    ],
+    "why": "a correction sends a superseded notice and returns the new revision",
+    "mode": "recall",
+    "query": "which database does tidewatch production use",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch/src/api/routes.py"
+      ],
+      "session": "ln-correct-db"
+    },
+    "include": [
+      "f-db"
+    ],
+    "exclude": [
+      "f-db-old",
+      "f-mysql"
+    ],
+    "allow": [
+      "e-pg16",
+      "l-pgdata",
+      "ws-lamp-fact",
+      "ws-pg-account",
+      "ws-pg-ext",
+      "ws-service-ctl"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "which database does tidewatch production use",
+        "context": {
+          "uris": [
+            "file:///home/mira/src/tidewatch/src/api/routes.py"
+          ],
+          "session": "ln-correct-db"
+        },
+        "correct": {
+          "f-db": {
+            "text": "Tidewatch production runs PostgreSQL 17.",
+            "object": "PostgreSQL 17"
+          }
+        },
+        "notices": {
+          "f-db": "superseded"
+        },
+        "revisions": {
+          "f-db": 2
+        },
+        "include": [
+          "f-db"
+        ],
+        "exclude": [
+          "f-db-old",
+          "f-mysql"
+        ],
+        "allow": [
+          "e-pg16",
+          "l-pgdata",
+          "ws-lamp-fact",
+          "ws-pg-account",
+          "ws-pg-ext",
+          "ws-service-ctl"
+        ]
+      }
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "ln-forget-db",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "notice",
+      "forget"
+    ],
+    "why": "a retraction sends a retracted notice instead of resurfacing the memory",
+    "mode": "recall",
+    "query": "which database does tidewatch production use",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch/src/api/routes.py"
+      ],
+      "session": "ln-forget-db"
+    },
+    "include": [
+      "f-db"
+    ],
+    "exclude": [
+      "f-db-old",
+      "f-mysql"
+    ],
+    "allow": [
+      "e-pg16",
+      "l-pgdata",
+      "ws-lamp-fact",
+      "ws-pg-account",
+      "ws-pg-ext",
+      "ws-service-ctl"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "which database does tidewatch production use",
+        "context": {
+          "uris": [
+            "file:///home/mira/src/tidewatch/src/api/routes.py"
+          ],
+          "session": "ln-forget-db"
+        },
+        "forget": [
+          "f-db"
+        ],
+        "exclude": [
+          "f-db",
+          "f-db-old",
+          "f-mysql"
+        ],
+        "allow": [
+          "ch-pubchem",
+          "d-pytest",
+          "d-uv",
+          "e-pg16",
+          "l-pgdata",
+          "p-migrate",
+          "ws-lamp-fact",
+          "ws-pg-account",
+          "ws-pg-ext",
+          "ws-service-ctl"
+        ],
+        "notices": {
+          "f-db": "retracted"
+        }
+      }
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "ln-correct-vat",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "notice",
+      "correction"
+    ],
+    "why": "a VAT rate correction is announced to the session that already has the old rate",
+    "mode": "recall",
+    "query": "what is the VAT rate for books and food",
+    "context": {
+      "session": "ln-correct-vat"
+    },
+    "include": [
+      "fi-vat"
+    ],
+    "exclude": [
+      "fi-vat-old"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "what is the VAT rate for books and food",
+        "context": {
+          "session": "ln-correct-vat"
+        },
+        "correct": {
+          "fi-vat": {
+            "text": "Since 1 January 2027 the standard VAT rate is 22% and the reduced rate is 9%.",
+            "object": "22%, reduced 9%"
+          }
+        },
+        "notices": {
+          "fi-vat": "superseded"
+        },
+        "revisions": {
+          "fi-vat": 2
+        },
+        "include": [
+          "fi-vat"
+        ],
+        "exclude": [
+          "fi-vat-old"
+        ]
+      }
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "ln-forget-compose",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "notice",
+      "forget"
+    ],
+    "why": "retracting the compose directive is announced once and never returned again",
+    "mode": "recall",
+    "query": "how do I start local dependencies for tidewatch",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch/src/api/routes.py"
+      ],
+      "session": "ln-forget-compose"
+    },
+    "include": [
+      "d-compose"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "how do I start local dependencies for tidewatch",
+        "context": {
+          "uris": [
+            "file:///home/mira/src/tidewatch/src/api/routes.py"
+          ],
+          "session": "ln-forget-compose"
+        },
+        "forget": [
+          "d-compose"
+        ],
+        "exclude": [
+          "d-compose"
+        ],
+        "notices": {
+          "d-compose": "retracted"
+        }
+      }
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "ln-workspace-dedupe",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "workspace",
+      "dedupe"
+    ],
+    "why": "one repository keeps two harnesses from being handed the same memory twice",
+    "mode": "recall",
+    "query": "which database does tidewatch production use",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch/src/api/routes.py"
+      ],
+      "session": "codex-tidewatch-1",
+      "workspace": "file:///home/mira/src/tidewatch"
+    },
+    "include": [
+      "f-db"
+    ],
+    "exclude": [
+      "f-db-old",
+      "f-mysql"
+    ],
+    "allow": [
+      "e-pg16",
+      "l-pgdata",
+      "ws-lamp-fact",
+      "ws-pg-account",
+      "ws-pg-ext",
+      "ws-service-ctl"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "which database does tidewatch production use",
+        "context": {
+          "uris": [
+            "file:///home/mira/src/tidewatch/src/api/routes.py"
+          ],
+          "session": "claude-tidewatch-2",
+          "workspace": "file:///home/mira/src/tidewatch"
+        },
+        "silent": true,
+        "abstain": "already_delivered"
+      }
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "ln-workspace-isolated",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "workspace",
+      "dedupe"
+    ],
+    "why": "a different workspace has its own ledger and gets the memory again",
+    "mode": "recall",
+    "query": "which database does tidewatch production use",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch/src/api/routes.py"
+      ],
+      "session": "ws-copy-a",
+      "workspace": "file:///home/mira/src/tidewatch-copy-a"
+    },
+    "include": [
+      "f-db"
+    ],
+    "exclude": [
+      "f-db-old",
+      "f-mysql"
+    ],
+    "allow": [
+      "e-pg16",
+      "l-pgdata",
+      "ws-lamp-fact",
+      "ws-pg-account",
+      "ws-pg-ext",
+      "ws-service-ctl"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "which database does tidewatch production use",
+        "context": {
+          "uris": [
+            "file:///home/mira/src/tidewatch/src/api/routes.py"
+          ],
+          "session": "ws-copy-b",
+          "workspace": "file:///home/mira/src/tidewatch-copy-b"
+        },
+        "include": [
+          "f-db"
+        ],
+        "exclude": [
+          "f-db-old",
+          "f-mysql"
+        ],
+        "allow": [
+          "e-pg16",
+          "l-pgdata",
+          "ws-lamp-fact",
+          "ws-pg-account",
+          "ws-pg-ext",
+          "ws-service-ctl"
+        ]
+      }
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "ln-subagent-dedupe",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "workspace",
+      "subagent"
+    ],
+    "why": "a subagent session in the same workspace does not repeat the parent delivery",
+    "mode": "recall",
+    "query": "which database does tidewatch production use",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch/src/api/routes.py"
+      ],
+      "session": "dsh-parent",
+      "workspace": "file:///home/mira/src/tidewatch-subagent"
+    },
+    "include": [
+      "f-db"
+    ],
+    "exclude": [
+      "f-db-old",
+      "f-mysql"
+    ],
+    "allow": [
+      "e-pg16",
+      "l-pgdata",
+      "ws-lamp-fact",
+      "ws-pg-account",
+      "ws-pg-ext",
+      "ws-service-ctl"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "which database does tidewatch production use",
+        "context": {
+          "uris": [
+            "file:///home/mira/src/tidewatch/src/api/routes.py"
+          ],
+          "session": "dsh-parent/explore",
+          "workspace": "file:///home/mira/src/tidewatch-subagent"
+        },
+        "silent": true,
+        "abstain": "already_delivered"
+      }
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "ln-workspace-correct",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "workspace",
+      "notice"
+    ],
+    "why": "a correction reaches a second harness in the same workspace",
+    "mode": "recall",
+    "query": "which database does tidewatch production use",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch/src/api/routes.py"
+      ],
+      "session": "codex-tidewatch-3",
+      "workspace": "file:///home/mira/src/tidewatch"
+    },
+    "include": [
+      "f-db"
+    ],
+    "exclude": [
+      "f-db-old",
+      "f-mysql"
+    ],
+    "allow": [
+      "e-pg16",
+      "l-pgdata",
+      "ws-lamp-fact",
+      "ws-pg-account",
+      "ws-pg-ext",
+      "ws-service-ctl"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "which database does tidewatch production use",
+        "context": {
+          "uris": [
+            "file:///home/mira/src/tidewatch/src/api/routes.py"
+          ],
+          "session": "claude-tidewatch-4",
+          "workspace": "file:///home/mira/src/tidewatch"
+        },
+        "correct": {
+          "f-db": {
+            "text": "Tidewatch production runs PostgreSQL 17.",
+            "object": "PostgreSQL 17"
+          }
+        },
+        "notices": {
+          "f-db": "superseded"
+        },
+        "revisions": {
+          "f-db": 2
+        },
+        "include": [
+          "f-db"
+        ],
+        "exclude": [
+          "f-db-old",
+          "f-mysql"
+        ],
+        "allow": [
+          "e-pg16",
+          "l-pgdata",
+          "ws-lamp-fact",
+          "ws-pg-account",
+          "ws-pg-ext",
+          "ws-service-ctl"
+        ]
+      }
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "ln-notice-once",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "notice",
+      "dedupe"
+    ],
+    "why": "a correction notice is sent once, then the updated revision is silenced",
+    "mode": "recall",
+    "query": "what is the VAT rate for books and food",
+    "context": {
+      "session": "ln-vat-chain"
+    },
+    "include": [
+      "fi-vat"
+    ],
+    "exclude": [
+      "fi-vat-old"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "what is the VAT rate for books and food",
+        "context": {
+          "session": "ln-vat-chain"
+        },
+        "correct": {
+          "fi-vat": {
+            "text": "Since 1 January 2027 the standard VAT rate is 22% and the reduced rate is 9%.",
+            "object": "22%, reduced 9%"
+          }
+        },
+        "notices": {
+          "fi-vat": "superseded"
+        },
+        "revisions": {
+          "fi-vat": 2
+        },
+        "include": [
+          "fi-vat"
+        ],
+        "exclude": [
+          "fi-vat-old"
+        ]
+      },
+      {
+        "mode": "recall",
+        "query": "what is the VAT rate for books and food",
+        "context": {
+          "session": "ln-vat-chain"
+        },
+        "silent": true,
+        "abstain": "already_delivered",
+        "notices": {}
+      }
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "ln-session-isolated",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "session",
+      "dedupe"
+    ],
+    "why": "without a workspace each session has its own ledger",
+    "mode": "recall",
+    "query": "what is the VAT rate for books and food",
+    "context": {
+      "session": "vat-session-one"
+    },
+    "include": [
+      "fi-vat"
+    ],
+    "exclude": [
+      "fi-vat-old"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "what is the VAT rate for books and food",
+        "context": {
+          "session": "vat-session-two"
+        },
+        "include": [
+          "fi-vat"
+        ],
+        "exclude": [
+          "fi-vat-old"
+        ]
+      }
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "ln-subagent-notice",
+    "world": "commons",
+    "tags": [
+      "lineage",
+      "workspace",
+      "subagent",
+      "notice"
+    ],
+    "why": "a subagent sees the correction owed to the parent session",
+    "mode": "recall",
+    "query": "what is the VAT rate for books and food",
+    "context": {
+      "session": "dsh-vat-parent",
+      "workspace": "file:///home/mira/research/vat"
+    },
+    "include": [
+      "fi-vat"
+    ],
+    "exclude": [
+      "fi-vat-old"
+    ],
+    "then": [
+      {
+        "mode": "recall",
+        "query": "what is the VAT rate for books and food",
+        "context": {
+          "session": "dsh-vat-parent/sub",
+          "workspace": "file:///home/mira/research/vat"
+        },
+        "correct": {
+          "fi-vat": {
+            "text": "Since 1 January 2027 the standard VAT rate is 22% and the reduced rate is 9%.",
+            "object": "22%, reduced 9%"
+          }
+        },
+        "notices": {
+          "fi-vat": "superseded"
+        },
+        "revisions": {
+          "fi-vat": 2
+        },
+        "include": [
+          "fi-vat"
+        ],
+        "exclude": [
+          "fi-vat-old"
+        ]
+      }
+    ],
+    "split": "holdout"
+  }
+]

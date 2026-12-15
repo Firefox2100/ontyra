@@ -27,7 +27,7 @@ Settings that change the pipeline are the production ones (`ONTYRA_RECALL__*`), 
 
 ## What is where
 
-- `src/ontyra/calibration/data/worlds/commons/` (ships with the package): **one pool for a whole person's memory** (350 memories, 266 concepts):
+- `src/ontyra/calibration/data/worlds/commons/` (ships with the package): **one pool for a whole person's memory** (446 memories, 305 concepts):
   a directory with `world.json` plus one file per domain (`00-core`, `dev-quayside`,
   `dev-other`, `office-finance`, `office-admin`, nine `research-*` fields, `daily-personal`,
   `daily-home`, `misc-hobbies`). Everything lives in one store on purpose: leakage between
@@ -36,13 +36,16 @@ Settings that change the pipeline are the production ones (`ONTYRA_RECALL__*`), 
   superseded, retracted, expired, qualifier, anchor, overridden, contradicted, opposite,
   homonym, twin, stale) appears at least three times; `test_data.py` enforces both.
   Memories can use shorthands (`about`, `at`, `q`, `strength`, see `framework/models.py`).
-- `src/ontyra/calibration/data/cases/recall/*.json` (291 cases): `include` (must come back), `exclude` (must not),
+- `src/ontyra/calibration/data/cases/recall/*.json` (442 cases: 312 tune, 130 holdout): `include` (must come back), `exclude` (must not),
   `allow`/`allow_prefix` (arguable, never penalised). **Scoring policy:** anything else that
   comes back from the *same domain part* as an expected memory is *tolerated* (counted, not
   penalised: a neighbouring finance rule next to the right finance rule is not a leak);
   anything from another domain is a false positive (a leak); `strict` and `silent` cases
   tolerate nothing. Other expectations: `top`, `min_cautions`, `checks`, `caveats`,
-  `verdict`, `then` (more requests in one session). `tags` group the report; `split` is
+  `verdict`, `then` (more requests in one session), `abstain` (`no_match`,
+  `not_applicable_here`, `already_delivered`), `notices`, `revisions`, `procedure_order`,
+  `procedure_rates` (a procedure revision's observed success rate), `correct`, `forget`.
+  `tags` group the report; `split` is
   `tune` or `holdout`.
 - **Paraphrase cases** (tag `paraphrase`): the validator rejects a query when more than 20% of
   its content words appear in an expected memory, so they test meaning, not shared words.
@@ -56,7 +59,7 @@ Settings that change the pipeline are the production ones (`ONTYRA_RECALL__*`), 
 - `results/<suite>-<label>-<profile>.json` (git-ignored): configuration, git rev, per-tag and
   per-split cells, every case with what came back, ranks, scores and `why`. Never overwritten.
 
-- `src/ontyra/calibration/data/worlds/families/` (the duplicate scan only, no recall cases): the
+- `src/ontyra/calibration/data/worlds/families/` (tune) and `worlds/families-holdout/` (holdout; the duplicate scan only, no recall cases): the
   datasheets of one invented product family (a chip, the module that carries it, two boards with
   different properties, a 30-row pin table). A memory may carry labels beside `duplicate_of`:
   `update_of` (the same claim about the same thing, value changed: an update), `agrees_with` (the
@@ -69,7 +72,7 @@ Settings that change the pipeline are the production ones (`ONTYRA_RECALL__*`), 
   `BENCH_PROFILES`; a profile's `consolidation` takes the scan settings, for example
   `{"lexical_neighbours": 8}` to switch the word-overlap candidates on (off by default: it found nothing the embedding index missed).
 
-`test_knowledge.py` (small separate world of facts that cite sources, `data/knowledge/`): recall of cited knowledge beside a directive, tiers, stale sources and silence, run under three variants (default, no tiers, no own knowledge budget) and written to `results/knowledge-<label>.json`; it measures, and asserts only that its data is consistent.
+`test_knowledge.py` (small separate world of facts that cite sources, `data/knowledge/`): recall of cited knowledge beside a directive, tiers, stale sources, confidence (low-confidence and corroborated cases) and silence, run under three variants (default, no tiers, no own knowledge budget) and written to `results/knowledge-<label>.json`; it measures, and asserts only that its data is consistent. `test_evidence_evolution` adds evidence and changes confidence through new revisions and records whether recall reports the current corroboration, tier and `low_confidence` flag (`results/knowledge-evolution-<label>.json`).
 
 Test files: `test_data.py` (data is consistent and covers the matrix), `test_framework.py`
 (scorer, results, config), `test_recall.py` (the suite, ~1 minute). Add a world part or case by
@@ -82,7 +85,8 @@ and the result file records, for *every* memory, raw BM25, raw cosine, concept w
 coverage, whether it applies in the context, and the pipeline's relevance and final score (a
 gzipped sidecar `*.rows.jsonl.gz`; the main file holds per-request metrics and a `retrieval`
 summary per tag/split). From these, threshold-free metrics are computed per lane (`bm25`,
-`lexical` = relative BM25 x coverage, `cosine`, `concept`, `relevance`, `score`): recall@1/3/5/10,
+`lexical` = relative BM25 x coverage, `cosine`, `concept`, `graph` (memory-link expansion,
+probe-only: the product pipeline has no graph lane), `relevance`, `score`): recall@1/3/5/10,
 MRR, nDCG@10 and AUC over the memories that apply. They say how well a lane *orders* memories
 before any cut-off, which is what a hybrid (lexical + embedding, then rerank) design optimises.
 
@@ -110,6 +114,8 @@ compare models and fusion strategies offline; floor sweeps only matter for the p
 (default: only for the hash embedder), `BENCH_EMBED_URL|MODEL|DIM|API_KEY|QUERY_PREFIX|
 DOCUMENT_PREFIX|CLASS_PATH|KWARGS`, `BENCH_RERANK_CLASS_PATH|KWARGS`. A profile's `reranker` takes `api_key_env`, the name of the environment variable that holds the key (a key is never written into a profile). The OpenAI-compatible
 embedder needs `langchain-openai` (a dev dependency).
+The `unavailable` profile in `profiles.example.json` fails every embedder, reranker and decision
+call on purpose, to measure the lexical fallback path without a model service.
 
 Rule: do not tune a threshold from unlabelled data; add a labelled case first, tune on
 `tune`, confirm on `holdout`.

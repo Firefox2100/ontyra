@@ -31,8 +31,20 @@ COLUMNS = (
     "rerank",
     "final",
     "retrieved",
+    "graph",
 )
-LANES = ("bm25", "lexical", "cosine", "concept", "relevance", "score", "fused", "rerank", "final")
+LANES = (
+    "bm25",
+    "lexical",
+    "cosine",
+    "concept",
+    "graph",
+    "relevance",
+    "score",
+    "fused",
+    "rerank",
+    "final",
+)
 KS = (1, 3, 5, 10)
 
 
@@ -50,11 +62,12 @@ class Row:
     rerank: float | None = None
     final: float | None = None
     retrieved: bool | None = None  # found by the engine's own lane limits (None: not recorded)
+    graph: float | None = None  # link expansion (probe only; the recall pipeline has no lane)
 
     @classmethod
     def from_list(cls, raw: Sequence[Any]) -> Row:
         key, bm25, cos, concept, cov, applies, relevance, score, *extra = raw
-        fused, rerank, final, retrieved = [*list(extra), None, None, None, None][:4]
+        fused, rerank, final, retrieved, graph = [*list(extra), None, None, None, None, None][:5]
         return cls(
             key,
             bm25,
@@ -68,6 +81,7 @@ class Row:
             rerank,
             final,
             None if retrieved is None else bool(retrieved),
+            graph,
         )
 
 
@@ -81,6 +95,8 @@ def lane_value(row: Row, lane: str, top_bm25: float) -> float | None:
         return row.cos
     if lane == "concept":
         return row.concept
+    if lane == "graph":
+        return row.graph
     if lane == "relevance":
         return row.relevance if row.relevance else None
     if lane == "score":

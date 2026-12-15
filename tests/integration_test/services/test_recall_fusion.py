@@ -168,6 +168,41 @@ async def test_an_unavailable_reranker_leaves_the_fused_ranking(
     ]
 
 
+class _DownEmbedder:
+    """An embedder that is busy, slow or gone."""
+
+    @property
+    def name(self) -> str:
+        return "down"
+
+    @property
+    def dimension(self) -> int:
+        return 256
+
+    async def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
+        raise RuntimeError("503: the embedder is busy")
+
+    async def embed_query(self, text: str) -> list[float]:
+        raise RuntimeError("503: the embedder is busy")
+
+
+async def test_an_unavailable_embedder_leaves_the_lexical_fused_ranking(
+    make_app, agent: Caller, remember
+) -> None:
+    app = await make_app(recall=RecallSettings(engine="fusion", fusion_margin=1.0))
+    a = await remember_in(app, agent, "use pytest for tests")
+    await app.indexer.backfill()
+    plain = await app.recall.recall(agent, RecallRequest(query="tests"))
+    app.recall.embedder = _DownEmbedder()  # type: ignore[attr-defined]
+    pack = await app.recall.recall(agent, RecallRequest(query="tests"))
+    items = pack.must_follow + pack.applicable + pack.context + pack.how_to
+    assert a in {i.memory for i in items}
+    # dense is gone, so lexical carries the full fused score rather than half of it
+    assert [i.score for i in items] == [
+        i.score for i in plain.must_follow + plain.applicable + plain.context + plain.how_to
+    ]
+
+
 async def remember_in(app: Application, caller: Caller, text: str) -> RecordId:
     from ontyra.models.proposals import AddMemory, ProposalRequest
 

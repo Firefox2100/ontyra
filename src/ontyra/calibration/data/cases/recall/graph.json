@@ -1,0 +1,139 @@
+[
+  {
+    "id": "gx-onto-cache",
+    "world": "commons",
+    "tags": [
+      "graph",
+      "multihop"
+    ],
+    "why": "one is_a hop: a question about the cache tier reaches the Kestrel engine",
+    "mode": "recall",
+    "query": "which cache tier do we use",
+    "include": [
+      "gr-kestrel"
+    ],
+    "allow": [
+      "tm-directive-cache-redis",
+      "tm-directive-cache-memcached"
+    ],
+    "exclude": [
+      "gr-lighting"
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "gx-onto-storage",
+    "world": "commons",
+    "tags": [
+      "graph",
+      "multihop"
+    ],
+    "why": "two is_a hops: a question about the storage tier reaches the Kestrel engine",
+    "mode": "recall",
+    "query": "which storage tier do we use",
+    "include": [
+      "gr-kestrel"
+    ],
+    "allow": [
+      "ch-ph",
+      "fi-report-dates"
+    ],
+    "exclude": [
+      "gr-lighting"
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "gx-onto-infra",
+    "world": "commons",
+    "tags": [
+      "graph",
+      "multihop"
+    ],
+    "why": "three is_a hops: a question about the infrastructure tier reaches the Kestrel engine",
+    "mode": "recall",
+    "query": "which infrastructure tier do we use",
+    "include": [
+      "gr-kestrel"
+    ],
+    "allow": [
+      "fi-report-dates"
+    ],
+    "exclude": [
+      "gr-lighting"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "gx-onto-restraint",
+    "world": "commons",
+    "tags": [
+      "graph",
+      "multihop"
+    ],
+    "why": "concept expansion must not pull in a linked memory the question did not ask about",
+    "mode": "recall",
+    "query": "which storage tier do we use",
+    "include": [
+      "gr-kestrel"
+    ],
+    "allow": [
+      "ch-ph",
+      "fi-report-dates"
+    ],
+    "exclude": [
+      "gr-pool",
+      "gr-ram",
+      "gr-lighting"
+    ],
+    "split": "holdout"
+  },
+  {
+    "id": "gx-link-one-hop",
+    "world": "commons",
+    "tags": [
+      "graph",
+      "link"
+    ],
+    "why": "a refines link from a retrieved memory surfaces the linked detail",
+    "mode": "recall",
+    "query": "which storage tier do we use",
+    "include": [
+      "gr-pool"
+    ],
+    "allow": [
+      "gr-kestrel",
+      "gr-ram",
+      "ch-ph",
+      "fi-report-dates"
+    ],
+    "exclude": [
+      "gr-lighting"
+    ],
+    "split": "tune"
+  },
+  {
+    "id": "gx-link-two-hop",
+    "world": "commons",
+    "tags": [
+      "graph",
+      "link"
+    ],
+    "why": "a two-hop refines chain reaches the NUMA binding detail",
+    "mode": "recall",
+    "query": "which storage tier do we use",
+    "include": [
+      "gr-ram"
+    ],
+    "allow": [
+      "gr-kestrel",
+      "gr-pool",
+      "ch-ph",
+      "fi-report-dates"
+    ],
+    "exclude": [
+      "gr-lighting"
+    ],
+    "split": "holdout"
+  }
+]

@@ -11,5 +11,13 @@
     "url": "http://localhost:8081/v1", "model": "nomic-embed-text-v1.5", "dim": 768,
     "query_prefix": "search_query: ", "document_prefix": "search_document: ",
     "sweep": {"vector_floor": [0.3, 0.5, 0.65, 0.8]}
+  },
+  {
+    "name": "unavailable",
+    "model": "unavailable", "dim": 256,
+    "class_path": "benchmark_test.framework.unavailable.UnavailableEmbeddings",
+    "reranker": {"provider": "langchain", "class_path": "benchmark_test.framework.unavailable.UnavailableReranker"},
+    "decision": {"provider": "langchain", "class_path": "benchmark_test.framework.unavailable.UnavailableModel"},
+    "recall": {"engine": "fusion"}
   }
 ]

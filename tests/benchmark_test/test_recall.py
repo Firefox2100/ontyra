@@ -19,6 +19,11 @@ from ontyra.calibration.models import Case, load_cases, world_ids
 from ontyra.calibration.probe import Probe
 
 
+def _mutates(case: Case) -> bool:
+    """A case that corrects or forgets memories must run against its own world."""
+    return any(step.correct or step.forget for step in [case, *case.then])
+
+
 def known_failures() -> dict[str, str]:
     """Cases the hash baseline failed when it was frozen (`baseline.py`)."""
     path = TEST_DATA / "baselines" / "hash.json"
@@ -47,9 +52,27 @@ async def test_recall_suite(
         probe = Probe(app, caller, keys)
         await probe.prepare()
         for case in mine:
-            outcomes.append(
-                (case, await play(app, caller, case, keys, domains, probe, universal, twins))
-            )
+            if _mutates(case):
+                own_app, own_caller, own_keys = await world_app(world)
+                own_probe = Probe(own_app, own_caller, own_keys)
+                await own_probe.prepare()
+                outcomes.append(
+                    (
+                        case,
+                        await play(
+                            own_app,
+                            own_caller,
+                            case,
+                            own_keys,
+                            domains,
+                            own_probe,
+                            universal,
+                            twins,
+                        ),
+                    )
+                )
+                continue
+            outcomes.append((case, await play(app, caller, case, keys, domains, probe, universal, twins)))
 
     path = recorder("recall", outcomes, domains)
     summary = summarise(outcomes)
@@ -63,6 +86,13 @@ async def test_recall_suite(
                 f" recall={'n/a' if r is None else f'{r:.2f}'}"
             )
         print(f"  overall: {summary['overall']['passed']}/{summary['overall']['cases']}")
+        abstention = summary["abstention"]["by_expected"]
+        if abstention:
+            parts = ", ".join(
+                f"{kind} {cell['matched']}/{cell['steps']}"
+                for kind, cell in abstention.items()
+            )
+            print(f"  abstention: {parts}")
         if summary["lost_at"]:
             stages = ", ".join(f"{k} {v}" for k, v in summary["lost_at"].items())
             print(f"  missing memories lost at: {stages}")

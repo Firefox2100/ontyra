@@ -9,6 +9,7 @@ relevance and score. Nothing is written to the database: it calls read-only serv
 from __future__ import annotations
 
 import copy
+import logging
 from typing import Any
 
 from ontyra.app import Application
@@ -18,6 +19,15 @@ from ontyra.services import Caller
 from ontyra.services.recall import Candidate
 from ontyra.services.recall_fusion import FusionRecallService
 from ontyra.services.text import coverage
+
+log = logging.getLogger(__name__)
+
+# The graph lane is a probe-only measurement: the recall pipeline does not expand links yet, so
+# this records what a link-expansion lane would score. Seeds are the text/vector/concept lanes;
+# a neighbour takes a fraction of the seed's score, two hops at most.
+_GRAPH_EDGES = ("refines", "corroborates", "promoted_to", "supersedes")
+_GRAPH_HOPS = 2
+_GRAPH_DECAY = 0.5
 
 
 class Probe:
@@ -51,15 +61,25 @@ class Probe:
         vector: list[float] | None = None
         space = await self.app.spaces.active()
         if self.app.embedder is not None and space is not None:
-            vector = list(await self.app.embedder.embed_query(text))
-            cos = {
-                h.rev: h.score
-                for h in await store.search_vector(vector, owners, space=space, limit=pool)
-            }
+            try:
+                vector = list(await self.app.embedder.embed_query(text))
+            except Exception as exc:  # an unreachable model leaves the dense lane empty
+                log.warning("probe embedder unavailable: %s", exc)
+            else:
+                cos = {
+                    h.rev: h.score
+                    for h in await store.search_vector(vector, owners, space=space, limit=pool)
+                }
         retrieved = await self._retrieved(text, resolved, vector, space)
         cands = await self.service.query_candidates(self.caller, text, resolved, [])
         for doc in self.docs:
             cands.setdefault(doc.rev, Candidate(doc.rev, doc=doc))
+        seeds = {
+            doc.memory: max(cands[doc.rev].lanes.values(), default=0.0)
+            for doc in self.docs
+            if cands[doc.rev].lanes
+        }
+        graph = await self._graph_lane(seeds)
         hydrated = {
             c.rev: c
             for c in await self.service.hydrate(cands, resolved, only_applicable=False, query=text)
@@ -92,9 +112,35 @@ class Probe:
                     _r(fused[doc.rev].rerank) if doc.rev in fused else None,
                     _r(fused[doc.rev].final) if doc.rev in fused else None,
                     int(doc.rev in retrieved),
+                    _r(graph.get(doc.memory)),
                 ]
             )
         return out
+
+    async def _graph_lane(self, seeds: dict[Any, float]) -> dict[Any, float]:
+        """The seed lanes plus the memory links they reach (two hops, half the weight per hop)."""
+        scores = {mem: score for mem, score in seeds.items() if score > 0.0}
+        frontier = dict(scores)
+        for _ in range(_GRAPH_HOPS):
+            if not frontier:
+                break
+            rows: list[dict[str, Any]] = []
+            for edge in _GRAPH_EDGES:
+                rows += await self.app.recall.store.memory_edges(edge, list(frontier))
+            nxt: dict[Any, float] = {}
+            for row in rows:
+                a, b = row.get("in_memory"), row.get("out_memory")
+                if a is None or b is None:
+                    continue
+                for here, other in ((a, b), (b, a)):
+                    weight = frontier.get(here, 0.0) * _GRAPH_DECAY
+                    if weight > nxt.get(other, 0.0):
+                        nxt[other] = weight
+            for mem, weight in nxt.items():
+                if weight > scores.get(mem, 0.0):
+                    scores[mem] = weight
+            frontier = nxt
+        return scores
 
     async def _retrieved(
         self, text: str, resolved: Any, vector: list[float] | None, space: Any

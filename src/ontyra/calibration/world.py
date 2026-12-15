@@ -3,6 +3,8 @@ retracted as the world plants them), then the derived index."""
 
 from __future__ import annotations
 
+import logging
+
 from ontyra.app import Application
 from ontyra.calibration.models import World
 from ontyra.models import RecordId
@@ -17,6 +19,8 @@ from ontyra.models.proposals import (
 )
 from ontyra.models.sources import SourceRef
 from ontyra.services import Caller
+
+log = logging.getLogger(__name__)
 
 
 async def populate(
@@ -47,6 +51,7 @@ async def populate(
                 ref=mem.key,
                 fields={"text": mem.text, **world.fields_of(mem)},
                 evidence=[Evidence(source=SourceRef(uri=mem.source))] if mem.source else [],
+                valid_from=mem.valid_from,
             )
         ]
         if mem.supersedes:
@@ -66,5 +71,8 @@ async def populate(
                 ProposalRequest(ops=[RetractMemory(memory=ids[mem.key], reason="planted error")]),
             )
             assert gone.status == "committed", (mem.key, gone.findings)
-    await app.indexer.backfill()
+    try:
+        await app.indexer.backfill()
+    except Exception as exc:  # a model outage must not stop a world from loading
+        log.warning("initial backfill skipped, recall uses the text and concept lanes: %s", exc)
     return {str(v): k for k, v in ids.items()}

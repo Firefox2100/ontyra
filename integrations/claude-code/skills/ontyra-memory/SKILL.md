@@ -91,7 +91,7 @@ for the whole procedure); `task` something to do later; `lesson` what a failure 
 | `fact` | `text`, `subject` (a concept id such as `concept:python`), `predicate`, `object` (text or a concept id) |
 | `decision` | `text`, `chosen`, `rationale`, `decided_at` (ISO), optional `alternatives` |
 | `lesson` | `text`, `situation`, `insight`, optional `do_instead` |
-| `procedure` | `text`, `trigger`, `steps` (`[{"text": "...", "optional": false}]`), optional `preconditions` |
+| `procedure` | `text`, `trigger`, `steps` (`[{"text": "...", "optional": false}]`), optional `preconditions`, `successes`, `failures` (non-negative counts; recalled detail adds `success_rate`) |
 | `event` | `text`, `occurred_at` (ISO), optional `participants`, `outcome` |
 | `task` | `text`, optional `due` (ISO), `state` (`open`/`done`/`cancelled`) |
 

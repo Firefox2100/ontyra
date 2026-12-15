@@ -1419,5 +1419,37 @@
    "dl-"
   ],
   "split": "tune"
+ },
+ {
+  "id": "sp-stack-server-holdout",
+  "world": "commons",
+  "tags": [
+   "special",
+   "server",
+   "daily",
+   "interplay"
+  ],
+  "why": "the stack preference with server constraints, held out",
+  "mode": "recall",
+  "query": "which database should a new service use on the work server",
+  "context": {
+   "uris": [
+    "file:///home/mira/src/newservice/app.py"
+   ],
+   "signals": [
+    {
+     "concept": "work_server",
+     "value": true
+    }
+   ]
+  },
+  "include": [
+   "dp-stack"
+  ],
+  "allow_prefix": [
+   "ws-",
+   "dp-"
+  ],
+  "split": "holdout"
  }
 ]

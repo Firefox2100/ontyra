@@ -19,9 +19,9 @@ from benchmark_test.framework.config import BenchSettings, Profile
 from benchmark_test.framework.paths import TEST_DATA
 from ontyra.app import Application
 from ontyra.config import Settings
-from ontyra.models import PolicyConfig
+from ontyra.models import PolicyConfig, RecordId
 from ontyra.models.ontology import ConceptDefinition, concept_slug
-from ontyra.models.proposals import AddMemory, Evidence, ProposalRequest
+from ontyra.models.proposals import AddMemory, Evidence, ProposalRequest, ReviseMemory
 from ontyra.models.recall import RecallRequest, RecallSettings, SourceTier
 from ontyra.models.sources import SourceCheckRequest, SourceRef
 from ontyra.services import Caller
@@ -90,16 +90,19 @@ async def build(
             Evidence(source=SourceRef(uri=ref[s["src"]], locator=s["locator"], quote=s["quote"]))
             for s in fact["sources"]
         ]
+        fields: dict[str, Any] = {
+            "text": fact["text"],
+            "subject": f"concept:{fact['subject']}",
+            "predicate": "relates_to",
+            "object": fact["object"],
+            "scope": "universal",
+        }
+        if "confidence" in fact:
+            fields["confidence"] = fact["confidence"]
         op = AddMemory(
             kind="fact",
             ref=fact["key"],
-            fields={
-                "text": fact["text"],
-                "subject": f"concept:{fact['subject']}",
-                "predicate": "relates_to",
-                "object": fact["object"],
-                "scope": "universal",
-            },
+            fields=fields,
             evidence=evidence,
         )
         result = await app.memory.submit(agent, ProposalRequest(ops=[op]))
@@ -148,6 +151,14 @@ async def play(app: Application, agent: Caller, keys: dict[str, str], case: dict
         item = next((i for i in pack.items() if keys.get(str(i.memory)) == key), None)
         text = " ".join(item.caveats) if item else ""
         problems += [f"{key} lacks a caveat with {p!r}" for p in parts if p not in text]
+    for key, flags in case.get("flags", {}).items():
+        item = next((i for i in pack.items() if keys.get(str(i.memory)) == key), None)
+        have = set(item.flags) if item else set()
+        problems += [f"{key} lacks flag {f!r}" for f in flags if f not in have]
+    for key, parts in case.get("why", {}).items():
+        item = next((i for i in pack.items() if keys.get(str(i.memory)) == key), None)
+        text = " ".join(item.why) if item else ""
+        problems += [f"{key} lacks why with {p!r}" for p in parts if p not in text]
     return {
         "id": case["id"],
         "tags": case["tags"],
@@ -196,3 +207,132 @@ async def test_knowledge_suite(
             print(
                 f"  {name:<14} {v['passed']}/{v['cases']}  stray={v['stray_total']}  {v['by_tag']}"
             )
+
+
+async def test_evidence_evolution(
+    profile: Profile, bench: BenchSettings, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Evidence accumulates and confidence changes only through new revisions: the pack must
+    show the current corroboration, tier and low-confidence flag at each step."""
+    w = world()
+    app, agent, keys, dbs = await build(profile, {})
+    opened = list(dbs)
+    ref = {k: v["uri"] for k, v in w["sources"].items()}
+    key_to_id = {v: k for k, v in keys.items()}
+    mem = RecordId(table="memory", id=key_to_id["k1"].removeprefix("memory:"))
+    query = "what limits diatom blooms in the Southern Ocean"
+    steps: list[dict[str, Any]] = []
+    try:
+        def check(
+            label: str,
+            pack: Any,
+            check_item: Any,
+        ) -> None:
+            item = next((i for i in pack.items() if keys.get(str(i.memory)) == "k1"), None)
+            problems = check_item(item)
+            steps.append(
+                {
+                    "step": label,
+                    "passed": not problems,
+                    "problems": problems,
+                    "returned": [keys.get(str(i.memory), str(i.memory)) for i in pack.items()],
+                    "why": list(item.why) if item else [],
+                    "flags": list(item.flags) if item else [],
+                    "confidence": item.confidence if item else None,
+                }
+            )
+
+        pack = await app.recall.recall(agent, RecallRequest(query=query, profile="rich"))
+
+        def at_start(item: Any) -> list[str]:
+            problems = [] if item is not None else ["k1 missing at start"]
+            if item is not None and "low_confidence" in item.flags:
+                problems.append("k1 unexpectedly low_confidence at start")
+            if item is not None and "independent sources" in " ".join(item.why):
+                problems.append("k1 unexpectedly corroborated at start")
+            return problems
+
+        check("start", pack, at_start)
+
+        result = await app.memory.submit(
+            agent,
+            ProposalRequest(
+                ops=[
+                    ReviseMemory(
+                        memory=mem,
+                        fields={"confidence": 0.95},
+                        evidence=[
+                            Evidence(
+                                source=SourceRef(
+                                    uri=ref["fert"],
+                                    locator="p. 7",
+                                    quote="fertilised patches greened",
+                                )
+                            )
+                        ],
+                        reason="a second independent source confirms it",
+                    )
+                ]
+            ),
+        )
+        assert result.status == "committed", result.findings
+        pack = await app.recall.recall(agent, RecallRequest(query=query, profile="rich"))
+
+        def corroborated(item: Any) -> list[str]:
+            problems = [] if item is not None else ["k1 missing after corroboration"]
+            if item is not None:
+                why = " ".join(item.why)
+                if "2 independent sources" not in why:
+                    problems.append("k1 did not report 2 independent sources")
+                if "low_confidence" in item.flags:
+                    problems.append("k1 still low_confidence after the revision")
+                if abs(item.confidence - 0.95) > 1e-6:
+                    problems.append(f"confidence {item.confidence}, expected 0.95")
+            return problems
+
+        check("corroborated", pack, corroborated)
+
+        result = await app.memory.submit(
+            agent,
+            ProposalRequest(
+                ops=[
+                    ReviseMemory(
+                        memory=mem,
+                        fields={"confidence": 0.25},
+                        reason="the replication failed",
+                    )
+                ]
+            ),
+        )
+        assert result.status == "committed", result.findings
+        pack = await app.recall.recall(agent, RecallRequest(query=query, profile="rich"))
+
+        def demoted(item: Any) -> list[str]:
+            problems = [] if item is not None else ["k1 missing after confidence drop"]
+            if item is not None:
+                if "low_confidence" not in item.flags:
+                    problems.append("k1 did not become low_confidence")
+                if abs(item.confidence - 0.25) > 1e-6:
+                    problems.append(f"confidence {item.confidence}, expected 0.25")
+            return problems
+
+        check("demoted", pack, demoted)
+    finally:
+        for db in opened:
+            await db.close()
+    report = {
+        "profile": profile.name,
+        "passed": sum(1 for s in steps if s["passed"]),
+        "cases": len(steps),
+        "steps": steps,
+    }
+    directory = Path(bench.results_dir) if bench.results_dir else Path(__file__).parent / "results"
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"knowledge-evolution-{bench.run_label(profile, STAMP)}.json"
+    if path.exists():
+        pytest.fail(f"{path} exists: results are never overwritten (set BENCH_LABEL)")
+    path.write_text(json.dumps(report, indent=1), encoding="utf-8")
+    with capsys.disabled():
+        print(f"\nknowledge evolution [{profile.name}] -> {path}")
+        for step in steps:
+            print(f"  {step['step']:<14} {'ok' if step['passed'] else step['problems']}")

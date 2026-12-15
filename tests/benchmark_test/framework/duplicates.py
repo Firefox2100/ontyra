@@ -9,6 +9,63 @@ from ontyra.calibration.models import World
 from ontyra.models.consolidation import ScanReport
 
 
+def update_pairs(world: World) -> set[tuple[str, str]]:
+    """Every pair connected by an update chain: A <- B <- C also makes A and C an update."""
+    parent = {m.key: m.update_of for m in world.memories if m.update_of}
+    pairs: set[tuple[str, str]] = set()
+    for key in parent:
+        node = key
+        while node in parent:
+            older = parent[node]
+            pairs.add((min(key, older), max(key, older)))
+            node = older
+    return pairs
+
+
+def corroboration_pairs(world: World) -> set[tuple[str, str]]:
+    """All pairs inside one agreement group (a claim repeated across several subjects)."""
+    parent = {m.key: m.key for m in world.memories}
+
+    def find(key: str) -> str:
+        while parent[key] != key:
+            parent[key] = parent[parent[key]]
+            key = parent[key]
+        return key
+
+    for m in world.memories:
+        if m.agrees_with and m.agrees_with in parent:
+            a, b = find(m.key), find(m.agrees_with)
+            if a != b:
+                parent[a] = b
+    groups: dict[str, list[str]] = {}
+    for m in world.memories:
+        groups.setdefault(find(m.key), []).append(m.key)
+    return {
+        (min(a, b), max(a, b))
+        for members in groups.values()
+        for i, a in enumerate(members)
+        for b in members[i + 1 :]
+    }
+
+
+def sibling_pairs(world: World) -> set[tuple[str, str]]:
+    """Every pair of rows from one sibling family (the rest of its table, not only the first row)."""
+    siblings = {
+        (min(m.key, m.sibling_of), max(m.key, m.sibling_of))
+        for m in world.memories
+        if m.sibling_of
+    }
+    by_origin: dict[str, list[str]] = {}
+    for m in world.memories:
+        if m.sibling_of:
+            by_origin.setdefault(m.sibling_of, [m.sibling_of]).append(m.key)
+    for members in by_origin.values():
+        siblings |= {
+            (min(a, b), max(a, b)) for i, a in enumerate(members) for b in members[i + 1 :]
+        }
+    return siblings
+
+
 def roots(world: World) -> dict[str, str]:
     """memory key -> the original it ultimately restates (a memory with no duplicate_of is its own)."""
     parent = {m.key: m.duplicate_of for m in world.memories if m.duplicate_of}
@@ -129,16 +186,9 @@ def score_scan(world: World, report: ScanReport, keys: dict[str, str]) -> ScanSc
     clusters = [[k for m in c.members if (k := key(m.memory))] for c in report.duplicates]
     together = {tuple(sorted(p)) for members in clusters for p in combinations(members, 2)}
 
-    planted_updates = {tuple(sorted((m.key, m.update_of))) for m in world.memories if m.update_of}
-    planted_agree = {tuple(sorted((m.key, m.agrees_with))) for m in world.memories if m.agrees_with}
-    siblings = {tuple(sorted((m.key, m.sibling_of))) for m in world.memories if m.sibling_of}
-    # rows of one table are siblings of each other, not only of the first row
-    by_origin: dict[str, list[str]] = {}
-    for m in world.memories:
-        if m.sibling_of:
-            by_origin.setdefault(m.sibling_of, [m.sibling_of]).append(m.key)
-    for members in by_origin.values():
-        siblings |= {tuple(sorted(p)) for p in combinations(members, 2)}
+    planted_updates = update_pairs(world)
+    planted_agree = corroboration_pairs(world)
+    siblings = sibling_pairs(world)
 
     score = ScanScore(
         updates_planted=len(planted_updates),

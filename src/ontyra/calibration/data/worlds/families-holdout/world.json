@@ -1,0 +1,5 @@
+{
+  "id": "families-holdout",
+  "description": "Held-out duplicate-scan world: update chains, claims repeated across subjects, and look-alike sibling rows from one or separate documents.",
+  "split": "holdout"
+}

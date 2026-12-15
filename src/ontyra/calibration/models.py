@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -97,6 +98,7 @@ class MemorySpec(Strict):
     source: str | None = None  # the document it was read from (a uri), for entries of one source
     note: str | None = None  # why it exists in the world
     domain: str = ""  # set by the loader: the part file's stem
+    valid_from: datetime | None = None  # when the memory starts to apply (default: when loaded)
 
 
 def _qualifier(text: str, vtypes: dict[str, str]) -> dict[str, Any]:
@@ -154,6 +156,7 @@ def memory_fields(mem: MemorySpec, vtypes: dict[str, str]) -> dict[str, Any]:
 class World(Strict):
     id: str
     description: str
+    split: Literal["tune", "holdout"] = "tune"  # scan worlds are tuned and held out like cases
     concepts: list[ConceptDefinition]
     relations: list[RelationSpec] = []
     resources: list[ResourceRequest] = []
@@ -198,6 +201,21 @@ class Step(Strict):
     checks: dict[str, list[str]] = {}  # key -> substrings among its prerequisite checks
     caveats: dict[str, list[str]] = {}  # key -> substrings among its caveats
     verdict: Literal["clear", "caution"] | None = None  # `check` mode
+    # A silent pack must say why it is silent (recall only). `None` = not checked.
+    abstain: Literal["no_match", "not_applicable_here", "already_delivered"] | None = None
+    # The one-time corrections this step must (or, with `{}`, must not) announce.
+    # None = not checked; world key -> Notice.kind.
+    notices: dict[str, Literal["superseded", "retracted"]] | None = None
+    # Revision sequence numbers expected for returned memories (world key -> seq).
+    revisions: dict[str, int] = {}
+    # Substrings that must appear in this order among a returned procedure's steps.
+    procedure_order: dict[str, list[str]] = {}
+    # Procedure outcomes expected in the returned item's detail (world key -> success rate).
+    procedure_rates: dict[str, float] = {}
+    # Worlds the step mutates before it asks: key -> overlay fields for `correct`, and keys to
+    # `forget`. They model a session that lives through a correction or a retraction.
+    correct: dict[str, dict[str, Any]] = {}
+    forget: list[str] = []
 
 
 class Case(Step):

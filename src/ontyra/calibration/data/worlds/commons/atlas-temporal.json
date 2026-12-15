@@ -1,0 +1,253 @@
+{
+  "concepts": [
+    {
+      "label": "Atlas release"
+    },
+    {
+      "label": "Atlas canary"
+    },
+    {
+      "label": "Atlas alerts"
+    },
+    {
+      "label": "Atlas cache"
+    }
+  ],
+  "relations": [],
+  "resources": [],
+  "memories": [
+    {
+      "key": "tm-now",
+      "kind": "fact",
+      "text": "Atlas canary is available from Monday 16 November 2026.",
+      "fields": {
+        "subject": "atlas_canary",
+        "predicate": "canary availability",
+        "object": "16 November 2026"
+      },
+      "about": [
+        "atlas_canary"
+      ],
+      "valid_from": "2026-11-01T00:00:00Z",
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-future",
+      "kind": "fact",
+      "text": "Atlas canary ships in January 2027.",
+      "fields": {
+        "subject": "atlas_canary",
+        "predicate": "canary ship date",
+        "object": "January 2027"
+      },
+      "about": [
+        "atlas_canary"
+      ],
+      "valid_from": "2027-01-01T00:00:00Z",
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-expired",
+      "kind": "fact",
+      "text": "The Atlas canary trial was open until 10 November 2026.",
+      "fields": {
+        "subject": "atlas_canary",
+        "predicate": "canary trial",
+        "object": "open until 10 November 2026",
+        "expires_at": "2026-11-10T00:00:00Z"
+      },
+      "about": [
+        "atlas_canary"
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-event",
+      "kind": "event",
+      "text": "Atlas was deployed to the canary on 12 November 2026.",
+      "fields": {
+        "occurred_at": "2026-11-12T10:00:00Z",
+        "participants": [
+          "Atlas release team"
+        ]
+      },
+      "about": [
+        "atlas_canary"
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-task",
+      "kind": "task",
+      "text": "Atlas canary sign-off is due on 30 November 2026.",
+      "fields": {
+        "due": "2026-11-30T00:00:00Z",
+        "state": "open"
+      },
+      "about": [
+        "atlas_canary"
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-lesson",
+      "kind": "lesson",
+      "text": "Atlas canary rollouts stalled because the health check ran before migrations; run the migrations before the canary rollout.",
+      "fields": {
+        "situation": "rolling out the Atlas canary",
+        "insight": "the health check ran before migrations",
+        "do_instead": "run the migrations before the canary rollout"
+      },
+      "about": [
+        "atlas_canary"
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-procedure",
+      "kind": "procedure",
+      "text": "Ship the Atlas release: tag the release, run the canary, then promote the build.",
+      "fields": {
+        "trigger": "ship an atlas release",
+        "steps": [
+          "tag the release",
+          "run the canary",
+          "promote the build"
+        ],
+        "successes": 9,
+        "failures": 1
+      },
+      "about": [
+        "atlas_release"
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-proc-rollback",
+      "kind": "procedure",
+      "text": "Roll back the Atlas release: pause the canary, restore the previous build, then clear the canary cache.",
+      "fields": {
+        "trigger": "roll back an atlas release",
+        "steps": [
+          "pause the canary",
+          "restore the previous build",
+          "clear the canary cache"
+        ],
+        "successes": 2,
+        "failures": 3
+      },
+      "about": [
+        "atlas_canary"
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-decision",
+      "kind": "decision",
+      "text": "Chose Redis for the Atlas cache because it had the lowest latency.",
+      "fields": {
+        "chosen": "Redis",
+        "alternatives": [
+          "Memcached",
+          "SQLite"
+        ],
+        "rationale": "lowest latency at the current size",
+        "decided_at": "2026-10-01T09:00:00Z"
+      },
+      "about": [
+        "atlas_cache"
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-directive-cache-redis",
+      "kind": "directive",
+      "text": "Use Redis as the Atlas cache in production.",
+      "strength": "must",
+      "fields": {
+        "rule": "use Redis for the atlas cache"
+      },
+      "about": [
+        "atlas_cache"
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-directive-cache-memcached",
+      "kind": "directive",
+      "text": "Use Memcached as the Atlas cache in production.",
+      "strength": "must",
+      "fields": {
+        "rule": "use memcached for the atlas cache"
+      },
+      "about": [
+        "atlas_cache"
+      ],
+      "links": [
+        {
+          "relation": "contradicts",
+          "target": "tm-directive-cache-redis"
+        }
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-directive-pagerduty",
+      "kind": "directive",
+      "text": "Route Atlas production alerts to PagerDuty.",
+      "strength": "must",
+      "fields": {
+        "rule": "route alerts to PagerDuty"
+      },
+      "about": [
+        "atlas_alerts"
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    },
+    {
+      "key": "tm-directive-email",
+      "kind": "directive",
+      "text": "Send Atlas production alerts by email only.",
+      "strength": "must",
+      "fields": {
+        "rule": "email alerts only"
+      },
+      "about": [
+        "atlas_alerts"
+      ],
+      "links": [
+        {
+          "relation": "contradicts",
+          "target": "tm-directive-pagerduty"
+        }
+      ],
+      "at": [
+        "file:///srv/atlas"
+      ]
+    }
+  ]
+}

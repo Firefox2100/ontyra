@@ -17,7 +17,7 @@ from typing import Any, Literal
 
 from ontyra.models import RecordId, new_id
 from ontyra.models.core import Memory, RevState, Usage
-from ontyra.models.kinds import DirectiveRev, EventRev, RevisionBase, TaskRev
+from ontyra.models.kinds import DirectiveRev, EventRev, ProcedureRev, RevisionBase, TaskRev
 from ontyra.models.recall import (
     Caution,
     CheckResult,
@@ -180,7 +180,15 @@ def _firm(c: Candidate) -> bool:
 
 def _detail(rev: RevisionBase) -> dict[str, Any]:
     data = rev.model_dump(mode="json", exclude=_BOOKKEEPING)
-    return {k: v for k, v in data.items() if v not in (None, [], "", {})}
+    out = {k: v for k, v in data.items() if v not in (None, [], "", {})}
+    if isinstance(rev, ProcedureRev):
+        rate = rev.success_rate
+        if rate is None:
+            out.pop("successes", None)
+            out.pop("failures", None)
+        else:
+            out["success_rate"] = round(rate, 4)
+    return out
 
 
 class RecallService:
@@ -327,15 +335,19 @@ class RecallService:
         self._add(cands, lexical, "lexical", lambda s: s / top if top > 0 else 0.0)
         space = await self.spaces.active() if self.spaces is not None else None
         if self.embedder is not None and space is not None:
-            vec = await self.embedder.embed_query(text)
-            self._add(
-                cands,
-                await self.store.search_vector(
-                    vec, owners, space=space, kinds=kinds, reference=reference, limit=n
-                ),
-                "vector",
-                self._vector_score,
-            )
+            try:
+                vec = await self.embedder.embed_query(text)
+            except Exception as exc:  # unreachable or refusing: text and concept lanes still run
+                log.warning("embedder unavailable, recall uses the lexical lanes: %s", exc)
+            else:
+                self._add(
+                    cands,
+                    await self.store.search_vector(
+                        vec, owners, space=space, kinds=kinds, reference=reference, limit=n
+                    ),
+                    "vector",
+                    self._vector_score,
+                )
         for rank, (w, d, why) in enumerate(
             await self.concept_lane(text, ctx, owners, kinds, n * 2, reference), start=1
         ):
@@ -357,6 +369,7 @@ class RecallService:
         only_applicable: bool = True,
         query: str | None = None,
         topics: str = "",
+        inapplicable: list[Candidate] | None = None,
     ) -> list[Candidate]:
         revs = await self.store.get_many(list(cands))
         states = await self.store.get_many([rev_state_id(r) for r in cands])
@@ -398,9 +411,13 @@ class RecallService:
                 rev.scope == "reference"
                 or (rev.scope == "topical" and not in_scope(rev, c.assessment, ctx, topics))
             ):
+                if inapplicable is not None:
+                    inapplicable.append(c)
                 continue
             if c.assessment.include or not only_applicable:
                 out.append(c)
+            elif inapplicable is not None:
+                inapplicable.append(c)
         return out
 
     # ---- stage 5: ranking -------------------------------------------------------------------
@@ -450,7 +467,11 @@ class RecallService:
     async def _rerank(self, cands: list[Candidate], query: str) -> None:
         assert self.reranker is not None
         top = sorted(cands, key=lambda c: -c.score)[: self.rerank_top_n]
-        scores = await self.reranker.rerank(query, [c.doc.text for c in top if c.doc])
+        try:
+            scores = await self.reranker.rerank(query, [c.doc.text for c in top if c.doc])
+        except Exception as exc:  # busy, slow, unreachable or refusing: the ranking stands
+            log.warning("reranker unavailable, recall uses the deterministic ranking: %s", exc)
+            return
         for c, s in zip(top, scores, strict=False):
             sig = s if 0.0 <= s <= 1.0 else 1.0 / (1.0 + math.exp(-s))
             c.relevance = 0.5 * c.relevance + 0.5 * sig
@@ -806,7 +827,8 @@ class RecallService:
         if not text:
             return await self._finish(caller, request, "recall", [], [], ctx, dropped)
         cands = await self.query_candidates(caller, text, ctx, request.kinds)
-        visible = await self.hydrate(cands, ctx, query=text, topics=text)
+        inapplicable: list[Candidate] = []
+        visible = await self.hydrate(cands, ctx, query=text, topics=text, inapplicable=inapplicable)
         ranked = await self.rank(visible, query=text, ranked_by_text=True)
         relevant: list[Candidate] = []
         for c in ranked:
@@ -819,8 +841,29 @@ class RecallService:
                     {"rev": str(c.rev), "reason": f"below threshold ({c.relevance:.2f})"}
                 )
         relevant += await self.triggered_extras(caller, request, relevant)
+        weights = self.cfg.lane_weights
+        near_miss = any(
+            min(
+                1.0,
+                max(
+                    (weights.get(lane, 1.0) * score for lane, score in c.lanes.items()),
+                    default=0.0,
+                ),
+            )
+            >= self.cfg.relevance_threshold
+            or (c.assessment is not None and c.assessment.outcome.triggered)
+            for c in inapplicable
+        )
         return await self._finish(
-            caller, request, "recall", relevant, [], ctx, dropped, saw_candidates=bool(cands)
+            caller,
+            request,
+            "recall",
+            relevant,
+            [],
+            ctx,
+            dropped,
+            saw_candidates=bool(cands),
+            inapplicable=near_miss,
         )
 
     async def triggered_extras(
@@ -946,6 +989,7 @@ class RecallService:
         scoring: dict[str, Any] | None = None,
         *,
         saw_candidates: bool = False,
+        inapplicable: bool = False,
     ) -> RecallPack:
         kept, cautions, d1 = await self.precedence(ranked)
         kept, d2 = self.collapse(kept)
@@ -995,11 +1039,15 @@ class RecallService:
             # Name the silence, so a client can tell "nothing matches" from "nothing applies
             # here" from "you already have it" — the third is not a failure, the first two are.
             reasons = [str(d.get("reason", "")) for d in [*dropped, *d1, *d2, *d3]]
-            only_seen = bool(reasons) and all(
+            # One candidate dropped below threshold must not hide the reason the relevant
+            # ones are absent: the reader has already been shown them.
+            only_seen = any(
                 "already delivered" in r or "had already seen" in r for r in reasons
             )
             below = any(r.startswith("below threshold") for r in reasons)
-            if only_seen:
+            if inapplicable:
+                pack.abstain = "not_applicable_here"
+            elif only_seen:
                 pack.abstain = "already_delivered"
             elif below or not saw_candidates:
                 pack.abstain = "no_match"

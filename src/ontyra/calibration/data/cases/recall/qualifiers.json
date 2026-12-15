@@ -286,5 +286,55 @@
   ],
   "silent": true,
   "split": "holdout"
+ },
+ {
+  "id": "notebook-prerequisite-holdout",
+  "world": "commons",
+  "tags": [
+   "qualifier",
+   "prerequisite"
+  ],
+  "why": "a prerequisite attaches a check in holdout too",
+  "mode": "recall",
+  "query": "launch the analysis notebook",
+  "include": [
+   "d-conda"
+  ],
+  "top": 1,
+  "checks": {
+   "d-conda": [
+    "conda"
+   ]
+  },
+  "split": "holdout",
+  "context": {
+   "uris": [
+    "file:///home/mira/src/tidewatch/notebooks/tides.ipynb"
+   ]
+  }
+ },
+ {
+  "id": "tomllib-py313-holdout",
+  "world": "commons",
+  "tags": [
+   "qualifier",
+   "version"
+  ],
+  "why": "Python 3.13 also satisfies >= 3.11 for tomllib",
+  "mode": "recall",
+  "query": "parse configuration with tomllib",
+  "context": {
+   "signals": [
+    {
+     "concept": "python",
+     "value": "3.13"
+    }
+   ]
+  },
+  "include": [
+   "d-tomllib"
+  ],
+  "top": 1,
+  "split": "holdout"
  }
 ]

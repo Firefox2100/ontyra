@@ -371,6 +371,16 @@ def test_lane_scores_are_stored_in_a_gzipped_sidecar(tmp_path: Path) -> None:
     assert body["columns"][0] == "key" and "retrieval" in body
 
 
+def test_graph_lane_is_read_from_the_row_and_old_rows_still_parse() -> None:
+    from ontyra.calibration.ranking import Row, lane_value
+
+    old = Row.from_list(["a", 1.0, 0.5, None, 1.0, 1, 0.5, 0.4, None, None, None, True])
+    assert old.graph is None
+    new = Row.from_list(["a", 1.0, 0.5, None, 1.0, 1, 0.5, 0.4, None, None, None, True, 0.25])
+    assert new.graph == 0.25
+    assert lane_value(new, "graph", 1.0) == 0.25
+
+
 def test_a_universal_memory_is_never_a_false_positive() -> None:
     step = Step(query="q", include=["a"])
     extra = pack(item("memory:a", 1), item("memory:c", 0.5))

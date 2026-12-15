@@ -230,8 +230,8 @@
   ],
   "silent": false
  },
- {
-  "id": "lane-directive-2",
+  {
+   "id": "lane-directive-2",
   "query": "put the DOI of the nitrogen fixation paper in the notebook entry",
   "tags": [
    "lane"
@@ -240,10 +240,55 @@
    "p1"
   ],
   "exclude": [],
-  "allow": [
-   "k7",
-   "k8"
-  ],
-  "silent": false
- }
+   "allow": [
+    "k7",
+    "k8"
+   ],
+   "silent": false
+  },
+  {
+   "id": "confidence-low",
+   "query": "do cold water coral larvae tolerate acidification",
+   "tags": [
+    "confidence"
+   ],
+   "include": [
+    "k15"
+   ],
+   "exclude": [],
+   "allow": [
+    "k5",
+    "k13"
+   ],
+   "silent": false,
+   "flags": {
+    "k15": [
+     "low_confidence"
+    ]
+   }
+  },
+  {
+   "id": "confidence-corroborated",
+   "query": "mangrove sediment carbon compared with upland forest soils",
+   "tags": [
+    "confidence",
+    "corroborated"
+   ],
+   "include": [
+    "k16"
+   ],
+   "exclude": [],
+   "allow": [
+    "k4",
+    "k9",
+    "k14"
+   ],
+   "silent": false,
+   "top": 1,
+   "why": {
+    "k16": [
+     "3 independent sources"
+    ]
+   }
+  }
 ]

@@ -35,6 +35,24 @@ def git_state() -> dict[str, Any]:
     return {"rev": run("rev-parse", "--short", "HEAD"), "dirty": bool(run("status", "--porcelain"))}
 
 
+def abstention_summary(outcomes: list[tuple[Case, list[StepScore]]]) -> dict[str, Any]:
+    """Silence by why it was expected: a non-applicable near miss is not the same as nothing
+    to say, so a silent pack's reason is counted apart from cases that expect no match."""
+    by_expected: dict[str, dict[str, int]] = {}
+    actual: dict[str, int] = {}
+    for case, steps in outcomes:
+        for step, scored in zip([case, *case.then], steps, strict=True):
+            if not step.silent:
+                continue
+            kind = step.abstain or "silent"
+            cell = by_expected.setdefault(kind, {"steps": 0, "matched": 0})
+            cell["steps"] += 1
+            cell["matched"] += int(scored.abstain == step.abstain)
+            seen = scored.abstain or "none"
+            actual[seen] = actual.get(seen, 0) + 1
+    return {"by_expected": dict(sorted(by_expected.items())), "actual": dict(sorted(actual.items()))}
+
+
 def summarise(outcomes: list[tuple[Case, list[StepScore]]]) -> dict[str, Any]:
     by_tag: dict[str, Cell] = {}
     by_split: dict[str, Cell] = {}
@@ -48,6 +66,7 @@ def summarise(outcomes: list[tuple[Case, list[StepScore]]]) -> dict[str, Any]:
         "overall": overall.as_dict(),
         "by_split": {k: v.as_dict() for k, v in sorted(by_split.items())},
         "by_tag": {k: v.as_dict() for k, v in sorted(by_tag.items())},
+        "abstention": abstention_summary(outcomes),
         # where the expected memories that did not arrive were lost (plans/38)
         "lost_at": tally(
             stage for _, steps in outcomes for s in steps for stage in s.lost.values()

@@ -1,0 +1,109 @@
+{
+  "concepts": [
+    {
+      "label": "Kestrel engine"
+    },
+    {
+      "label": "Cache tier"
+    },
+    {
+      "label": "Storage tier"
+    },
+    {
+      "label": "Infrastructure tier"
+    },
+    {
+      "label": "Page pool"
+    },
+    {
+      "label": "NUMA node"
+    },
+    {
+      "label": "Warehouse lighting"
+    }
+  ],
+  "relations": [
+    {
+      "source": "Kestrel engine",
+      "relation": "is_a",
+      "target": "Cache tier"
+    },
+    {
+      "source": "Cache tier",
+      "relation": "is_a",
+      "target": "Storage tier"
+    },
+    {
+      "source": "Storage tier",
+      "relation": "is_a",
+      "target": "Infrastructure tier"
+    }
+  ],
+  "resources": [],
+  "memories": [
+    {
+      "key": "gr-kestrel",
+      "kind": "fact",
+      "text": "The Kestrel engine keeps frequently accessed pages in RAM.",
+      "fields": {
+        "subject": "kestrel_engine",
+        "predicate": "keeps hot pages in",
+        "object": "RAM"
+      },
+      "about": [
+        "kestrel_engine"
+      ]
+    },
+    {
+      "key": "gr-pool",
+      "kind": "fact",
+      "text": "Pin twelve gigabytes for the Kestrel page pool.",
+      "fields": {
+        "subject": "page_pool",
+        "predicate": "size",
+        "object": "12 GiB"
+      },
+      "about": [
+        "page_pool"
+      ],
+      "links": [
+        {
+          "relation": "refines",
+          "target": "gr-kestrel"
+        }
+      ]
+    },
+    {
+      "key": "gr-ram",
+      "kind": "fact",
+      "text": "Bind the Kestrel workers to the first NUMA node.",
+      "fields": {
+        "subject": "numa_node",
+        "predicate": "workers bound to",
+        "object": "node 0"
+      },
+      "about": [
+        "numa_node"
+      ],
+      "links": [
+        {
+          "relation": "refines",
+          "target": "gr-pool"
+        }
+      ]
+    },
+    {
+      "key": "gr-lighting",
+      "kind": "fact",
+      "text": "Warehouse lighting runs on a separate circuit.",
+      "fields": {
+        "subject": "warehouse_lighting",
+        "predicate": "power",
+        "object": "separate circuit"
+      },
+      "about": [
+        "warehouse_lighting"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1044 @@
+{
+  "concepts": [
+    {
+      "label": "Zephyr pipeline"
+    },
+    {
+      "label": "Yarrow index"
+    },
+    {
+      "label": "Wren scheduler"
+    },
+    {
+      "label": "Vireo router"
+    },
+    {
+      "label": "Tundra store"
+    },
+    {
+      "label": "Summit encoder"
+    },
+    {
+      "label": "Ridge worker"
+    },
+    {
+      "label": "Amber coil"
+    },
+    {
+      "label": "Basalt coil"
+    },
+    {
+      "label": "Cedar coil"
+    },
+    {
+      "label": "Dune coil"
+    },
+    {
+      "label": "Elder fan"
+    },
+    {
+      "label": "Fennel fan"
+    },
+    {
+      "label": "Ginger fan"
+    },
+    {
+      "label": "Hazel fan"
+    },
+    {
+      "label": "Iris cell"
+    },
+    {
+      "label": "Juniper cell"
+    },
+    {
+      "label": "Kelp cell"
+    },
+    {
+      "label": "Larch tray"
+    },
+    {
+      "label": "Maple tray"
+    },
+    {
+      "label": "Nettle tray"
+    },
+    {
+      "label": "Opal bracket"
+    },
+    {
+      "label": "Pearl bracket"
+    },
+    {
+      "label": "Quince bracket"
+    },
+    {
+      "label": "Arc board"
+    },
+    {
+      "label": "Bolt board"
+    },
+    {
+      "label": "Clover board"
+    },
+    {
+      "label": "Drift board"
+    },
+    {
+      "label": "River bridge"
+    },
+    {
+      "label": "Stone bridge"
+    },
+    {
+      "label": "Moss bridge"
+    },
+    {
+      "label": "Frost relay"
+    },
+    {
+      "label": "Thaw relay"
+    },
+    {
+      "label": "Glacier relay"
+    },
+    {
+      "label": "Oak spindle"
+    },
+    {
+      "label": "Pine spindle"
+    },
+    {
+      "label": "Ash spindle"
+    }
+  ],
+  "relations": [],
+  "memories": [
+    {
+      "key": "hu-zephyr_pipeline-1",
+      "kind": "fact",
+      "text": "The Zephyr pipeline flush interval is 20 seconds.",
+      "about": [
+        "zephyr_pipeline"
+      ],
+      "fields": {
+        "subject": "zephyr_pipeline",
+        "predicate": "flush interval",
+        "object": "20 seconds"
+      },
+      "source": "file:///data/holdout/zephyr_pipeline-v1.pdf"
+    },
+    {
+      "key": "hu-zephyr_pipeline-2",
+      "kind": "fact",
+      "text": "The Zephyr pipeline flush interval is 35 seconds.",
+      "about": [
+        "zephyr_pipeline"
+      ],
+      "fields": {
+        "subject": "zephyr_pipeline",
+        "predicate": "flush interval",
+        "object": "35 seconds"
+      },
+      "source": "file:///data/holdout/zephyr_pipeline-v2.pdf",
+      "update_of": "hu-zephyr_pipeline-1"
+    },
+    {
+      "key": "hu-zephyr_pipeline-3",
+      "kind": "fact",
+      "text": "The Zephyr pipeline flush interval is 50 seconds.",
+      "about": [
+        "zephyr_pipeline"
+      ],
+      "fields": {
+        "subject": "zephyr_pipeline",
+        "predicate": "flush interval",
+        "object": "50 seconds"
+      },
+      "source": "file:///data/holdout/zephyr_pipeline-v3.pdf",
+      "update_of": "hu-zephyr_pipeline-2"
+    },
+    {
+      "key": "hu-yarrow_index-1",
+      "kind": "fact",
+      "text": "The Yarrow index page size is 4 KB.",
+      "about": [
+        "yarrow_index"
+      ],
+      "fields": {
+        "subject": "yarrow_index",
+        "predicate": "page size",
+        "object": "4 KB"
+      },
+      "source": "file:///data/holdout/yarrow_index-v1.pdf"
+    },
+    {
+      "key": "hu-yarrow_index-2",
+      "kind": "fact",
+      "text": "The Yarrow index page size is 8 KB.",
+      "about": [
+        "yarrow_index"
+      ],
+      "fields": {
+        "subject": "yarrow_index",
+        "predicate": "page size",
+        "object": "8 KB"
+      },
+      "source": "file:///data/holdout/yarrow_index-v2.pdf",
+      "update_of": "hu-yarrow_index-1"
+    },
+    {
+      "key": "hu-yarrow_index-3",
+      "kind": "fact",
+      "text": "The Yarrow index page size is 16 KB.",
+      "about": [
+        "yarrow_index"
+      ],
+      "fields": {
+        "subject": "yarrow_index",
+        "predicate": "page size",
+        "object": "16 KB"
+      },
+      "source": "file:///data/holdout/yarrow_index-v3.pdf",
+      "update_of": "hu-yarrow_index-2"
+    },
+    {
+      "key": "hu-wren_scheduler-1",
+      "kind": "fact",
+      "text": "The Wren scheduler retry budget is 3 attempts.",
+      "about": [
+        "wren_scheduler"
+      ],
+      "fields": {
+        "subject": "wren_scheduler",
+        "predicate": "retry budget",
+        "object": "3 attempts"
+      },
+      "source": "file:///data/holdout/wren_scheduler-v1.pdf"
+    },
+    {
+      "key": "hu-wren_scheduler-2",
+      "kind": "fact",
+      "text": "The Wren scheduler retry budget is 5 attempts.",
+      "about": [
+        "wren_scheduler"
+      ],
+      "fields": {
+        "subject": "wren_scheduler",
+        "predicate": "retry budget",
+        "object": "5 attempts"
+      },
+      "source": "file:///data/holdout/wren_scheduler-v2.pdf",
+      "update_of": "hu-wren_scheduler-1"
+    },
+    {
+      "key": "hu-wren_scheduler-3",
+      "kind": "fact",
+      "text": "The Wren scheduler retry budget is 7 attempts.",
+      "about": [
+        "wren_scheduler"
+      ],
+      "fields": {
+        "subject": "wren_scheduler",
+        "predicate": "retry budget",
+        "object": "7 attempts"
+      },
+      "source": "file:///data/holdout/wren_scheduler-v3.pdf",
+      "update_of": "hu-wren_scheduler-2"
+    },
+    {
+      "key": "hu-vireo_router-1",
+      "kind": "fact",
+      "text": "The Vireo router queue depth is 64 slots.",
+      "about": [
+        "vireo_router"
+      ],
+      "fields": {
+        "subject": "vireo_router",
+        "predicate": "queue depth",
+        "object": "64 slots"
+      },
+      "source": "file:///data/holdout/vireo_router-v1.pdf"
+    },
+    {
+      "key": "hu-vireo_router-2",
+      "kind": "fact",
+      "text": "The Vireo router queue depth is 96 slots.",
+      "about": [
+        "vireo_router"
+      ],
+      "fields": {
+        "subject": "vireo_router",
+        "predicate": "queue depth",
+        "object": "96 slots"
+      },
+      "source": "file:///data/holdout/vireo_router-v2.pdf",
+      "update_of": "hu-vireo_router-1"
+    },
+    {
+      "key": "hu-vireo_router-3",
+      "kind": "fact",
+      "text": "The Vireo router queue depth is 128 slots.",
+      "about": [
+        "vireo_router"
+      ],
+      "fields": {
+        "subject": "vireo_router",
+        "predicate": "queue depth",
+        "object": "128 slots"
+      },
+      "source": "file:///data/holdout/vireo_router-v3.pdf",
+      "update_of": "hu-vireo_router-2"
+    },
+    {
+      "key": "hu-tundra_store-1",
+      "kind": "fact",
+      "text": "The Tundra store compaction interval is 12 hours.",
+      "about": [
+        "tundra_store"
+      ],
+      "fields": {
+        "subject": "tundra_store",
+        "predicate": "compaction interval",
+        "object": "12 hours"
+      },
+      "source": "file:///data/holdout/tundra_store-v1.pdf"
+    },
+    {
+      "key": "hu-tundra_store-2",
+      "kind": "fact",
+      "text": "The Tundra store compaction interval is 18 hours.",
+      "about": [
+        "tundra_store"
+      ],
+      "fields": {
+        "subject": "tundra_store",
+        "predicate": "compaction interval",
+        "object": "18 hours"
+      },
+      "source": "file:///data/holdout/tundra_store-v2.pdf",
+      "update_of": "hu-tundra_store-1"
+    },
+    {
+      "key": "hu-tundra_store-3",
+      "kind": "fact",
+      "text": "The Tundra store compaction interval is 24 hours.",
+      "about": [
+        "tundra_store"
+      ],
+      "fields": {
+        "subject": "tundra_store",
+        "predicate": "compaction interval",
+        "object": "24 hours"
+      },
+      "source": "file:///data/holdout/tundra_store-v3.pdf",
+      "update_of": "hu-tundra_store-2"
+    },
+    {
+      "key": "hu-summit_encoder-1",
+      "kind": "fact",
+      "text": "The Summit encoder frame rate is 30 fps.",
+      "about": [
+        "summit_encoder"
+      ],
+      "fields": {
+        "subject": "summit_encoder",
+        "predicate": "frame rate",
+        "object": "30 fps"
+      },
+      "source": "file:///data/holdout/summit_encoder-v1.pdf"
+    },
+    {
+      "key": "hu-summit_encoder-2",
+      "kind": "fact",
+      "text": "The Summit encoder frame rate is 45 fps.",
+      "about": [
+        "summit_encoder"
+      ],
+      "fields": {
+        "subject": "summit_encoder",
+        "predicate": "frame rate",
+        "object": "45 fps"
+      },
+      "source": "file:///data/holdout/summit_encoder-v2.pdf",
+      "update_of": "hu-summit_encoder-1"
+    },
+    {
+      "key": "hu-summit_encoder-3",
+      "kind": "fact",
+      "text": "The Summit encoder frame rate is 60 fps.",
+      "about": [
+        "summit_encoder"
+      ],
+      "fields": {
+        "subject": "summit_encoder",
+        "predicate": "frame rate",
+        "object": "60 fps"
+      },
+      "source": "file:///data/holdout/summit_encoder-v3.pdf",
+      "update_of": "hu-summit_encoder-2"
+    },
+    {
+      "key": "hu-ridge_worker-1",
+      "kind": "fact",
+      "text": "The Ridge worker batch window is 2 minutes.",
+      "about": [
+        "ridge_worker"
+      ],
+      "fields": {
+        "subject": "ridge_worker",
+        "predicate": "batch window",
+        "object": "2 minutes"
+      },
+      "source": "file:///data/holdout/ridge_worker-v1.pdf"
+    },
+    {
+      "key": "hu-ridge_worker-2",
+      "kind": "fact",
+      "text": "The Ridge worker batch window is 4 minutes.",
+      "about": [
+        "ridge_worker"
+      ],
+      "fields": {
+        "subject": "ridge_worker",
+        "predicate": "batch window",
+        "object": "4 minutes"
+      },
+      "source": "file:///data/holdout/ridge_worker-v2.pdf",
+      "update_of": "hu-ridge_worker-1"
+    },
+    {
+      "key": "hu-ridge_worker-3",
+      "kind": "fact",
+      "text": "The Ridge worker batch window is 6 minutes.",
+      "about": [
+        "ridge_worker"
+      ],
+      "fields": {
+        "subject": "ridge_worker",
+        "predicate": "batch window",
+        "object": "6 minutes"
+      },
+      "source": "file:///data/holdout/ridge_worker-v3.pdf",
+      "update_of": "hu-ridge_worker-2"
+    },
+    {
+      "key": "hc-1-amber_coil",
+      "kind": "fact",
+      "text": "The Amber coil holds 6 slots.",
+      "about": [
+        "amber_coil"
+      ],
+      "fields": {
+        "subject": "amber_coil",
+        "predicate": "calibration slots",
+        "object": "6 slots"
+      },
+      "source": "file:///data/holdout/amber_coil.pdf"
+    },
+    {
+      "key": "hc-1-basalt_coil",
+      "kind": "fact",
+      "text": "The Basalt coil holds 6 slots.",
+      "about": [
+        "basalt_coil"
+      ],
+      "fields": {
+        "subject": "basalt_coil",
+        "predicate": "calibration slots",
+        "object": "6 slots"
+      },
+      "source": "file:///data/holdout/basalt_coil.pdf",
+      "agrees_with": "hc-1-amber_coil"
+    },
+    {
+      "key": "hc-1-cedar_coil",
+      "kind": "fact",
+      "text": "The Cedar coil holds 6 slots.",
+      "about": [
+        "cedar_coil"
+      ],
+      "fields": {
+        "subject": "cedar_coil",
+        "predicate": "calibration slots",
+        "object": "6 slots"
+      },
+      "source": "file:///data/holdout/cedar_coil.pdf",
+      "agrees_with": "hc-1-amber_coil"
+    },
+    {
+      "key": "hc-1-dune_coil",
+      "kind": "fact",
+      "text": "The Dune coil holds 6 slots.",
+      "about": [
+        "dune_coil"
+      ],
+      "fields": {
+        "subject": "dune_coil",
+        "predicate": "calibration slots",
+        "object": "6 slots"
+      },
+      "source": "file:///data/holdout/dune_coil.pdf",
+      "agrees_with": "hc-1-amber_coil"
+    },
+    {
+      "key": "hc-2-elder_fan",
+      "kind": "fact",
+      "text": "The Elder fan draws 18 watts at idle.",
+      "about": [
+        "elder_fan"
+      ],
+      "fields": {
+        "subject": "elder_fan",
+        "predicate": "idle draw",
+        "object": "18 watts"
+      },
+      "source": "file:///data/holdout/elder_fan.pdf"
+    },
+    {
+      "key": "hc-2-fennel_fan",
+      "kind": "fact",
+      "text": "The Fennel fan draws 18 watts at idle.",
+      "about": [
+        "fennel_fan"
+      ],
+      "fields": {
+        "subject": "fennel_fan",
+        "predicate": "idle draw",
+        "object": "18 watts"
+      },
+      "source": "file:///data/holdout/fennel_fan.pdf",
+      "agrees_with": "hc-2-elder_fan"
+    },
+    {
+      "key": "hc-2-ginger_fan",
+      "kind": "fact",
+      "text": "The Ginger fan draws 18 watts at idle.",
+      "about": [
+        "ginger_fan"
+      ],
+      "fields": {
+        "subject": "ginger_fan",
+        "predicate": "idle draw",
+        "object": "18 watts"
+      },
+      "source": "file:///data/holdout/ginger_fan.pdf",
+      "agrees_with": "hc-2-elder_fan"
+    },
+    {
+      "key": "hc-2-hazel_fan",
+      "kind": "fact",
+      "text": "The Hazel fan draws 18 watts at idle.",
+      "about": [
+        "hazel_fan"
+      ],
+      "fields": {
+        "subject": "hazel_fan",
+        "predicate": "idle draw",
+        "object": "18 watts"
+      },
+      "source": "file:///data/holdout/hazel_fan.pdf",
+      "agrees_with": "hc-2-elder_fan"
+    },
+    {
+      "key": "hc-3-iris_cell",
+      "kind": "fact",
+      "text": "The Iris cell measures 72 by 48 millimetres.",
+      "about": [
+        "iris_cell"
+      ],
+      "fields": {
+        "subject": "iris_cell",
+        "predicate": "dimensions",
+        "object": "72 by 48 millimetres"
+      },
+      "source": "file:///data/holdout/iris_cell.pdf"
+    },
+    {
+      "key": "hc-3-juniper_cell",
+      "kind": "fact",
+      "text": "The Juniper cell measures 72 by 48 millimetres.",
+      "about": [
+        "juniper_cell"
+      ],
+      "fields": {
+        "subject": "juniper_cell",
+        "predicate": "dimensions",
+        "object": "72 by 48 millimetres"
+      },
+      "source": "file:///data/holdout/juniper_cell.pdf",
+      "agrees_with": "hc-3-iris_cell"
+    },
+    {
+      "key": "hc-3-kelp_cell",
+      "kind": "fact",
+      "text": "The Kelp cell measures 72 by 48 millimetres.",
+      "about": [
+        "kelp_cell"
+      ],
+      "fields": {
+        "subject": "kelp_cell",
+        "predicate": "dimensions",
+        "object": "72 by 48 millimetres"
+      },
+      "source": "file:///data/holdout/kelp_cell.pdf",
+      "agrees_with": "hc-3-iris_cell"
+    },
+    {
+      "key": "hc-4-larch_tray",
+      "kind": "fact",
+      "text": "The Larch tray supports 5 sizes.",
+      "about": [
+        "larch_tray"
+      ],
+      "fields": {
+        "subject": "larch_tray",
+        "predicate": "enclosure sizes",
+        "object": "5 sizes"
+      },
+      "source": "file:///data/holdout/larch_tray.pdf"
+    },
+    {
+      "key": "hc-4-maple_tray",
+      "kind": "fact",
+      "text": "The Maple tray supports 5 sizes.",
+      "about": [
+        "maple_tray"
+      ],
+      "fields": {
+        "subject": "maple_tray",
+        "predicate": "enclosure sizes",
+        "object": "5 sizes"
+      },
+      "source": "file:///data/holdout/maple_tray.pdf",
+      "agrees_with": "hc-4-larch_tray"
+    },
+    {
+      "key": "hc-4-nettle_tray",
+      "kind": "fact",
+      "text": "The Nettle tray supports 5 sizes.",
+      "about": [
+        "nettle_tray"
+      ],
+      "fields": {
+        "subject": "nettle_tray",
+        "predicate": "enclosure sizes",
+        "object": "5 sizes"
+      },
+      "source": "file:///data/holdout/nettle_tray.pdf",
+      "agrees_with": "hc-4-larch_tray"
+    },
+    {
+      "key": "hc-5-opal_bracket",
+      "kind": "fact",
+      "text": "The Opal bracket ships with 7 brackets.",
+      "about": [
+        "opal_bracket"
+      ],
+      "fields": {
+        "subject": "opal_bracket",
+        "predicate": "mounting brackets",
+        "object": "7 brackets"
+      },
+      "source": "file:///data/holdout/opal_bracket.pdf"
+    },
+    {
+      "key": "hc-5-pearl_bracket",
+      "kind": "fact",
+      "text": "The Pearl bracket ships with 7 brackets.",
+      "about": [
+        "pearl_bracket"
+      ],
+      "fields": {
+        "subject": "pearl_bracket",
+        "predicate": "mounting brackets",
+        "object": "7 brackets"
+      },
+      "source": "file:///data/holdout/pearl_bracket.pdf",
+      "agrees_with": "hc-5-opal_bracket"
+    },
+    {
+      "key": "hc-5-quince_bracket",
+      "kind": "fact",
+      "text": "The Quince bracket ships with 7 brackets.",
+      "about": [
+        "quince_bracket"
+      ],
+      "fields": {
+        "subject": "quince_bracket",
+        "predicate": "mounting brackets",
+        "object": "7 brackets"
+      },
+      "source": "file:///data/holdout/quince_bracket.pdf",
+      "agrees_with": "hc-5-opal_bracket"
+    },
+    {
+      "key": "hrow-1-1",
+      "kind": "fact",
+      "text": "Row 1 of the Arc board table lists channel 1 at 12 mA.",
+      "about": [
+        "arc_board"
+      ],
+      "fields": {
+        "subject": "arc_board",
+        "predicate": "table row",
+        "object": "channel 1, 12 mA"
+      },
+      "source": "file:///data/holdout/arc_board-table.pdf"
+    },
+    {
+      "key": "hrow-1-2",
+      "kind": "fact",
+      "text": "Row 2 of the Arc board table lists channel 2 at 18 mA.",
+      "about": [
+        "arc_board"
+      ],
+      "fields": {
+        "subject": "arc_board",
+        "predicate": "table row",
+        "object": "channel 2, 18 mA"
+      },
+      "source": "file:///data/holdout/arc_board-table.pdf",
+      "sibling_of": "hrow-1-1"
+    },
+    {
+      "key": "hrow-1-3",
+      "kind": "fact",
+      "text": "Row 3 of the Arc board table lists channel 3 at 24 mA.",
+      "about": [
+        "arc_board"
+      ],
+      "fields": {
+        "subject": "arc_board",
+        "predicate": "table row",
+        "object": "channel 3, 24 mA"
+      },
+      "source": "file:///data/holdout/arc_board-table.pdf",
+      "sibling_of": "hrow-1-1"
+    },
+    {
+      "key": "hrow-1-4",
+      "kind": "fact",
+      "text": "Row 4 of the Arc board table lists channel 4 at 36 mA.",
+      "about": [
+        "arc_board"
+      ],
+      "fields": {
+        "subject": "arc_board",
+        "predicate": "table row",
+        "object": "channel 4, 36 mA"
+      },
+      "source": "file:///data/holdout/arc_board-table.pdf",
+      "sibling_of": "hrow-1-1"
+    },
+    {
+      "key": "hrow-2-1",
+      "kind": "fact",
+      "text": "Row 1 of the Bolt board table lists channel 1 at 11 mA.",
+      "about": [
+        "bolt_board"
+      ],
+      "fields": {
+        "subject": "bolt_board",
+        "predicate": "table row",
+        "object": "channel 1, 11 mA"
+      },
+      "source": "file:///data/holdout/bolt_board-table.pdf"
+    },
+    {
+      "key": "hrow-2-2",
+      "kind": "fact",
+      "text": "Row 2 of the Bolt board table lists channel 2 at 17 mA.",
+      "about": [
+        "bolt_board"
+      ],
+      "fields": {
+        "subject": "bolt_board",
+        "predicate": "table row",
+        "object": "channel 2, 17 mA"
+      },
+      "source": "file:///data/holdout/bolt_board-table.pdf",
+      "sibling_of": "hrow-2-1"
+    },
+    {
+      "key": "hrow-2-3",
+      "kind": "fact",
+      "text": "Row 3 of the Bolt board table lists channel 3 at 23 mA.",
+      "about": [
+        "bolt_board"
+      ],
+      "fields": {
+        "subject": "bolt_board",
+        "predicate": "table row",
+        "object": "channel 3, 23 mA"
+      },
+      "source": "file:///data/holdout/bolt_board-table.pdf",
+      "sibling_of": "hrow-2-1"
+    },
+    {
+      "key": "hrow-2-4",
+      "kind": "fact",
+      "text": "Row 4 of the Bolt board table lists channel 4 at 31 mA.",
+      "about": [
+        "bolt_board"
+      ],
+      "fields": {
+        "subject": "bolt_board",
+        "predicate": "table row",
+        "object": "channel 4, 31 mA"
+      },
+      "source": "file:///data/holdout/bolt_board-table.pdf",
+      "sibling_of": "hrow-2-1"
+    },
+    {
+      "key": "hrow-3-1",
+      "kind": "fact",
+      "text": "Row 1 of the Clover board table lists channel 1 at 13 mA.",
+      "about": [
+        "clover_board"
+      ],
+      "fields": {
+        "subject": "clover_board",
+        "predicate": "table row",
+        "object": "channel 1, 13 mA"
+      },
+      "source": "file:///data/holdout/clover_board-table.pdf"
+    },
+    {
+      "key": "hrow-3-2",
+      "kind": "fact",
+      "text": "Row 2 of the Clover board table lists channel 2 at 19 mA.",
+      "about": [
+        "clover_board"
+      ],
+      "fields": {
+        "subject": "clover_board",
+        "predicate": "table row",
+        "object": "channel 2, 19 mA"
+      },
+      "source": "file:///data/holdout/clover_board-table.pdf",
+      "sibling_of": "hrow-3-1"
+    },
+    {
+      "key": "hrow-3-3",
+      "kind": "fact",
+      "text": "Row 3 of the Clover board table lists channel 3 at 27 mA.",
+      "about": [
+        "clover_board"
+      ],
+      "fields": {
+        "subject": "clover_board",
+        "predicate": "table row",
+        "object": "channel 3, 27 mA"
+      },
+      "source": "file:///data/holdout/clover_board-table.pdf",
+      "sibling_of": "hrow-3-1"
+    },
+    {
+      "key": "hrow-3-4",
+      "kind": "fact",
+      "text": "Row 4 of the Clover board table lists channel 4 at 33 mA.",
+      "about": [
+        "clover_board"
+      ],
+      "fields": {
+        "subject": "clover_board",
+        "predicate": "table row",
+        "object": "channel 4, 33 mA"
+      },
+      "source": "file:///data/holdout/clover_board-table.pdf",
+      "sibling_of": "hrow-3-1"
+    },
+    {
+      "key": "hrow-4-1",
+      "kind": "fact",
+      "text": "Row 1 of the Drift board table lists channel 1 at 15 mA.",
+      "about": [
+        "drift_board"
+      ],
+      "fields": {
+        "subject": "drift_board",
+        "predicate": "table row",
+        "object": "channel 1, 15 mA"
+      },
+      "source": "file:///data/holdout/drift_board-table.pdf"
+    },
+    {
+      "key": "hrow-4-2",
+      "kind": "fact",
+      "text": "Row 2 of the Drift board table lists channel 2 at 20 mA.",
+      "about": [
+        "drift_board"
+      ],
+      "fields": {
+        "subject": "drift_board",
+        "predicate": "table row",
+        "object": "channel 2, 20 mA"
+      },
+      "source": "file:///data/holdout/drift_board-table.pdf",
+      "sibling_of": "hrow-4-1"
+    },
+    {
+      "key": "hrow-4-3",
+      "kind": "fact",
+      "text": "Row 3 of the Drift board table lists channel 3 at 26 mA.",
+      "about": [
+        "drift_board"
+      ],
+      "fields": {
+        "subject": "drift_board",
+        "predicate": "table row",
+        "object": "channel 3, 26 mA"
+      },
+      "source": "file:///data/holdout/drift_board-table.pdf",
+      "sibling_of": "hrow-4-1"
+    },
+    {
+      "key": "hrow-4-4",
+      "kind": "fact",
+      "text": "Row 4 of the Drift board table lists channel 4 at 34 mA.",
+      "about": [
+        "drift_board"
+      ],
+      "fields": {
+        "subject": "drift_board",
+        "predicate": "table row",
+        "object": "channel 4, 34 mA"
+      },
+      "source": "file:///data/holdout/drift_board-table.pdf",
+      "sibling_of": "hrow-4-1"
+    },
+    {
+      "key": "hcross-1-1",
+      "kind": "fact",
+      "text": "The River bridge rating is 8 ohms.",
+      "about": [
+        "river_bridge"
+      ],
+      "fields": {
+        "subject": "river_bridge",
+        "predicate": "rating",
+        "object": "8 ohms"
+      },
+      "source": "file:///data/holdout/river_bridge.pdf"
+    },
+    {
+      "key": "hcross-1-2",
+      "kind": "fact",
+      "text": "The Stone bridge rating is 9 ohms.",
+      "about": [
+        "stone_bridge"
+      ],
+      "fields": {
+        "subject": "stone_bridge",
+        "predicate": "rating",
+        "object": "9 ohms"
+      },
+      "source": "file:///data/holdout/stone_bridge.pdf",
+      "sibling_of": "hcross-1-1"
+    },
+    {
+      "key": "hcross-1-3",
+      "kind": "fact",
+      "text": "The Moss bridge rating is 10 ohms.",
+      "about": [
+        "moss_bridge"
+      ],
+      "fields": {
+        "subject": "moss_bridge",
+        "predicate": "rating",
+        "object": "10 ohms"
+      },
+      "source": "file:///data/holdout/moss_bridge.pdf",
+      "sibling_of": "hcross-1-1"
+    },
+    {
+      "key": "hcross-2-1",
+      "kind": "fact",
+      "text": "The Frost relay rating is 21 ms.",
+      "about": [
+        "frost_relay"
+      ],
+      "fields": {
+        "subject": "frost_relay",
+        "predicate": "rating",
+        "object": "21 ms"
+      },
+      "source": "file:///data/holdout/frost_relay.pdf"
+    },
+    {
+      "key": "hcross-2-2",
+      "kind": "fact",
+      "text": "The Thaw relay rating is 28 ms.",
+      "about": [
+        "thaw_relay"
+      ],
+      "fields": {
+        "subject": "thaw_relay",
+        "predicate": "rating",
+        "object": "28 ms"
+      },
+      "source": "file:///data/holdout/thaw_relay.pdf",
+      "sibling_of": "hcross-2-1"
+    },
+    {
+      "key": "hcross-2-3",
+      "kind": "fact",
+      "text": "The Glacier relay rating is 35 ms.",
+      "about": [
+        "glacier_relay"
+      ],
+      "fields": {
+        "subject": "glacier_relay",
+        "predicate": "rating",
+        "object": "35 ms"
+      },
+      "source": "file:///data/holdout/glacier_relay.pdf",
+      "sibling_of": "hcross-2-1"
+    },
+    {
+      "key": "hcross-3-1",
+      "kind": "fact",
+      "text": "The Oak spindle rating is 40 rpm.",
+      "about": [
+        "oak_spindle"
+      ],
+      "fields": {
+        "subject": "oak_spindle",
+        "predicate": "rating",
+        "object": "40 rpm"
+      },
+      "source": "file:///data/holdout/oak_spindle.pdf"
+    },
+    {
+      "key": "hcross-3-2",
+      "kind": "fact",
+      "text": "The Pine spindle rating is 45 rpm.",
+      "about": [
+        "pine_spindle"
+      ],
+      "fields": {
+        "subject": "pine_spindle",
+        "predicate": "rating",
+        "object": "45 rpm"
+      },
+      "source": "file:///data/holdout/pine_spindle.pdf",
+      "sibling_of": "hcross-3-1"
+    },
+    {
+      "key": "hcross-3-3",
+      "kind": "fact",
+      "text": "The Ash spindle rating is 50 rpm.",
+      "about": [
+        "ash_spindle"
+      ],
+      "fields": {
+        "subject": "ash_spindle",
+        "predicate": "rating",
+        "object": "50 rpm"
+      },
+      "source": "file:///data/holdout/ash_spindle.pdf",
+      "sibling_of": "hcross-3-1"
+    }
+  ]
+}

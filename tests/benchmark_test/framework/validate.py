@@ -90,8 +90,21 @@ def case_problems(cases: list[Case], worlds: dict[str, World]) -> list[str]:
             problems.append(f"{case.id}: unknown world {case.world!r}")
             continue
         keys = {m.key for m in world.memories}
+        kinds = {m.key: m.kind for m in world.memories}
         for step in [case, *case.then]:
-            named = [*step.include, *step.exclude, *step.allow, *step.checks, *step.caveats]
+            named = [
+                *step.include,
+                *step.exclude,
+                *step.allow,
+                *step.checks,
+                *step.caveats,
+                *step.revisions,
+                *(step.notices or ()),
+                *step.procedure_order,
+                *step.procedure_rates,
+                *step.correct,
+                *step.forget,
+            ]
             problems += [f"{case.id}: unknown memory key {k!r}" for k in named if k not in keys]
             for prefix in step.allow_prefix:
                 if not any(k.startswith(prefix) for k in keys):
@@ -100,6 +113,16 @@ def case_problems(cases: list[Case], worlds: dict[str, World]) -> list[str]:
             problems += [f"{case.id}: {k!r} is both included and excluded" for k in sorted(both)]
             if step.silent and step.include:
                 problems.append(f"{case.id}: silent but includes keys")
+            if step.silent and step.notices:
+                problems.append(f"{case.id}: silent but expects notices")
+            if step.abstain is not None and not step.silent:
+                problems.append(f"{case.id}: abstain needs silent")
+            for key in step.procedure_order:
+                if kinds[key] != "procedure":
+                    problems.append(f"{case.id}: procedure_order names non-procedure {key!r}")
+            for key in step.procedure_rates:
+                if kinds[key] != "procedure":
+                    problems.append(f"{case.id}: procedure_rates names non-procedure {key!r}")
             if step.mode == "check" and not step.query:
                 problems.append(f"{case.id}: a check needs a query")
             if step.mode == "recall" and not step.query:
@@ -182,22 +205,61 @@ def trap_counts(world: World) -> dict[str, int]:
     return counts
 
 
+# A risk tag needs enough holdout cases for one case not to move its rate by a double-digit
+# percentage point. Tags absent here still have to reach the generic two-case floor.
+HOLDOUT_MINIMUMS: dict[str, int] = {
+    "temporal": 10,
+    "validity": 2,
+    "abstain": 4,
+    "procedure": 2,
+    "contradiction": 2,
+    "lineage": 2,
+    "workspace": 2,
+    "session": 1,
+    "subagent": 1,
+    "notice": 1,
+    "correction": 1,
+    "forget": 1,
+    "version": 1,
+    "prerequisite": 1,
+    "interplay": 1,
+    "silence": 2,
+    "lifecycle": 2,
+    "ontology": 2,
+}
+
+
 def coverage_report(cases: list[Case], world: World) -> dict[str, list[str]]:
     """Memories no case includes, excludes or allows (dead weight), and tags by case count."""
     used: set[str] = set()
     tags: dict[str, int] = defaultdict(int)
+    holdout: dict[str, int] = defaultdict(int)
     for case in cases:
         if case.world != world.id:
             continue
         for step in [case, *case.then]:
             used |= {*step.include, *step.exclude, *step.allow}
+            used |= {
+                *step.revisions,
+                *(step.notices or ()),
+                *step.procedure_order,
+                *step.correct,
+                *step.forget,
+            }
             used |= {m.key for m in world.memories if m.key.startswith(tuple(step.allow_prefix))}
         for tag in case.tags:
             tags[tag] += 1
+            if case.split == "holdout":
+                holdout[tag] += 1
     used |= {m.key for m in world.memories if m.duplicate_of in used}  # a restatement rides along
     return {
         "unused": [m.key for m in world.memories if m.key not in used],
         "thin_tags": [t for t, n in sorted(tags.items()) if n < 2],
+        "thin_holdout": [
+            f"{tag} ({holdout.get(tag, 0)} < {need})"
+            for tag, need in sorted(HOLDOUT_MINIMUMS.items())
+            if holdout.get(tag, 0) < need
+        ],
     }
 
 

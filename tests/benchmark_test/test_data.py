@@ -55,6 +55,16 @@ def test_every_memory_is_used_by_some_case(
     assert not unused, f"memories no case includes, excludes or allows: {unused}"
 
 
+def test_every_tag_has_enough_cases(
+    recall_cases: list[Case], recall_worlds: dict[str, World]
+) -> None:
+    report = {w: coverage_report(recall_cases, world) for w, world in recall_worlds.items()}
+    thin = {w: r["thin_tags"] for w, r in report.items() if r["thin_tags"]}
+    assert not thin, f"tags with fewer than two cases: {thin}"
+    thin_holdout = {w: r["thin_holdout"] for w, r in report.items() if r["thin_holdout"]}
+    assert not thin_holdout, f"risk tags short of their holdout minimum: {thin_holdout}"
+
+
 def test_the_world_covers_every_kind_in_every_domain_group(
     recall_worlds: dict[str, World],
 ) -> None:
@@ -131,3 +141,30 @@ def test_the_scan_world_plants_every_kind_of_finding_and_its_hard_negatives(
     assert all(about[m.key] != about[m.agrees_with] for m in world.memories if m.agrees_with)
     rows = [m for m in world.memories if m.key.startswith("pin-") and m.source]
     assert len({m.source for m in rows}) == 1  # one document: rows, not versions
+
+
+def test_scan_worlds_have_enough_labelled_pairs_per_split(
+    all_worlds: dict[str, World],
+) -> None:
+    """A scan world needs enough distinct pairs for recall and precision to mean something:
+    at least 20 updates (chains count transitively), 20 corroborations and 20 sibling pairs in
+    each split."""
+    from benchmark_test.framework.duplicates import (
+        corroboration_pairs,
+        sibling_pairs,
+        update_pairs,
+    )
+
+    scan = {
+        w.id: w
+        for w in all_worlds.values()
+        if w.split == "holdout" or any(m.update_of or m.agrees_with or m.sibling_of for m in w.memories)
+    }
+    assert {w.split for w in scan.values()} == {"tune", "holdout"}
+    for name, world in scan.items():
+        counts = {
+            "updates": len(update_pairs(world)),
+            "corroborations": len(corroboration_pairs(world)),
+            "siblings": len(sibling_pairs(world)),
+        }
+        assert all(n >= 20 for n in counts.values()), f"{name}: {counts}"

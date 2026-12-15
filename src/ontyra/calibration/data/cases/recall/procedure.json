@@ -1,0 +1,243 @@
+[
+  {
+    "id": "proc-tidewatch-release",
+    "world": "commons",
+    "tags": [
+      "procedure"
+    ],
+    "why": "the release procedure keeps its steps in order",
+    "mode": "recall",
+    "query": "how do I release tidewatch",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch/src/api/routes.py"
+      ]
+    },
+    "include": [
+      "p-release"
+    ],
+    "exclude": [
+      "p-lk-release"
+    ],
+    "allow": [
+      "bi-genome",
+      "p-migrate"
+    ],
+    "procedure_order": {
+      "p-release": [
+        "bump the version",
+        "update CHANGELOG.md",
+        "git tag",
+        "git push",
+        "wait for the publish job"
+      ]
+    },
+    "split": "tune"
+  },
+  {
+    "id": "proc-tidewatch-migrate",
+    "world": "commons",
+    "tags": [
+      "procedure"
+    ],
+    "why": "a database migration procedure runs in the documented order",
+    "mode": "recall",
+    "query": "how do I add a database migration to tidewatch",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/tidewatch/src/api/routes.py"
+      ]
+    },
+    "include": [
+      "p-migrate"
+    ],
+    "exclude": [
+      "p-release",
+      "p-lk-release"
+    ],
+    "allow": [
+      "l-pgdata"
+    ],
+    "procedure_order": {
+      "p-migrate": [
+        "alembic revision",
+        "review the generated revision",
+        "alembic upgrade head",
+        "alembic downgrade -1 and upgrade again"
+      ]
+    },
+    "split": "holdout"
+  },
+  {
+    "id": "proc-lanternkit-release",
+    "world": "commons",
+    "tags": [
+      "procedure"
+    ],
+    "why": "the lanternkit release procedure is distinguished by project anchor",
+    "mode": "recall",
+    "query": "how do I release lanternkit",
+    "context": {
+      "uris": [
+        "file:///home/mira/src/lanternkit/src/button.ts"
+      ]
+    },
+    "include": [
+      "p-lk-release"
+    ],
+    "exclude": [
+      "p-release"
+    ],
+    "allow": [
+      "d-vitest"
+    ],
+    "procedure_order": {
+      "p-lk-release": [
+        "npm run build",
+        "npm version patch",
+        "npm publish --provenance"
+      ]
+    },
+    "split": "tune"
+  },
+  {
+    "id": "proc-photo",
+    "world": "commons",
+    "tags": [
+      "procedure"
+    ],
+    "why": "photo processing steps are returned in order",
+    "mode": "recall",
+    "query": "how do I process photos after a shoot",
+    "include": [
+      "mh-raw"
+    ],
+    "exclude": [
+      "p-release"
+    ],
+    "allow": [
+      "mh-film"
+    ],
+    "procedure_order": {
+      "mh-raw": [
+        "import the RAW files",
+        "cull to the best 10%",
+        "adjust exposure and white balance",
+        "export JPEG at 2048 pixels"
+      ]
+    },
+    "split": "holdout"
+  },
+  {
+    "id": "proc-sourdough",
+    "world": "commons",
+    "tags": [
+      "procedure"
+    ],
+    "why": "the sourdough procedure preserves its proofing and baking order",
+    "mode": "recall",
+    "query": "how do I bake sourdough bread",
+    "include": [
+      "dh-sour"
+    ],
+    "procedure_order": {
+      "dh-sour": [
+        "feed the starter the evening before",
+        "mix the dough and do four stretch-and-folds",
+        "proof overnight in the fridge",
+        "bake at 240 degrees"
+      ]
+    },
+    "split": "tune"
+  },
+  {
+    "id": "proc-flaky",
+    "world": "commons",
+    "tags": [
+      "procedure"
+    ],
+    "why": "the flaky-test procedure is recalled and ordered",
+    "mode": "recall",
+    "query": "what should I do when a test fails intermittently",
+    "include": [
+      "dm-flaky"
+    ],
+    "procedure_order": {
+      "dm-flaky": [
+        "mark the test as flaky",
+        "open a ticket with the failing log",
+        "fix or delete it within a week"
+      ]
+    },
+    "split": "holdout",
+    "allow": [
+      "l-utc-flaky",
+      "rs-blocked",
+      "st-assume"
+    ]
+  },
+  {
+    "id": "proc-atlas-release-rate",
+    "world": "commons",
+    "tags": [
+      "procedure"
+    ],
+    "why": "a procedure reports how often its recorded outcome succeeded",
+    "mode": "recall",
+    "query": "atlas release procedure success rate",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    },
+    "include": [
+      "tm-procedure"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "procedure_order": {
+      "tm-procedure": [
+        "tag the release",
+        "run the canary",
+        "promote the build"
+      ]
+    },
+    "procedure_rates": {
+      "tm-procedure": 0.9
+    },
+    "split": "tune"
+  },
+  {
+    "id": "proc-atlas-rollback-rate",
+    "world": "commons",
+    "tags": [
+      "procedure"
+    ],
+    "why": "an unreliable recovery procedure is recalled with its observed success rate",
+    "mode": "recall",
+    "query": "how do I roll back an atlas release",
+    "context": {
+      "uris": [
+        "file:///srv/atlas"
+      ]
+    },
+    "include": [
+      "tm-proc-rollback"
+    ],
+    "allow_prefix": [
+      "tm-"
+    ],
+    "procedure_order": {
+      "tm-proc-rollback": [
+        "pause the canary",
+        "restore the previous build",
+        "clear the canary cache"
+      ]
+    },
+    "procedure_rates": {
+      "tm-proc-rollback": 0.4
+    },
+    "split": "holdout"
+  }
+]

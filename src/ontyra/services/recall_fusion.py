@@ -70,6 +70,8 @@ class FusionResult:
     # a lane matched something before applicability filtering (lexical hit, cosine above the
     # vector floor): an empty result is then "does not apply here", not "nothing matches"
     matched: bool = False
+    # a lane *did* match, but only candidates that do not apply here: the silence reason
+    inapplicable: bool = False
 
 
 def _probability(score: float) -> float:
@@ -160,22 +162,32 @@ class FusionRecallService(RecallService):
         ):
             entry(hit.rev).bm25 = hit.score
         space = await self.spaces.active() if self.spaces is not None else None
+        embedded = False
         if self.embedder is not None and space is not None:
-            vector = await self.embedder.embed_query(text)
-            for hit in await self.store.search_vector(
-                vector, owners, space=space, kinds=kinds, reference=False, limit=n
-            ):
-                entry(hit.rev).cosine = hit.score
+            try:
+                vector = await self.embedder.embed_query(text)
+            except Exception as exc:  # unreachable or refusing: fused ranking over lexical lanes
+                log.warning("embedder unavailable, recall uses the lexical lanes: %s", exc)
+            else:
+                embedded = True
+                for hit in await self.store.search_vector(
+                    vector, owners, space=space, kinds=kinds, reference=False, limit=n
+                ):
+                    entry(hit.rev).cosine = hit.score
         for w, doc, why in await self.concept_lane(text, ctx, owners, kinds, n):
             entry(doc.rev).concept = w
             cands[doc.rev].doc = doc
             cands[doc.rev].why.append(why)
 
-        matched = any(
-            raw[r].bm25 or (raw[r].cosine or 0.0) > cfg.vector_floor or raw[r].concept
-            for r in cands
-        )
-        visible = await self.hydrate(cands, ctx, topics=text)  # applicability before ranking
+        def matched_one(r: RecordId) -> bool:
+            return bool(raw[r].bm25 or (raw[r].cosine or 0.0) > cfg.vector_floor or raw[r].concept)
+
+        matched = any(matched_one(r) for r in cands)
+        inapplicable: list[Candidate] = []
+        visible = await self.hydrate(
+            cands, ctx, topics=text, inapplicable=inapplicable
+        )  # applicability before ranking
+        near_miss = any(matched_one(c.rev) for c in inapplicable)
         pool = {c.rev: c for c in visible}
         top_bm25 = max((raw[r].bm25 or 0.0 for r in pool), default=0.0)
         cosines: list[float] = [c for r in pool if (c := raw[r].cosine) is not None]
@@ -184,7 +196,7 @@ class FusionRecallService(RecallService):
             top_cos = max(cosines)
             base = sum(cosines) / len(cosines) if cfg.fusion_baseline == "mean" else min(cosines)
         span: float = (top_cos - base) or 1.0
-        alpha = cfg.fusion_alpha if self.embedder is not None else 1.0
+        alpha = cfg.fusion_alpha if embedded else 1.0
         for rev, c in pool.items():
             s = raw[rev]
             assert c.doc is not None
@@ -209,14 +221,18 @@ class FusionRecallService(RecallService):
             ranked.sort(key=lambda c: (-raw[c.rev].final, str(c.rev)))
         if not cut:
             self._describe(ranked, raw)
-            return FusionResult(ranked, raw, order=ranked, matched=matched)
+            return FusionResult(
+                ranked, raw, order=ranked, matched=matched, inapplicable=near_miss
+            )
         if cosines and top_cos < cfg.abstain_cosine:
             self._describe(ranked, raw)
             dropped = [
                 {"rev": str(c.rev), "reason": "below threshold: best cosine below abstain"}
                 for c in ranked
             ]
-            return FusionResult([], raw, True, dropped, order=ranked, matched=matched)
+            return FusionResult(
+                [], raw, True, dropped, order=ranked, matched=matched, inapplicable=near_miss
+            )
         judgement = None
         if self.decider is not None and situation is not None and ranked:
             judgement = await self._decide(situation, ranked, raw)
@@ -267,6 +283,7 @@ class FusionRecallService(RecallService):
             judgement.none if judgement else None,
             ranked,
             matched,
+            near_miss,
         )
 
     def _weigh_sources(
@@ -392,6 +409,7 @@ class FusionRecallService(RecallService):
             result.dropped,
             self._scoring(result),
             saw_candidates=result.matched,
+            inapplicable=result.inapplicable,
         )
 
     async def _is_filler(self, text: str) -> bool:

@@ -32,6 +32,7 @@ async def test_duplicate_scan(world_app, worlds, bench: BenchSettings, profile: 
         s = score(world, report, keys)
         scan = score_scan(world, report, keys)
         out[world_id] = {
+            "split": world.split,
             "planted": s.planted,
             "found": s.found,
             "recall": round(s.recall, 3),

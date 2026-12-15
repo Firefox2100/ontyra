@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
+from pydantic import Field
+
 from ontyra.models.anchors import Anchor, Qualifier
 from ontyra.models.base import (
     ActorRef,
@@ -91,6 +93,15 @@ class ProcedureRev(RevisionBase):
     trigger: str
     steps: list[Step]
     preconditions: list[str] = []
+    # Outcomes are recorded on the revision (immutability: a new count is a new revision).
+    successes: int = Field(default=0, ge=0)
+    failures: int = Field(default=0, ge=0)
+
+    @property
+    def success_rate(self) -> float | None:
+        """Successes over attempts, or None before the procedure has been attempted."""
+        total = self.successes + self.failures
+        return self.successes / total if total else None
 
 
 @registry.kind("task")

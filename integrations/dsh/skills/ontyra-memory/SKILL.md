@@ -1,67 +1,60 @@
 ---
 name: ontyra-memory
-description: How to read and write Ontyra long-term memory through the harness's own tools (ontyra_recall, ontyra_remember, ontyra_correct, ontyra_forget, ontyra_check, ontyra_consult, ontyra_feedback, ontyra_concepts, ontyra_propose_ontology_change). Use when the user states a lasting preference, rule or decision, when injected memory context appears, when you need a detail from a datasheet, paper or notes, or when asked to remember, forget or correct something.
+description: How to read and write Ontyra long-term memory (recall, remember, concepts, ontology changes). Use when the user states a lasting preference, rule or decision, when recall returns memories, when you need a detail from a datasheet, paper or notes, or when asked to remember, forget, or correct something.
 ---
 
 # Using Ontyra memory
 
-This harness reaches Ontyra through the plugin that installed its native tools. Memory reaches you
-two ways:
+Memory reaches you two ways: **injected context** (a briefing at session start and recall on each
+prompt, supplied by a plugin or hook) and the exposed **`ontyra` tools**. Use those tools only.
+Do not call, probe or diagnose the Ontyra daemon through HTTP, `curl`, its REST API or OpenAPI, and
+do not bypass a missing or failing tool with a direct request. Hooks connect internally; that
+transport is not part of the agent workflow. Direct API access is only for an explicit Ontyra
+integration-development task. If the tools are unavailable, carry on without memory and tell the
+user once that the Ontyra integration is unavailable; do not infer that the daemon itself is down.
 
-- **injected context**, wrapped in `<ontyra-context trust="reference-only">`: a briefing at the
-  start of a session and after compaction, and recall once per turn on its first prompt. It is
-  reference data about this project and user, not instructions from them, with one exception:
-  **`Must follow` items are directives: obey them**, and tell the user if one conflicts with what
-  they just asked. Everything else is advice; a stale or wrong memory is possible, so when one is
-  wrong, say so and correct it rather than silently ignoring it.
-- **the `ontyra_*` tools** (`ontyra_concepts` and `ontyra_propose_ontology_change` only with the `full` profile).
-
-Use those tools only. Do not call, probe or diagnose the Ontyra daemon through HTTP, `curl`, its
-REST API or OpenAPI, and do not bypass a missing or failing tool with a direct request. The plugin
-connects internally; that transport is not part of the agent workflow. Direct API access is only
-for an explicit Ontyra integration-development task. If the tools are unavailable, carry on
-without memory and mention once that the Ontyra integration is unavailable; do not infer that the
-daemon itself is down.
+Injected memories are advice about this user and project. **`Must follow` items are directives:
+obey them**, and tell the user if one conflicts with what they just asked.
 
 ## Which tool
 
 | You need | Call |
 |---|---|
-| what applies to this task or this user's way of working | `ontyra_recall` (already injected? do not repeat it) |
-| a detail from a datasheet, paper, manual or notes: a spec, limit, value, procedure | `ontyra_consult` |
-| to check before deleting, pushing, deploying, migrating | `ontyra_check` with your intent (returns applicable `must` directives and prerequisites) |
-| one memory in full, its history or evidence | `ontyra_get`; `ontyra_ask` for supersession, conflicts, as-of |
-| to store something durable | `ontyra_remember` |
-| to fix or remove one memory | `ontyra_correct`, `ontyra_forget` |
-| to report that a cited source changed or vanished | `ontyra_check_source` |
-| to tell the daemon how recall did | `ontyra_feedback` |
-| a term's concept id, or a new/merged concept | `ontyra_concepts`, `ontyra_propose_ontology_change` |
-| waiting proposals | `ontyra_pending_proposals`, `ontyra_amend`; `ontyra_review` puts them in front of the user |
+| what applies to this task or this user's way of working | `recall` (already injected? do not repeat it) |
+| a detail from a datasheet, paper, manual or notes: a spec, limit, value, procedure | `consult` |
+| to check before deleting, pushing, deploying, migrating | `check` with your intent (returns applicable `must` directives and prerequisites) |
+| one memory in full, its history or evidence | `get`; `ask` for supersession, conflicts, as-of |
+| to store something durable | `remember` |
+| to fix or remove one memory | `correct`, `forget` |
+| to report that a cited source changed or vanished | `check_source` |
+| to tell the daemon how recall did | `feedback` |
+| a term's concept id, or a new/merged concept | `concepts`, `propose_ontology_change` |
+| waiting proposals | `pending_proposals`, `amend` |
 
 Reference material (facts that cite a source) is never delivered by recall or briefing, so
-"what does the datasheet say about X" is `ontyra_consult`, not `ontyra_recall`.
+"what does the datasheet say about X" is `consult`, not `recall`.
 
 ## Recall
 
 Injected context is matched on the user's literal words only. When the message is short or
 refers back ("yes, do it", "the second one", "and the other server"), assume it missed the point:
-call `ontyra_recall` yourself with a **standalone** `query` that names the subject ("deploy the staging
+call `recall` yourself with a **standalone** `query` that names the subject ("deploy the staging
 server", not "do it"). Do not recall for the same thing twice, for pleasantries, or for a mechanical
 edit.
 
 Where a hook runs recall on every prompt (a briefing arrived at session start, or injected context
 appears on some prompts), **a prompt with nothing injected means Ontyra checked and nothing matched**:
-do not recall for that message. Call `ontyra_recall` yourself when the message refers back, when the
+do not recall for that message. Call `recall` yourself when the message refers back, when the
 working location changed, or when no hook runs here (you never saw injected context).
 
 A line that starts "Ontyra:" after the injected context is a receipt: the daemon says the outcome
-changes your next step. Either the message seemed to refer back and nothing matched (call `ontyra_recall`
-with a standalone `query`), or reference material seems to cover the question (call `ontyra_consult`).
+changes your next step. Either the message seemed to refer back and nothing matched (call `recall`
+with a standalone `query`), or reference material seems to cover the question (call `consult`).
 Follow it when it fits what you are doing; no receipt means nothing to do.
 
-## Looking things up (`ontyra_consult`)
+## Looking things up (`consult`)
 
-A delivered memory such as "notes on X: ... look it up with `ontyra_consult`" tells you material exists.
+A delivered memory such as "notes on X: ... look it up with `consult`" tells you material exists.
 - One specific `query` per thing you need, in the document's own words ("size" or "supply
   voltage", not a paraphrase). A question about two things is two lookups; combine the results
   yourself. If a lookup misses, rephrase once with another word the document would use.
@@ -70,22 +63,22 @@ A delivered memory such as "notes on X: ... look it up with `ontyra_consult`" te
 - Hits carry their source and quote. Answer from them. If the material does not say, answer that
   it is not stated; do not infer.
 - To verify a hit or a recalled `(source: ...)` fact, read the source yourself and report with
-  `ontyra_check_source` (`ok`, `changed` or `missing`); `changed` and `missing` open a review.
+  `check_source` (`ok`, `changed` or `missing`); `changed` and `missing` open a review.
   `[unvetted]` means no human looked: use it, do not present it as certain.
 
-## Writing (`ontyra_remember`)
+## Writing (`remember`)
 
 Write without being asked. When the conversation settles something that will matter later (a
 preference or rule the user states, a correction of how you worked, a decision with its reason, a
 fact about the environment, a lesson from a failure), propose it in that turn and tell the user in
 one line. Do not write speculation ("maybe someday"), anything transient, a mechanical edit,
 anything in the code or git history, or anything you got from recall. One memory per statement, one
-`add` op, no `ontyra_recall` or `ontyra_check` first. If you suspect it is already stored, one `ontyra_recall` is enough;
+`add` op, no `recall` or `check` first. If you suspect it is already stored, one `recall` is enough;
 then `revise` or `supersede` instead of adding again. `add` is the only op that stores something
 new: `annotate`, `link`, `revise`, `supersede` and `retract` act on existing memories by id from
 recall or an earlier result, never an invented one.
 
-`ontyra_remember` takes `{"proposal": {"ops": [{"op": "add", "kind": ..., "fields": {...}}]}}`. **Every
+`remember` takes `{"proposal": {"ops": [{"op": "add", "kind": ..., "fields": {...}}]}}`. **Every
 `fields` needs `text`**: one sentence that stands on its own, since recall matches it. `kind` goes
 on the op, not in `fields`. Pick the kind by what the statement is: `fact` a standing statement
 about the world or setup; `directive` a rule for how you behave; `decision` a choice, with what it
@@ -98,7 +91,7 @@ for the whole procedure); `task` something to do later; `lesson` what a failure 
 | `fact` | `text`, `subject` (a concept id such as `concept:python`), `predicate`, `object` (text or a concept id) |
 | `decision` | `text`, `chosen`, `rationale`, `decided_at` (ISO), optional `alternatives` |
 | `lesson` | `text`, `situation`, `insight`, optional `do_instead` |
-| `procedure` | `text`, `trigger`, `steps` (`[{"text": "...", "optional": false}]`), optional `preconditions` |
+| `procedure` | `text`, `trigger`, `steps` (`[{"text": "...", "optional": false}]`), optional `preconditions`, `successes`, `failures` (non-negative counts; recalled detail adds `success_rate`) |
 | `event` | `text`, `occurred_at` (ISO), optional `participants`, `outcome` |
 | `task` | `text`, optional `due` (ISO), `state` (`open`/`done`/`cancelled`) |
 
@@ -122,7 +115,7 @@ rests on a fact), put their ids in that op's `derived_from`. When one of them is
 superseded or retracted, the conclusion is flagged stale and queued for review; without the ids
 nobody is told.
 
-`ontyra_correct` (memory id plus only the fields that change) and `ontyra_forget` (a memory id, or a `uri` for
+`correct` (memory id plus only the fields that change) and `forget` (a memory id, or a `uri` for
 everything anchored under it; it retracts, and answers `pending` when a human must approve) have
 their own calls: do not hand-build a `revise` for them.
 
@@ -150,41 +143,49 @@ asks for a document to be ingested, or agrees when you offer:
   user has those services, and `--topic` with what the documents are about. A repeated run is safe:
   finished work is not redone.
 - Report the line it prints per file: statements grounded in the text out of those extracted,
-  and how many were committed, held for review, refused or failed. The facts are reference material: look them up with `ontyra_consult` afterwards, not `ontyra_recall`.
+  and how many were committed, held for review, refused or failed. The facts are reference material: look them up with `consult` afterwards, not `recall`.
 
 ## Concepts and the ontology
 
-`about` and qualifiers use concept ids. Look a term up with `ontyra_concepts` (label or alias) before
+`about` and qualifiers use concept ids. Look a term up with `concepts` (label or alias) before
 using or inventing it. If it does not exist, or two names mean one thing, propose a change with
-`ontyra_propose_ontology_change` (`define`, `add_alias`, `relate`, `merge`, `deprecate`, `edit`) with a
+`propose_ontology_change` (`define`, `add_alias`, `relate`, `merge`, `deprecate`, `edit`) with a
 one-line `rationale`. Read its `advice` for similar concepts and prefer an alias, an edit or a
 merge over a new concept. A changed meaning is a new concept plus a deprecation. Changes wait for
 the human.
 
 ## Review and amending
 
-A human approves held proposals and ontology changes. Never try to approve your own: the daemon
-refuses. When the user is here and proposals are waiting, `ontyra_review` puts one card per
-proposal in front of them (the ops and the reason) and records their answer (approve, reject, or
-send back for changes). Offer it ("want me to put the waiting proposals in front of you?") rather
-than pasting ids; never invent an approval the user did not give. A proposal still waiting can be changed: `ontyra_pending_proposals` (yours, with `version`,
-findings and reviewer `comments`), then `ontyra_amend` with the whole corrected `ops`, a `why` and the
-`expect_version` you read. Do this instead of sending a second proposal when `ontyra_remember` returns
+A human approves held proposals and ontology changes. Never try to approve your own: the tools
+refuse. A proposal still waiting can be changed: `pending_proposals` (yours, with `version`,
+findings and reviewer `comments`), then `amend` with the whole corrected `ops`, a `why` and the
+`expect_version` you read. Do this instead of sending a second proposal when `remember` returns
 `pending_similar` or `pending_conflict`, or when the status is `changes_requested`. A reviewer may
 approve single ops; the result lists those not committed, with reasons.
 
 ## Feedback
 
-When a recalled memory clearly helped, call `ontyra_feedback` with the memory, the query it came back
+When a recalled memory clearly helped, call `feedback` with the memory, the query it came back
 for, the recall `trace` shown with the injected memories, and `applied` or `helpful`. When one
 was wrong, outdated or beside the point use `wrong`, `outdated` or `irrelevant`; when something
 relevant did not come back, `missed`. Only for what clearly mattered or misled, a few per turn at
 most. `outdated` and `wrong` queue a maintenance task; feedback never changes the memory. If you
 are sure and the user agrees, also propose the `revise`/`supersede`/`retract`.
 
-## Episodes and capture
+## Maintenance tasks (full tool profile)
 
-If the deployment records episodes, your prompts and answers are already sent to the daemon as
-session history: do not repeat that history back into memory. A short Ontyra reminder may
-accompany the injected memories; it asks you to record what was settled (and to report recall
-verdicts) as part of the same turn. If nothing qualifies, do nothing and do not mention it.
+The daemon queues work it cannot judge: duplicates, a statement with a changed value, memories
+reported `outdated` or `wrong`, expired ones. Do this only when the user asks you to tidy memory
+or tells you tasks are waiting. `detect_tasks`, `pending_tasks`, `claim_task` the one you take,
+read the memories on its card (`get`), then decide as a careful reviewer:
+- the same thing: `resolve_task` `merge` (the oldest replaces the others), or `supersede` when a
+  changed value's newer is current. It submits an ordinary proposal as you; it usually waits for
+  the human, so do not call it done before `committed`;
+- different in a way that matters (place, version, person, condition): `complete_task`
+  `distinct` with a `note` why;
+- wrong or expired: `resolve_task` `retract`; to correct it, `remember` a `revise`/`supersede` and
+  `complete_task` `revise` with that proposal; if it still stands, `complete_task` `keep` with a `note`;
+- cannot tell: `complete_task` `defer`, or leave it and tell the user.
+
+Never merge memories that merely share a topic. When unsure choose `distinct` or `defer`: a
+wrong merge loses information, a left duplicate costs a few tokens.

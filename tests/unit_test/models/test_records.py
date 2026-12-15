@@ -39,6 +39,15 @@ def test_nested_steps_and_mutable_defaults_are_per_instance() -> None:
     assert b.preconditions == []
 
 
+def test_procedure_outcome_counts_and_success_rate() -> None:
+    p = ProcedureRev(**BASE, trigger="release", steps=[Step(text="tag")])  # type: ignore[arg-type]
+    assert p.successes == 0 and p.failures == 0 and p.success_rate is None
+    p = ProcedureRev(**BASE, trigger="release", steps=[Step(text="tag")], successes=9, failures=1)  # type: ignore[arg-type]
+    assert p.success_rate == 0.9
+    with pytest.raises(ValidationError):
+        ProcedureRev(**BASE, trigger="release", steps=[Step(text="tag")], successes=-1)  # type: ignore[arg-type]
+
+
 def test_lesson_evidence_links_to_episodes() -> None:
     ok = LessonRev(**BASE, situation="s", insight="i", evidence=["episode:e1"])  # type: ignore[arg-type, list-item]
     assert ok.evidence == [RecordId("episode", "e1")]
