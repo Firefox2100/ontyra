@@ -6,7 +6,7 @@ from fastapi import APIRouter, Form, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ontyra.services import errors
-from ontyra.transports.rest.deps import MemoryServiceDep, RecallServiceDep
+from ontyra.transports.rest.deps import MemoryServiceDep, RecallUsageViewDep
 from ontyra.transports.web.deps import SameOriginDep, UiCallerDep, templates
 
 router = APIRouter(prefix="/ui", tags=["ui"], include_in_schema=False)
@@ -16,7 +16,7 @@ router = APIRouter(prefix="/ui", tags=["ui"], include_in_schema=False)
 async def deliveries(
     request: Request,
     caller: UiCallerDep,
-    recall: RecallServiceDep,
+    recall: RecallUsageViewDep,
     memory: MemoryServiceDep,
     session: Annotated[str, Query()] = "",
     workspace: Annotated[str, Query()] = "",
@@ -55,7 +55,7 @@ async def deliveries(
 @router.post("/deliveries/clear", dependencies=[SameOriginDep])
 async def clear(
     caller: UiCallerDep,
-    recall: RecallServiceDep,
+    recall: RecallUsageViewDep,
     session: Annotated[str, Form()] = "",
     workspace: Annotated[str, Form()] = "",
     back: Annotated[str, Form()] = "/ui/deliveries",
@@ -72,7 +72,7 @@ async def clear(
 
 @router.get("/sessions/{session}", response_class=HTMLResponse)
 async def session_view(
-    request: Request, session: str, caller: UiCallerDep, recall: RecallServiceDep
+    request: Request, session: str, caller: UiCallerDep, recall: RecallUsageViewDep
 ) -> HTMLResponse:
     """What one session was shown, call by call: the answer to "what did the agent see"."""
     return templates.TemplateResponse(

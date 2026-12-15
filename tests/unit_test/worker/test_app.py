@@ -6,6 +6,8 @@ import pytest
 
 from ontyra.adapters.rerank import HttpReranker
 from ontyra.config import WorkerSettings
+from ontyra.worker import training
+from ontyra.worker.admin import TrainingRefused
 from ontyra.worker.app import create_worker_app
 from ontyra.worker.engine import Engine
 from ontyra.worker.probe import Capabilities, Hardware
@@ -150,3 +152,142 @@ async def test_the_daemons_http_reranker_talks_to_it(
     adapter = HttpReranker("http://worker", "m", transport=client._transport)  # pyright: ignore[reportPrivateUsage]
     scores = await adapter.rerank("q", ["a", "bbbb", "cc"])
     assert scores[1] > scores[2] > scores[0]
+
+
+class FakeAdmin:
+    """Stands in for worker.admin.Admin and records what the HTTP layer passes on."""
+
+    def __init__(self) -> None:
+        self.manifest = MANIFEST
+        self.calls: list[tuple[str, Any]] = []
+        self.error: Exception | None = None
+
+    def versions(self) -> dict[str, Any]:
+        return {"active": "v0001", "versions": [{"version": "v0001"}]}
+
+    async def train(
+        self, examples: Any, gate: list[dict[str, Any]], options: training.Options
+    ) -> dict[str, Any]:
+        if self.error is not None:
+            raise self.error
+        self.calls.append(("train", (list(examples), gate, options)))
+        return {"version": "v0002", "metrics": {"auc": 0.91}}
+
+    async def live_update(self, examples: Any, gate: list[dict[str, Any]], options: Any) -> Any:
+        if self.error is not None:
+            raise self.error
+        self.calls.append(("live_update", (list(examples), gate, options)))
+        return {"enabled": True, "version": "v0001"}
+
+    def live_status(self) -> dict[str, Any]:
+        return {"enabled": True, "version": "v0001"}
+
+    async def live_reset(self) -> dict[str, Any]:
+        self.calls.append(("live_reset", None))
+        return {"enabled": True, "version": "v0001"}
+
+    async def activate(self, version: str) -> Manifest:
+        if self.error is not None:
+            raise self.error
+        self.calls.append(("activate", version))
+        return Manifest(version, "org/model", "qwen3", "now")
+
+
+def admin_client(make_scorer: Any, admin: Any, token: str | None = None) -> httpx.AsyncClient:
+    scorer = make_scorer()
+    cfg = WorkerSettings(model="org/model", token=token)  # type: ignore[arg-type]
+    engine = Engine(scorer, cfg)
+    app = create_worker_app(engine, cfg, HW, CAPS, MANIFEST, admin=admin)
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://worker")
+
+
+async def test_admin_routes_pass_the_request_on(make_scorer: Any) -> None:
+    admin = FakeAdmin()
+    async with admin_client(make_scorer, admin) as client:
+        r = await client.get("/admin/versions")
+        assert r.json() == {"active": "v0001", "versions": [{"version": "v0001"}]}
+
+        body = {
+            "examples": [
+                {"query": "q", "text": "a", "relevance": 1.0},
+                {"query": "q", "text": "b", "relevance": 0.0, "weight": 2.0},
+            ],
+            "gate": [{"query": "q", "candidates": [{"text": "a", "relevant": True}]}],
+            "options": {"epochs": 6},
+        }
+        r = await client.post("/admin/train", json=body)
+        assert r.status_code == 200
+        assert r.json() == {"version": "v0002", "metrics": {"auc": 0.91}}
+        name, (examples, gate, options) = admin.calls[-1]
+        assert name == "train"
+        assert examples == [
+            training.Example("q", "a", 1.0, 1.0),
+            training.Example("q", "b", 0.0, 2.0),
+        ]
+        assert gate == [
+            {"query": "q", "candidates": [{"text": "a", "relevant": True}], "group": ""}
+        ]
+        assert isinstance(options, training.Options) and options.epochs == 6
+
+        assert (await client.get("/admin/live")).json() == {"enabled": True, "version": "v0001"}
+        r = await client.post("/admin/live", json={"examples": [], "options": {"steps": 9}})
+        assert r.status_code == 200
+        name, (examples, _, options) = admin.calls[-1]
+        assert name == "live_update" and examples == [] and options.steps == 9
+        assert (await client.post("/admin/live/reset")).status_code == 200
+        assert admin.calls[-1][0] == "live_reset"
+        r = await client.post("/admin/activate", json={"version": "v0002"})
+        assert r.json() == {"version": "v0002"}
+        assert admin.calls[-1] == ("activate", "v0002")
+
+
+async def test_admin_refusals_are_409_422_and_404(make_scorer: Any) -> None:
+    admin = FakeAdmin()
+    async with admin_client(make_scorer, admin) as client:
+        admin.error = TrainingRefused("no training kernels")
+        r = await client.post(
+            "/admin/train",
+            json={
+                "examples": [
+                    {"query": "q", "text": "a", "relevance": 1.0},
+                    {"query": "q", "text": "b", "relevance": 0.0},
+                ]
+            },
+        )
+        assert r.status_code == 409 and "no training kernels" in r.json()["detail"]
+        r = await client.post("/admin/live", json={"examples": []})
+        assert r.status_code == 409
+        admin.error = ValueError("bad gate")
+        r = await client.post(
+            "/admin/train",
+            json={
+                "examples": [
+                    {"query": "q", "text": "a", "relevance": 1.0},
+                    {"query": "q", "text": "b", "relevance": 0.0},
+                ]
+            },
+        )
+        assert r.status_code == 422 and "bad gate" in r.json()["detail"]
+        r = await client.post("/admin/live", json={"examples": []})
+        assert r.status_code == 422
+        admin.error = KeyError("v9999")
+        r = await client.post("/admin/activate", json={"version": "v9999"})
+        assert r.status_code == 404 and "v9999" in r.json()["detail"]
+        admin.error = None
+        r = await client.post(
+            "/admin/train",
+            json={"examples": [{"query": "q", "text": "a", "relevance": 1.0}]},
+        )
+        assert r.status_code == 422  # at least two examples
+        assert (await client.post("/admin/activate", json={})).status_code == 422
+
+
+async def test_admin_routes_sit_behind_the_token(make_scorer: Any) -> None:
+    token = "s" * 32
+    admin = FakeAdmin()
+    async with admin_client(make_scorer, admin, token) as client:
+        headers = {"authorization": f"Bearer {token}"}
+        assert (await client.get("/admin/versions")).status_code == 401
+        assert (await client.post("/admin/live/reset")).status_code == 401
+        assert (await client.get("/admin/versions", headers=headers)).status_code == 200
+        assert (await client.post("/admin/live/reset", headers=headers)).status_code == 200

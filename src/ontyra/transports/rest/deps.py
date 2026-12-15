@@ -20,6 +20,7 @@ from ontyra.services import (
     OntologyChangeService,
     OntologyService,
     RecallService,
+    RecallUsageView,
     RerankTrainingService,
     SourceService,
     TaskService,
@@ -56,6 +57,9 @@ class Services(Protocol):
 
     @property
     def recall(self) -> RecallService: ...
+
+    @property
+    def recall_usage(self) -> RecallUsageView: ...
 
     @property
     def explore(self) -> ExplorationService: ...
@@ -127,6 +131,13 @@ def get_recall_service(services: ServicesDep) -> RecallService:
 
 
 RecallServiceDep = Annotated[RecallService, Depends(get_recall_service)]
+
+
+def get_recall_usage_view(services: ServicesDep) -> RecallUsageView:
+    return services.recall_usage
+
+
+RecallUsageViewDep = Annotated[RecallUsageView, Depends(get_recall_usage_view)]
 
 
 def get_exploration_service(services: ServicesDep) -> ExplorationService:

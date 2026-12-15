@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from ontyra.models.recall import ClearDeliveriesResult, DeliveryLedger, RecallUsage, SessionView
-from ontyra.transports.rest.deps import CallerDep, RecallServiceDep
+from ontyra.transports.rest.deps import CallerDep, RecallUsageViewDep
 
 router = APIRouter(tags=["recall"])
 
@@ -21,7 +21,7 @@ router = APIRouter(tags=["recall"])
 )
 async def recall_usage(
     caller: CallerDep,
-    service: RecallServiceDep,
+    service: RecallUsageViewDep,
     days: Annotated[int, Query(ge=1, le=365)] = 30,
 ) -> RecallUsage:
     return await service.usage(caller, days=days)
@@ -35,7 +35,9 @@ async def recall_usage(
     "was reported about it afterwards (`applied`, `helpful`, ...). Drawn from recorded traces, "
     "which are pruned.",
 )
-async def recall_session(session: str, caller: CallerDep, service: RecallServiceDep) -> SessionView:
+async def recall_session(
+    session: str, caller: CallerDep, service: RecallUsageViewDep
+) -> SessionView:
     return await service.session_view(caller, session)
 
 
@@ -47,7 +49,7 @@ async def recall_session(session: str, caller: CallerDep, service: RecallService
 )
 async def deliveries(
     caller: CallerDep,
-    service: RecallServiceDep,
+    service: RecallUsageViewDep,
     session: Annotated[str | None, Query(min_length=1)] = None,
     workspace: Annotated[str | None, Query(min_length=1)] = None,
     limit: Annotated[int, Query(ge=1, le=1000)] = 200,
@@ -63,7 +65,7 @@ async def deliveries(
 )
 async def clear_deliveries(
     caller: CallerDep,
-    service: RecallServiceDep,
+    service: RecallUsageViewDep,
     session: Annotated[str | None, Query(min_length=1)] = None,
     workspace: Annotated[str | None, Query(min_length=1)] = None,
 ) -> ClearDeliveriesResult:

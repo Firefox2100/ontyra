@@ -17,33 +17,23 @@ from typing import Any, Literal
 
 from ontyra.models import RecordId, new_id
 from ontyra.models.core import Memory, RevState, Usage
-from ontyra.models.feedback import Feedback
 from ontyra.models.kinds import DirectiveRev, EventRev, RevisionBase, TaskRev
 from ontyra.models.recall import (
     Caution,
     CheckResult,
-    ClearDeliveriesResult,
-    DeliveryLedger,
-    DeliveryView,
     Notice,
     RecallContext,
     RecallItem,
     RecallPack,
     RecallRequest,
     RecallSettings,
-    RecallUsage,
-    RecallUsageRow,
     Receipt,
-    SessionCall,
-    SessionItem,
-    SessionView,
 )
 from ontyra.models.search import Delivery, RecallTrace, SearchDoc
 from ontyra.models.sources import SourceCheck, source_check_id
 from ontyra.ports import Create, Delete, Embedder, Hit, Reranker, Store, Update, Upsert
 from ontyra.services.anchors import AnchorService, Chain
 from ontyra.services.context import Caller
-from ontyra.services.errors import InvalidRequestError
 from ontyra.services.indexing import doc_id
 from ontyra.services.knowledge import corroboration, read_age_days, source_factor
 from ontyra.services.ontology import OntologyService
@@ -193,25 +183,6 @@ def _detail(rev: RevisionBase) -> dict[str, Any]:
     return {k: v for k, v in data.items() if v not in (None, [], "", {})}
 
 
-_USAGE_FIELDS = (
-    "calls",
-    "silent",
-    "no_match",
-    "not_applicable",
-    "already_delivered",
-    "repeated",
-    "without_session",
-    "used",
-)
-
-
-_ABSTAIN_COLUMN = {
-    "no_match": "no_match",
-    "not_applicable_here": "not_applicable",
-    "already_delivered": "already_delivered",
-}
-
-
 class RecallService:
     def __init__(
         self,
@@ -237,166 +208,6 @@ class RecallService:
         self.reranker = reranker
         self.rerank_top_n = rerank_top_n
         self._last_prune: datetime | None = None
-
-    async def usage(self, caller: Caller, *, days: int = 30) -> RecallUsage:
-        """How this owner's recall, briefing and check calls fared over the last `days`: per
-        operation and transport, how many were silent, why, and how many repeated a query the
-        session had already asked. The measure of pull that was not needed."""
-        since = self.now() - timedelta(days=days)
-        rows = await self.store.select(
-            "recall_trace",
-            {"owner": caller.owner},
-            limit=50000,
-            order_by="created_at",
-        )
-        applied = {
-            f.trace
-            for f in await self.store.select(
-                "feedback",
-                {"owner": caller.owner, "state": "active"},
-                where_in={"label": ["applied", "helpful"]},
-                limit=50000,
-            )
-            if isinstance(f, Feedback) and f.trace is not None
-        }
-        seen: set[tuple[str, str, str]] = set()
-        counts: dict[tuple[str, str], dict[str, int]] = {}
-        for t in rows:
-            if not isinstance(t, RecallTrace) or t.created_at < since:
-                continue
-            # A preview is not a call: it spends nothing and delivers nothing, so counting it
-            # would make looking at the answer count as pull that was not needed.
-            if t.request.get("preview"):
-                continue
-            key = (t.path, t.via or "unknown")
-            c = counts.setdefault(key, dict.fromkeys(_USAGE_FIELDS, 0))
-            c["calls"] += 1
-            if t.id in applied:
-                c["used"] += 1
-            if not t.items:
-                c["silent"] += 1
-                reason = _ABSTAIN_COLUMN.get(t.abstain or "")
-                if reason:
-                    c[reason] += 1
-            if t.session is None:
-                c["without_session"] += 1
-                continue
-            query = " ".join(str(t.request.get("query") or "").lower().split())
-            if (t.session, t.path, query) in seen:
-                c["repeated"] += 1
-            seen.add((t.session, t.path, query))
-        return RecallUsage(
-            days=days,
-            since=since,
-            rows=[RecallUsageRow(path=p, via=v, **c) for (p, v), c in sorted(counts.items())],
-        )
-
-    async def session_view(self, caller: Caller, session: str) -> SessionView:
-        """Every recall, briefing and check this owner's session received, oldest first, with the
-        text delivered and what was reported about it afterwards."""
-        traces = await self.store.select(
-            "recall_trace",
-            {"owner": caller.owner, "session": session},
-            limit=1000,
-            order_by="created_at",
-        )
-        judged: dict[tuple[RecordId | None, str], str] = {
-            (f.trace, str(f.memory)): f.label
-            for f in await self.store.select(
-                "feedback",
-                {"owner": caller.owner, "session": session, "state": "active"},
-                limit=5000,
-            )
-            if isinstance(f, Feedback)
-        }
-        calls: list[SessionCall] = []
-        for t in traces:
-            if not isinstance(t, RecallTrace) or t.id is None:
-                continue
-            # A preview was never received: the session must not look as if it had been shown
-            # what someone only asked to see.
-            if t.request.get("preview"):
-                continue
-            items: list[SessionItem] = []
-            for raw in t.items:
-                memory = str(raw.get("memory", ""))
-                items.append(
-                    SessionItem(
-                        memory=RecordId.parse(memory),
-                        revision=RecordId.parse(raw.get("revision")),
-                        kind=str(raw.get("kind", "")),
-                        text=str(raw.get("text", "")),
-                        feedback=judged.get((t.id, memory)),
-                    )
-                )
-            query = t.request.get("query")
-            calls.append(
-                SessionCall(
-                    trace=t.id,
-                    at=t.created_at,
-                    path=t.path,
-                    via=t.via,
-                    query=str(query) if query else None,
-                    abstain=t.abstain,
-                    items=items,
-                )
-            )
-        return SessionView(session=session, calls=calls)
-
-    async def deliveries(
-        self,
-        caller: Caller,
-        *,
-        session: str | None = None,
-        workspace: str | None = None,
-        limit: int = 200,
-    ) -> DeliveryLedger:
-        """Inspect this owner's ledger, optionally narrowed to one reader or working copy."""
-        where: dict[str, Any] = {"owner": caller.owner}
-        if session is not None:
-            where["session"] = session
-        if workspace is not None:
-            where["workspace"] = workspace
-        rows = await self.store.select(
-            "delivery", where, limit=limit, order_by="delivered_at", descending=True
-        )
-        deliveries: list[DeliveryView] = []
-        for row in rows:
-            if not isinstance(row, Delivery) or row.id is None:
-                continue
-            deliveries.append(
-                DeliveryView(
-                    id=row.id,
-                    session=row.session,
-                    workspace=row.workspace,
-                    memory=row.memory,
-                    revision=row.rev,
-                    delivered_at=row.delivered_at,
-                    notified=row.notified,
-                )
-            )
-        return DeliveryLedger(deliveries=deliveries, count=len(deliveries))
-
-    async def clear_deliveries(
-        self,
-        caller: Caller,
-        *,
-        session: str | None = None,
-        workspace: str | None = None,
-    ) -> ClearDeliveriesResult:
-        """Reset a bounded part of this owner's ledger; an unscoped wipe is deliberately refused."""
-        if session is None and workspace is None:
-            raise InvalidRequestError("clearing deliveries needs a session or workspace")
-        where: dict[str, Any] = {"owner": caller.owner}
-        if session is not None:
-            where["session"] = session
-        if workspace is not None:
-            where["workspace"] = workspace
-        rows = await self.store.select("delivery", where, limit=100_000)
-        ids = [row.id for row in rows if isinstance(row, Delivery) and row.id is not None]
-        if ids:
-            await self.store.apply([Delete(id) for id in ids])
-        return ClearDeliveriesResult(cleared=len(ids))
 
     def calibration_note(self) -> str | None:
         """A sentence for the operator when the fusion thresholds were tuned for another embedder

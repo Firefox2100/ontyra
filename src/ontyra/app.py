@@ -33,6 +33,7 @@ from ontyra.services import (
     OntologyService,
     PolicyEngine,
     RecallService,
+    RecallUsageView,
     RerankTrainingService,
     SourceService,
     TaskService,
@@ -70,6 +71,7 @@ class Application:
     anchors: AnchorService
     indexer: IndexService
     recall: RecallService
+    recall_usage: RecallUsageView
     explore: ExplorationService
     feedback: FeedbackService
     feedback_review: FeedbackReviewService
@@ -152,6 +154,7 @@ class Application:
                 rerank_top_n=settings.rerank.top_n,
             )
         comparer = decider if isinstance(decider, StatementComparer) else None
+        recall_usage = RecallUsageView(store, now)
         consolidation = ConsolidationService(
             store, embedder, settings.consolidation, comparer, spaces
         )
@@ -218,6 +221,7 @@ class Application:
             anchors=anchors,
             indexer=indexer,
             recall=recall,
+            recall_usage=recall_usage,
             explore=ExplorationService(store, memory, ontology, recall, now),
             feedback=feedback,
             feedback_review=FeedbackReviewService(store, feedback, now),
