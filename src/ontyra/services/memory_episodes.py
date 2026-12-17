@@ -12,14 +12,20 @@ from ontyra.models.core import Episode
 from ontyra.models.episodes import EpisodeSettings
 from ontyra.ports import Create, Delete, Store
 from ontyra.services.context import Caller
+from ontyra.services.quotas import Quotas
 
 log = logging.getLogger(__name__)
 
 
 class MemoryEpisodes:
     def __init__(
-        self, store: Store, now: Callable[[], datetime], settings: EpisodeSettings
+        self,
+        store: Store,
+        now: Callable[[], datetime],
+        settings: EpisodeSettings,
+        quotas: Quotas | None = None,
     ) -> None:
+        self.quotas = quotas
         self.store = store
         self.now = now
         self.cfg = settings
@@ -35,6 +41,8 @@ class MemoryEpisodes:
         meta: dict[str, Any] | None = None,
     ) -> RecordId:
         """Log an interaction event (lossless, immutable, no model involved)."""
+        if self.quotas is not None:
+            await self.quotas.episodes(caller.owner)
         rid = RecordId("episode", new_id())
         await self.store.apply(
             [

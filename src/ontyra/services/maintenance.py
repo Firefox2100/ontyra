@@ -16,6 +16,7 @@ from collections.abc import Awaitable, Callable
 from ontyra.models.tasks import DetectReport, TaskSettings
 from ontyra.ports import Store
 from ontyra.services.actors import ActorService
+from ontyra.services.audit import AuditService
 from ontyra.services.indexing import IndexService
 from ontyra.services.ontology import OntologyService
 from ontyra.services.tasks import TaskService
@@ -34,8 +35,12 @@ class Maintenance:
         *,
         ontology: OntologyService | None = None,
         indexer: IndexService | None = None,
+        audit: AuditService | None = None,
+        audit_retention_days: int = 365,
         sleep: Sleep = asyncio.sleep,
     ) -> None:
+        self.audit = audit
+        self.audit_retention_days = audit_retention_days
         self.ontology = ontology
         self.indexer = indexer
         self.actors = actors
@@ -55,6 +60,11 @@ class Maintenance:
                 await self.indexer.backfill()
             except Exception:
                 log.warning("index backfill failed", exc_info=True)
+        if self.audit is not None:
+            try:
+                await self.audit.prune(self.audit_retention_days)
+            except Exception:
+                log.warning("audit pruning failed", exc_info=True)
         callers = [await self.actors.caller(kind="service", name="scheduler")]
         for owner in await self.store.select("owner", {"kind": "user"}, limit=10_000):
             if owner.id is not None:

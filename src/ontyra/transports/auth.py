@@ -10,13 +10,42 @@ from __future__ import annotations
 
 import json
 from collections.abc import MutableMapping
+from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlparse
 
 from ontyra.services import AuthService, Caller, Principal, errors
 
 SCOPE_KEY = "ontyra.principal"
 OPEN_PATHS = {"/health", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
 CONSOLE_PREFIX = "/ui"
+PRM_PREFIX = "/.well-known/oauth-protected-resource"  # RFC 9728: public by design
+
+
+@dataclass(frozen=True)
+class OAuthResource:
+    """What this daemon publishes about itself as an OAuth protected resource (RFC 9728), so an
+    MCP client can find the authorization server and sign the person in by itself."""
+
+    resource: str  # the URL clients connect to (the MCP endpoint)
+    authorization_servers: tuple[str, ...]
+    scopes: tuple[str, ...] = ()
+
+    @property
+    def metadata_url(self) -> str:
+        parsed = urlparse(self.resource)
+        return f"{parsed.scheme}://{parsed.netloc}{PRM_PREFIX}{parsed.path.rstrip('/')}"
+
+    def document(self) -> dict[str, Any]:
+        doc: dict[str, Any] = {
+            "resource": self.resource,
+            "authorization_servers": list(self.authorization_servers),
+            "bearer_methods_supported": ["header"],
+        }
+        if self.scopes:
+            doc["scopes_supported"] = list(self.scopes)
+        return doc
+
 
 Scope = MutableMapping[str, Any]
 
@@ -43,18 +72,23 @@ class AuthMiddleware:
         services = getattr(scope["app"].state, "services", None)
         auth: AuthService | None = getattr(services, "auth", None)
         console = path == CONSOLE_PREFIX or path.startswith(CONSOLE_PREFIX + "/")
-        if auth is None or not auth.required or path in OPEN_PATHS or console:
+        well_known = path == PRM_PREFIX or path.startswith(PRM_PREFIX + "/")
+        if auth is None or not auth.required or path in OPEN_PATHS or console or well_known:
             await self.app(scope, receive, send)
             return
-        principal = await auth.authenticate(bearer_token(scope))
+        token = bearer_token(scope)
+        principal = await auth.authenticate(token)
         if principal is None:
-            await self._deny(scope, send)
+            oauth: OAuthResource | None = getattr(scope["app"].state, "oauth", None)
+            await self._deny(scope, send, oauth, presented=token is not None)
             return
         scope[SCOPE_KEY] = principal
         await self.app(scope, receive, send)
 
     @staticmethod
-    async def _deny(scope: Scope, send: Any) -> None:
+    async def _deny(
+        scope: Scope, send: Any, oauth: OAuthResource | None = None, *, presented: bool = False
+    ) -> None:
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": 1008})
             return
@@ -66,11 +100,21 @@ class AuthMiddleware:
                 "headers": [
                     (b"content-type", b"application/json"),
                     (b"content-length", str(len(body)).encode()),
-                    (b"www-authenticate", b"Bearer"),
+                    (b"www-authenticate", _challenge(oauth, presented)),
                 ],
             }
         )
         await send({"type": "http.response.body", "body": body})
+
+
+def _challenge(oauth: OAuthResource | None, presented: bool) -> bytes:
+    """`WWW-Authenticate`: with OAuth on, point the client at the resource metadata (RFC 9728)."""
+    if oauth is None:
+        return b"Bearer"
+    parts = [f'resource_metadata="{oauth.metadata_url}"']
+    if presented:
+        parts.insert(0, 'error="invalid_token"')
+    return ("Bearer " + ", ".join(parts)).encode()
 
 
 async def resolve_caller(

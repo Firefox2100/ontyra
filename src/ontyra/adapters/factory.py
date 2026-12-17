@@ -8,9 +8,10 @@ from typing import Any
 
 from ontyra.adapters.decider import LangChainDecider, SystemOneDecider
 from ontyra.adapters.embeddings import HashEmbedder, LangChainEmbedder
+from ontyra.adapters.oidc import OidcProvider
 from ontyra.adapters.rerank import HttpReranker, LangChainReranker, WorkerReranker
-from ontyra.config import DecisionSettings, EmbeddingSettings, RerankSettings
-from ontyra.ports.adapters import Decider, Embedder, Reranker
+from ontyra.config import DecisionSettings, EmbeddingSettings, OidcSettings, RerankSettings
+from ontyra.ports.adapters import Decider, Embedder, IdentityProvider, Reranker
 
 
 def _instantiate(class_path: str | None, kwargs: dict[str, Any]) -> Any:
@@ -97,3 +98,8 @@ def build_decider(settings: DecisionSettings) -> Decider | None:
         memory_chars=settings.memory_chars,
         compare_chars=settings.compare_chars,
     )
+
+
+def build_identity_provider(settings: OidcSettings) -> IdentityProvider | None:
+    """The configured OpenID Connect provider, or `None` when external identity is off."""
+    return OidcProvider(settings) if settings.enabled else None

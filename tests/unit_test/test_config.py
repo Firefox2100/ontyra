@@ -103,7 +103,7 @@ def test_worker_is_open_on_loopback_but_non_loopback_requires_a_strong_token() -
 def test_public_deployment_requires_multi_user_auth_and_hardens_the_ui() -> None:
     with pytest.raises(ValueError, match="multi-user"):
         Settings.model_validate({"server": {"deployment": "public"}})
-    token = SecretStr("a" * 32)
+    token = SecretStr("q7Hs2KdL9xWmP4vTn8RbY3cZf6JgA1eU")
     with pytest.raises(ValueError, match="UI_ALLOWED_ORIGINS"):
         Settings.model_validate(
             {
@@ -134,3 +134,106 @@ def test_the_auto_engine_follows_the_embedder(clean_env: pytest.MonkeyPatch) -> 
     assert load_settings(env_file=None).recall.engine == "fusion"
     clean_env.setenv("ONTYRA_RECALL__ENGINE", "legacy")
     assert load_settings(env_file=None).recall.engine == "legacy"
+
+
+PUBLIC: dict[str, object] = {
+    "server": {"deployment": "public"},
+    "auth": {"multi_user": True, "admin_token": "q7Hs2KdL9xWmP4vTn8RbY3cZf6JgA1eU"},
+}
+
+
+def _public(**extra: object) -> Settings:
+    return Settings.model_validate({**PUBLIC, **extra})
+
+
+def test_a_public_deployment_refuses_a_regular_admin_token() -> None:
+    with pytest.raises(ValueError, match="too regular"):
+        Settings.model_validate({**PUBLIC, "auth": {"multi_user": True, "admin_token": "a" * 40}})
+    assert _public().auth.admin_token is not None
+
+
+def test_a_public_deployment_never_trains_the_reranker_on_everyones_feedback() -> None:
+    with pytest.raises(ValueError, match="POOL=all"):
+        _public(rerank={"pool": "all"})
+    with pytest.raises(ValueError, match="LIVE"):
+        _public(rerank={"live": True})
+    assert _public(rerank={"pool": "own"}).rerank.pool == "own"
+
+
+def test_the_api_docs_are_off_when_public_and_on_locally() -> None:
+    assert not _public().serve_docs
+    assert Settings.model_validate({}).serve_docs
+    assert _public(auth={**PUBLIC["auth"], "docs": True}).serve_docs  # type: ignore[dict-item]
+
+
+def test_limits_default_to_none_locally_and_to_values_when_public() -> None:
+    local = Settings.model_validate({}).limits
+    assert local.cap("max_memories") == 0 and local.cap("max_credentials") == 0
+    public = _public().limits
+    assert public.cap("max_memories") == 20_000
+    assert public.cap("max_credentials") == 20
+    assert public.scan_cooldown_seconds == 30
+    custom = _public(limits={"max_memories": 5, "max_episodes": 0}).limits
+    assert custom.cap("max_memories") == 5 and custom.cap("max_episodes") == 0  # 0 stays unlimited
+
+
+OIDC = {
+    "issuer": "https://id.example.com/realms/main",
+    "client_id": "ontyra",
+    "client_secret": "s3cret-value",
+    "public_url": "https://memory.example.com",
+    "audience": "https://memory.example.com/mcp",
+    "allowed": ["domain:example.com"],
+}
+
+
+def _oidc(**extra: object) -> Settings:
+    return Settings.model_validate(
+        {
+            "auth": {
+                "multi_user": True,
+                "admin_token": "q7Hs2KdL9xWmP4vTn8RbY3cZf6JgA1eU",
+                "oidc": {**OIDC, **extra},
+            }
+        }
+    )
+
+
+def test_oidc_needs_multi_user_mode_and_a_secure_issuer() -> None:
+    assert _oidc().auth.oidc.console and _oidc().auth.oidc.bearer
+    with pytest.raises(ValueError, match="multi-user"):
+        Settings.model_validate({"auth": {"oidc": OIDC}})
+    with pytest.raises(ValueError, match="https"):
+        _oidc(issuer="http://id.example.com")
+    assert _oidc(issuer="http://localhost:8080/realms/x").auth.oidc.enabled  # loopback is fine
+
+
+def test_oidc_settings_without_an_issuer_are_refused() -> None:
+    with pytest.raises(ValueError, match="issuer"):
+        Settings.model_validate(
+            {
+                "auth": {
+                    "multi_user": True,
+                    "admin_token": "q7Hs2KdL9xWmP4vTn8RbY3cZf6JgA1eU",
+                    "oidc": {"allowed": ["sub:x"]},
+                }
+            }
+        )
+
+
+def test_oidc_rules_and_algorithms_are_validated() -> None:
+    with pytest.raises(ValueError, match="invalid OIDC rule"):
+        _oidc(allowed=["everyone"])
+    with pytest.raises(ValueError, match="asymmetric"):
+        _oidc(algorithms=["HS256"])
+    with pytest.raises(ValueError, match="asymmetric"):
+        _oidc(algorithms=["none"])
+    with pytest.raises(ValueError, match="client_secret"):
+        _oidc(client_secret=None)
+
+
+def test_oidc_admins_can_stand_in_for_the_admin_token() -> None:
+    cfg = {"auth": {"multi_user": True, "oidc": {**OIDC, "admins": ["email:me@example.com"]}}}
+    assert Settings.model_validate(cfg).auth.admin_token is None
+    with pytest.raises(ValueError, match="ADMIN_TOKEN"):
+        Settings.model_validate({"auth": {"multi_user": True, "oidc": OIDC}})

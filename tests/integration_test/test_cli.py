@@ -24,7 +24,10 @@ def test_upgrade_then_status_and_check_report_the_head(
     assert main(["db", "status"]) == 0
     assert main(["db", "check"]) == 0
     out = capsys.readouterr().out
-    assert "schema revision 0005 (current), head 0005, pending 0" in out
+    from ontyra.storage.migrations import load_migrations
+
+    head = load_migrations()[-1].revision
+    assert f"schema revision {head} (current), head {head}, pending 0" in out
     assert "not in the schema" not in out
 
 

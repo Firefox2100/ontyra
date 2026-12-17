@@ -256,6 +256,36 @@ title: 配置参考
 | `ONTYRA_AUTH__UI_SESSION_HOURS` | int | `12` |
 | `ONTYRA_AUTH__UI_COOKIE_SECURE` | bool \| None | unset |
 | `ONTYRA_AUTH__UI_ALLOWED_ORIGINS` | list | `[]` |
+| `ONTYRA_AUTH__OIDC__ISSUER` | str \| None | unset |
+| `ONTYRA_AUTH__OIDC__CLIENT_ID` | str \| None | unset |
+| `ONTYRA_AUTH__OIDC__CLIENT_SECRET` | pydantic.types.SecretStr \| None | unset |
+| `ONTYRA_AUTH__OIDC__PUBLIC_URL` | str \| None | unset |
+| `ONTYRA_AUTH__OIDC__AUDIENCE` | str \| None | unset |
+| `ONTYRA_AUTH__OIDC__RESOURCE_URL` | str \| None | unset |
+| `ONTYRA_AUTH__OIDC__SCOPES` | list | `['openid', 'email', 'profile']` |
+| `ONTYRA_AUTH__OIDC__USER_CLAIM` | `sub` \| `email` \| `preferred_username` | `preferred_username` |
+| `ONTYRA_AUTH__OIDC__GROUPS_CLAIM` | str | `groups` |
+| `ONTYRA_AUTH__OIDC__ALLOWED` | list | `[]` |
+| `ONTYRA_AUTH__OIDC__ADMINS` | list | `[]` |
+| `ONTYRA_AUTH__OIDC__AUTO_PROVISION` | bool | `True` |
+| `ONTYRA_AUTH__OIDC__HUMAN_CLIENTS` | list | `[]` |
+| `ONTYRA_AUTH__OIDC__ALGORITHMS` | list | `['RS256', 'RS384', 'RS512', 'PS256', 'ES256', 'ES384', 'EdDSA']` |
+| `ONTYRA_AUTH__OIDC__JWKS_TTL_SECONDS` | int | `3600` |
+| `ONTYRA_AUTH__OIDC__LEEWAY_SECONDS` | int | `30` |
+| `ONTYRA_AUTH__OIDC__TIMEOUT` | float | `10.0` |
+| `ONTYRA_AUTH__CREDENTIAL_MAX_DAYS` | int | `0` |
+| `ONTYRA_AUTH__AUDIT_RETENTION_DAYS` | int | `365` |
+| `ONTYRA_AUTH__DOCS` | bool \| None | unset |
+
+## limits
+
+| 变量 | 类型 | 默认值 |
+|---|---|---|
+| `ONTYRA_LIMITS__MAX_MEMORIES` | int \| None | unset |
+| `ONTYRA_LIMITS__MAX_EPISODES` | int \| None | unset |
+| `ONTYRA_LIMITS__MAX_PENDING_PROPOSALS` | int \| None | unset |
+| `ONTYRA_LIMITS__MAX_CREDENTIALS` | int \| None | unset |
+| `ONTYRA_LIMITS__SCAN_COOLDOWN_SECONDS` | float \| None | unset |
 
 ## backup
 

@@ -1565,6 +1565,12 @@
      "default": null,
      "readonly": false
     },
+    "expires_at": {
+     "ddl": "DEFINE FIELD OVERWRITE expires_at ON credential TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    },
     "revoked_at": {
      "ddl": "DEFINE FIELD OVERWRITE revoked_at ON credential TYPE option<datetime>",
      "type": "option<datetime>",
@@ -1583,6 +1589,105 @@
    },
    "events": {},
    "cleanup": []
+  },
+  "identity": {
+   "define": "DEFINE TABLE OVERWRITE identity SCHEMAFULL",
+   "fields": {
+    "user": {
+     "ddl": "DEFINE FIELD OVERWRITE user ON identity TYPE record<user>",
+     "type": "record<user>",
+     "default": null,
+     "readonly": false
+    },
+    "issuer": {
+     "ddl": "DEFINE FIELD OVERWRITE issuer ON identity TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "subject": {
+     "ddl": "DEFINE FIELD OVERWRITE subject ON identity TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "email": {
+     "ddl": "DEFINE FIELD OVERWRITE email ON identity TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON identity TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "last_seen_at": {
+     "ddl": "DEFINE FIELD OVERWRITE last_seen_at ON identity TYPE option<datetime>",
+     "type": "option<datetime>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {},
+   "events": {},
+   "cleanup": []
+  },
+  "audit_event": {
+   "define": "DEFINE TABLE OVERWRITE audit_event SCHEMAFULL",
+   "fields": {
+    "at": {
+     "ddl": "DEFINE FIELD OVERWRITE at ON audit_event TYPE datetime READONLY",
+     "type": "datetime",
+     "default": null,
+     "readonly": true
+    },
+    "action": {
+     "ddl": "DEFINE FIELD OVERWRITE action ON audit_event TYPE string READONLY",
+     "type": "string",
+     "default": null,
+     "readonly": true
+    },
+    "outcome": {
+     "ddl": "DEFINE FIELD OVERWRITE outcome ON audit_event TYPE 'ok' | 'denied' DEFAULT 'ok' READONLY",
+     "type": "'ok' | 'denied'",
+     "default": "'ok'",
+     "readonly": true
+    },
+    "by_user": {
+     "ddl": "DEFINE FIELD OVERWRITE by_user ON audit_event TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "by_credential": {
+     "ddl": "DEFINE FIELD OVERWRITE by_credential ON audit_event TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "target": {
+     "ddl": "DEFINE FIELD OVERWRITE target ON audit_event TYPE option<string> READONLY",
+     "type": "option<string>",
+     "default": null,
+     "readonly": true
+    },
+    "detail": {
+     "ddl": "DEFINE FIELD OVERWRITE detail ON audit_event TYPE object FLEXIBLE DEFAULT {} READONLY",
+     "type": "object",
+     "default": "{}",
+     "readonly": true
+    }
+   },
+   "indexes": {
+    "audit_event_at_idx": "DEFINE INDEX OVERWRITE audit_event_at_idx ON audit_event FIELDS at",
+    "audit_event_action_idx": "DEFINE INDEX OVERWRITE audit_event_action_idx ON audit_event FIELDS action"
+   },
+   "events": {},
+   "cleanup": [
+    "REMOVE EVENT IF EXISTS audit_event_no_delete ON TABLE audit_event"
+   ]
   },
   "episode": {
    "define": "DEFINE TABLE OVERWRITE episode SCHEMAFULL",

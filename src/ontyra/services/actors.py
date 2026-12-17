@@ -87,10 +87,18 @@ class ActorService:
         owner: RecordId | None = None,
         permissions: frozenset[str] | None = None,
         actor_id: RecordId | None = None,
+        account: str | None = None,
+        credential: RecordId | None = None,
     ) -> Caller:
         """Build a caller. Transports never take `owner` from a request: single-user mode leaves
         it unset (the global owner, with every permission), multi-user mode passes the account's."""
         actor = await self.ensure_actor(kind, name, harness, actor_id)
         if owner is None:
             return Caller(actor=actor, owner=await self.ensure_owner(), permissions=ALL_PERMISSIONS)
-        return Caller(actor=actor, owner=owner, permissions=permissions or frozenset())
+        return Caller(
+            actor=actor,
+            owner=owner,
+            permissions=permissions or frozenset(),
+            account=account,
+            credential=credential,
+        )

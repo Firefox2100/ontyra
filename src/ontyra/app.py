@@ -14,14 +14,17 @@ from typing import Any
 from fastapi import APIRouter, FastAPI
 
 from ontyra import __version__
-from ontyra.adapters import build_decider, build_embedder, build_reranker
+from ontyra.adapters import build_decider, build_embedder, build_identity_provider, build_reranker
 from ontyra.config import Settings, load_settings
 from ontyra.models import RecordId
+from ontyra.models.auth import Limits, OidcPolicy
 from ontyra.models.feedback import GateRequest, RerankExample, TrainingPolicy
 from ontyra.ports import Embedder, MessageClassifier, StatementComparer
 from ontyra.services import (
+    AccountExport,
     ActorService,
     AnchorService,
+    AuditService,
     AuthService,
     ConsolidationService,
     ExplorationService,
@@ -29,6 +32,7 @@ from ontyra.services import (
     FeedbackService,
     IndexService,
     MemoryService,
+    OidcService,
     OntologyChangeService,
     OntologyService,
     PolicyEngine,
@@ -41,11 +45,13 @@ from ontyra.services import (
 from ontyra.services.backups import BackupService
 from ontyra.services.maintenance import Maintenance
 from ontyra.services.ontology_check import OntologyChecker
+from ontyra.services.quotas import Quotas
 from ontyra.services.recall_fusion import FusionRecallService
 from ontyra.services.scorelayer import ScoreLayer
 from ontyra.services.spaces import EmbeddingSpaces
 from ontyra.storage import Database, SchemaManager, SurrealStore, backup
 from ontyra.storage.migrations import MigrationError, Migrator, Status
+from ontyra.transports.auth import OAuthResource
 from ontyra.transports.rest import create_app
 
 
@@ -83,6 +89,11 @@ class Application:
     reranking: RerankTrainingService
     embedder: Embedder | None
     spaces: EmbeddingSpaces
+    audit: AuditService
+    quotas: Quotas
+    account_export: AccountExport
+    oidc: OidcService | None = None
+    identity_provider: Any = None
 
     @classmethod
     def from_database(
@@ -101,6 +112,18 @@ class Application:
             store, embedder, now, document_prefix=settings.embedding.document_prefix
         )
         indexer = IndexService(store, embedder, now, spaces)
+        lim = settings.limits
+        quotas = Quotas(
+            store,
+            Limits(
+                max_memories=lim.cap("max_memories"),
+                max_episodes=lim.cap("max_episodes"),
+                max_pending_proposals=lim.cap("max_pending_proposals"),
+                max_credentials=lim.cap("max_credentials"),
+                scan_cooldown_seconds=float(lim.scan_cooldown_seconds or 0),
+            ),
+        )
+        audit = AuditService(store, now)
         memory = MemoryService(
             store,
             PolicyEngine(settings.policy),
@@ -109,6 +132,7 @@ class Application:
             anchors,
             on_commit=indexer.embed,
             episodes=settings.episodes,
+            quotas=quotas,
         )
         decider = build_decider(settings.decision)
         if settings.recall.filler_gate and not isinstance(decider, MessageClassifier):
@@ -190,6 +214,42 @@ class Application:
             ),
             _anchors if settings.rerank.provider == "worker" else None,
         )
+        explore = ExplorationService(store, memory, ontology, recall, now)
+        auth = AuthService(
+            store,
+            actors,
+            now,
+            multi_user=settings.auth.multi_user,
+            token=token.get_secret_value() if token else None,
+            admin_token=admin_token.get_secret_value() if admin_token else None,
+            single_user_kind=settings.auth.single_user_kind,
+            agent_token=agent_token.get_secret_value() if agent_token else None,
+            audit=audit,
+            max_credentials=lim.cap("max_credentials"),
+            credential_max_days=settings.auth.credential_max_days,
+        )
+        oidc_cfg = settings.auth.oidc
+        provider = build_identity_provider(oidc_cfg)
+        oidc: OidcService | None = None
+        if provider is not None and oidc_cfg.issuer is not None:
+            oidc = OidcService(
+                provider,
+                auth,
+                store,
+                OidcPolicy(
+                    issuer=oidc_cfg.issuer,
+                    user_claim=oidc_cfg.user_claim,
+                    groups_claim=oidc_cfg.groups_claim,
+                    allowed=oidc_cfg.allowed,
+                    admins=oidc_cfg.admins,
+                    human_clients=oidc_cfg.human_clients,
+                    auto_provision=oidc_cfg.auto_provision,
+                ),
+                now,
+                audit,
+            )
+        for guarded in (consolidation, tasks, explore):
+            guarded.quotas = quotas
         previous = feedback.on_change
 
         def feedback_changed(owner: RecordId | None) -> None:
@@ -202,16 +262,7 @@ class Application:
             settings=settings,
             db=db,
             actors=actors,
-            auth=AuthService(
-                store,
-                actors,
-                now,
-                multi_user=settings.auth.multi_user,
-                token=token.get_secret_value() if token else None,
-                admin_token=admin_token.get_secret_value() if admin_token else None,
-                single_user_kind=settings.auth.single_user_kind,
-                agent_token=agent_token.get_secret_value() if agent_token else None,
-            ),
+            auth=auth,
             memory=memory,
             ontology=ontology,
             ontology_changes=OntologyChangeService(
@@ -222,19 +273,31 @@ class Application:
             indexer=indexer,
             recall=recall,
             recall_usage=recall_usage,
-            explore=ExplorationService(store, memory, ontology, recall, now),
+            explore=explore,
             feedback=feedback,
             feedback_review=FeedbackReviewService(store, feedback, now),
             sources=SourceService(store, now, settings.recall.machine),
             consolidation=consolidation,
             tasks=tasks,
             maintenance=Maintenance(
-                actors, tasks, store, settings.tasks, ontology=ontology, indexer=indexer
+                actors,
+                tasks,
+                store,
+                settings.tasks,
+                ontology=ontology,
+                indexer=indexer,
+                audit=audit,
+                audit_retention_days=settings.auth.audit_retention_days,
             ),
             backups=_backups(db, settings, now),
             reranking=reranking,
             embedder=embedder,
             spaces=spaces,
+            audit=audit,
+            quotas=quotas,
+            account_export=AccountExport(store, now),
+            oidc=oidc,
+            identity_provider=provider,
         )
 
     def schema(self) -> SchemaManager:
@@ -278,6 +341,9 @@ class Application:
 
     async def close(self) -> None:
         self.reranking.close()
+        closer = getattr(self.identity_provider, "close", None)
+        if closer is not None:
+            await closer()
         await self.db.close()
 
 
@@ -378,6 +444,13 @@ def create_rest_app(settings: Settings | None = None) -> FastAPI:
         from ontyra.transports.web import ROUTERS
 
         routers = ROUTERS
+    oidc_cfg = cfg.auth.oidc
+    oauth: OAuthResource | None = None
+    if oidc_cfg.bearer and oidc_cfg.issuer:
+        base = oidc_cfg.public_url or oidc_cfg.resource_url
+        resource = oidc_cfg.resource_url or (f"{base}{cfg.mcp.path}" if base else None)
+        if resource:
+            oauth = OAuthResource(resource, (oidc_cfg.issuer,), tuple(oidc_cfg.scopes))
     app = create_app(
         open_services=lambda: open_application(cfg),
         mounts=mounts,
@@ -387,6 +460,9 @@ def create_rest_app(settings: Settings | None = None) -> FastAPI:
         ui_cookie_secure=cfg.ui_cookie_secure,
         ui_allowed_origins=cfg.auth.ui_allowed_origins,
         max_body_bytes=cfg.server.max_body_bytes,
+        oauth=oauth,
+        ui_oidc_url=oidc_cfg.public_url if oidc_cfg.console else None,
+        docs=cfg.serve_docs,
     )
     if cfg.ui.enabled:
         from ontyra.transports.web.i18n import LanguageMiddleware

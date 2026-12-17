@@ -20,6 +20,8 @@ class Caller:
     actor: Actor
     owner: RecordId = GLOBAL_OWNER
     permissions: frozenset[str] = frozenset()
+    account: str | None = None  # the account name (multi-user mode)
+    credential: RecordId | None = None  # the credential it authenticated with, if any
     via: str = (
         # how the call came in, for the counters: `hook` (a harness pushed context for the
         # person), `tool` (the agent called a native tool), `rest` (any other REST client),

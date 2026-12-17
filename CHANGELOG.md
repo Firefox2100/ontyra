@@ -9,6 +9,35 @@ when its own code did not change.
 
 ## [Unreleased]
 
+### Added
+
+- **Single sign-on (OIDC) and MCP OAuth** (`ONTYRA_AUTH__OIDC__*`, plan 37). The console signs in
+  through your identity provider (authorization code with PKCE); the API and MCP accept the
+  provider's JWT access tokens (asymmetric signatures only, issuer, audience and expiry checked,
+  JWKS cached, fail closed when the provider is unreachable); protected-resource metadata
+  (RFC 9728) and a `WWW-Authenticate` challenge let an MCP client find the provider and sign the
+  person in by itself. Admission is by `ALLOWED` rules, permissions are never read from token
+  claims, a provider token is an agent unless its client is listed in `HUMAN_CLIENTS`, and an
+  identity is never linked to an existing account by name or e-mail.
+- Account lifecycle: credentials can expire (`expires_in_days`, `ONTYRA_AUTH__CREDENTIAL_MAX_DAYS`)
+  and be rotated atomically; a person manages their own agent credentials and exports their data
+  (`/v1/account`); administrators retire accounts (`POST /v1/admin/users/{name}/retire`), export an
+  account, and link identities. A console **Account** page covers all of it.
+- An audit trail of account and access changes (`GET /v1/admin/audit`, console Account page,
+  `ONTYRA_AUTH__AUDIT_RETENTION_DAYS`). Failed sign-ins are logged, not stored.
+- Per-account limits (`ONTYRA_LIMITS__*`): memories, episodes, waiting proposals, credentials and a
+  cooldown on the heavy scans; on by default for public deployments, answered with HTTP 429.
+- Removing `ONTYRA_AUTH__ADMIN_TOKEN` (when other administrators exist, or OIDC admins are set)
+  revokes the bootstrap credential at start.
+
+### Changed
+
+- A public deployment now refuses `ONTYRA_RERANK__POOL=all` and `ONTYRA_RERANK__LIVE` (one shared
+  model learning from everyone's feedback), an admin token of few distinct characters, and serves
+  no `/docs`, `/redoc` or `/openapi.json` unless `ONTYRA_AUTH__DOCS=true`.
+- New persisted records: `identity`, `audit_event`, and `credential.expires_at` (migration 0007).
+- New runtime dependency: `PyJWT[crypto]`.
+
 ## [1.2.0] - 2026-12-13
 
 ### Added

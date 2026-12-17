@@ -62,8 +62,36 @@ class Credential(Record):
     token_hash: Annotated[str, Indexed(unique=True)]
     token_hint: str
     created_at: datetime
+    expires_at: datetime | None = None
     revoked_at: datetime | None = None
     last_used_at: datetime | None = None
+
+
+@registry.table("identity")
+class Identity(Record):
+    """An external identity (OIDC issuer + subject) linked to an account. The id is derived from
+    the pair (`services.auth.identity_id`): a lookup is a get, and a pair links to one account."""
+
+    user: UserRef
+    issuer: str
+    subject: str
+    email: str | None = None
+    created_at: datetime
+    last_seen_at: datetime | None = None
+
+
+@registry.table("audit_event", immutable=True, prunable=True)
+class AuditEvent(Record):
+    """Something about accounts and access worth keeping: sign-ins, credentials issued or
+    revoked, permission changes. Never holds a token. Pruned after `AUDIT_RETENTION_DAYS`."""
+
+    at: Annotated[datetime, Indexed()]
+    action: Annotated[str, Indexed()]
+    outcome: Literal["ok", "denied"] = "ok"
+    by_user: str | None = None  # the account name that acted
+    by_credential: str | None = None
+    target: str | None = None  # what it concerned: an account name, a credential id
+    detail: dict[str, Any] = {}
 
 
 @registry.table("episode", immutable=True, prunable=True)

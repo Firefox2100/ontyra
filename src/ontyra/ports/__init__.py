@@ -3,12 +3,13 @@
 from ontyra.ports.adapters import (
     Decider,
     Embedder,
+    IdentityProvider,
     MessageClassifier,
     PromotionGate,
     Reranker,
     StatementComparer,
 )
-from ontyra.ports.errors import DecisionError, StoreConflictError
+from ontyra.ports.errors import DecisionError, IdentityError, StoreConflictError
 from ontyra.ports.storage import Hit, Store
 from ontyra.ports.writes import (
     Create,
@@ -33,6 +34,8 @@ __all__ = [
     "ExpectCurrent",
     "ExpectFields",
     "Hit",
+    "IdentityError",
+    "IdentityProvider",
     "MessageClassifier",
     "PromotionGate",
     "Relate",

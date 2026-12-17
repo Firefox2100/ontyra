@@ -4,8 +4,9 @@
 <h1>{{ _("Sign in") }}</h1>
 {% if not needed %}<p>{% trans %}This daemon does not require a sign-in. <a href="/ui/">Open the console</a>.{% endtrans %}</p>
 {% else %}
-<p>{{ _("Paste a human credential's token (or the single-user token).") }}</p>
 {% if error %}<p><b>{{ error }}</b></p>{% endif %}
+{% if sso %}<p><a href="/ui/login/oidc"><button type="button">{{ _("Sign in with single sign-on") }}</button></a></p>{% endif %}
+<p>{{ _("Paste a human credential's token (or the single-user token).") }}</p>
 <form method="post" action="/ui/login">
   <label>{{ _("Credential token") }} <input type="password" name="token" autocomplete="off" required style="width:100%;max-width:32em"></label>
   <button type="submit">{{ _("Sign in") }}</button>

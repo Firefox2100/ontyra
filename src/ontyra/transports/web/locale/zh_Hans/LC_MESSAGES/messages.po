@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-10 12:33+0000\n"
+"POT-Creation-Date: 2026-12-17 09:30+0000\n"
 "PO-Revision-Date: 2026-12-10 12:32+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans\n"
@@ -137,6 +137,29 @@ msgstr "这条记忆引用的来源被报告为%(how)s"
 msgid "About"
 msgstr "相关概念"
 
+msgid "Account"
+msgstr "账户"
+
+msgid "Account created."
+msgstr "账户已创建。"
+
+msgid "Account disabled."
+msgstr "账户已停用。"
+
+msgid "Account enabled."
+msgstr "账户已启用。"
+
+msgid "Account retired: disabled, credentials revoked."
+msgstr "账户已注销：已停用并吊销所有凭据。"
+
+msgid "Accounts"
+msgstr "账户"
+
+msgid ""
+"Accounts exist only in multi-user mode, and this session is not signed in"
+" to one."
+msgstr "仅多用户模式下才有账户，而当前会话未登录任何账户。"
+
 msgid "Action"
 msgstr "操作"
 
@@ -185,11 +208,17 @@ msgstr "注入的原文"
 msgid "Asked:"
 msgstr "查询："
 
+msgid "Audit trail"
+msgstr "审计记录"
+
 msgid "Back to proposal"
 msgstr "返回提案"
 
 msgid "Browse memories"
 msgstr "浏览记忆"
+
+msgid "By"
+msgstr "操作者"
 
 msgid "Calibration"
 msgstr "校准"
@@ -238,12 +267,24 @@ msgstr "控制台状态"
 msgid "Context"
 msgstr "背景"
 
+msgid "Copy it now: it is stored only as a hash and cannot be shown again."
+msgstr "请立即复制：系统只保存其哈希，之后无法再次显示。"
+
 #, python-format
 msgid "Cosine %(cosine)s"
 msgstr "余弦相似度 %(cosine)s"
 
+msgid "Create account"
+msgstr "创建账户"
+
+msgid "Credential revoked."
+msgstr "凭据已吊销。"
+
 msgid "Credential token"
 msgstr "凭据令牌"
+
+msgid "Credentials"
+msgstr "凭据"
 
 msgid "Decision"
 msgstr "决定"
@@ -266,14 +307,26 @@ msgstr "送达记录"
 msgid "Delivery ledger for this session"
 msgstr "此会话的送达账本"
 
+msgid "Disable"
+msgstr "停用"
+
 msgid "Done."
 msgstr "已完成。"
+
+msgid "Download everything this account owns (JSON)"
+msgstr "下载此账户拥有的全部内容（JSON）"
 
 msgid "Duplicates, contradictions, stale sources, and expiry checks."
 msgstr "重复、矛盾、过时的来源和到期检查。"
 
+msgid "Enable"
+msgstr "启用"
+
 msgid "Evidence"
 msgstr "证据"
+
+msgid "Expires"
+msgstr "过期时间"
 
 msgid "Expires at"
 msgstr "过期时间"
@@ -345,6 +398,12 @@ msgstr "追查：版本与历史"
 msgid "Is a (comma separated)"
 msgstr "属于（is_a，逗号分隔）"
 
+msgid "Issue"
+msgstr "签发"
+
+msgid "Issue an agent credential"
+msgstr "签发智能体凭据"
+
 msgid "It stands"
 msgstr "仍然成立"
 
@@ -368,6 +427,9 @@ msgstr "标签或别名"
 
 msgid "Language"
 msgstr "语言"
+
+msgid "Last used"
+msgstr "最近使用"
 
 msgid "Later"
 msgstr "稍后"
@@ -438,6 +500,9 @@ msgstr "最可能有误的样例（所有人）"
 msgid "Must follow"
 msgstr "必须遵守"
 
+msgid "Name"
+msgstr "名称"
+
 msgid "Needs attention"
 msgstr "待处理"
 
@@ -446,6 +511,10 @@ msgstr "新定义"
 
 msgid "New label"
 msgstr "新标签"
+
+#, python-format
+msgid "New token for “%(name)s”"
+msgstr "“%(name)s”的新令牌"
 
 msgid "No active feedback yet."
 msgstr "还没有有效反馈。"
@@ -594,6 +663,9 @@ msgstr ""
 "是其他客户端，<code>unknown</code> "
 "是在开始标注调用方式之前的记录。没有返回结果、或重复了会话已问过的查询的调用，都是不必要的。没有会话的调用无法通过账本去重。<em>已使用</em>统计的是其记忆后来被标为已应用或有帮助的调用。追踪记录会被定期清理，所以较早的日子会缺失。"
 
+msgid "Permissions"
+msgstr "权限"
+
 msgid "Policy applies to writes"
 msgstr "写入受策略约束"
 
@@ -692,6 +764,9 @@ msgstr "处理记忆状况相关的工作"
 msgid "Result"
 msgstr "结果"
 
+msgid "Retire"
+msgstr "注销"
+
 msgid "Retract it"
 msgstr "撤回它"
 
@@ -715,6 +790,12 @@ msgstr "修订"
 
 msgid "Revision ID"
 msgstr "修订 ID"
+
+msgid "Revoke"
+msgstr "吊销"
+
+msgid "Rotate"
+msgstr "轮换"
 
 msgid "Run"
 msgstr "运行"
@@ -754,14 +835,24 @@ msgstr ""
 msgid "Sign in"
 msgstr "登录"
 
+msgid "Sign in with single sign-on"
+msgstr "使用单点登录"
+
 msgid "Sign out"
 msgstr "退出登录"
 
 msgid "Signals"
 msgstr "信号"
 
+#, python-format
+msgid "Signs in through %(issuer)s as %(subject)s"
+msgstr "通过 %(issuer)s 以 %(subject)s 登录"
+
 msgid "Silent"
 msgstr "无结果"
+
+msgid "Single sign-on is not configured."
+msgstr "未配置单点登录。"
 
 msgid "Source"
 msgstr "来源"
@@ -808,8 +899,14 @@ msgstr "文本"
 msgid "That is an agent credential. Sign in with a human credential."
 msgstr "这是智能体凭据。请使用人类凭据登录。"
 
+msgid "That is not a credential token. Use single sign-on."
+msgstr "这不是凭据令牌，请使用单点登录。"
+
 msgid "That token is not valid."
 msgstr "该令牌无效。"
+
+msgid "The identity provider is not reachable."
+msgstr "无法连接身份提供方。"
 
 msgid "The memories above have review tasks: <a href=\"/ui/tasks\">Tasks</a>."
 msgstr "上面的记忆都有审核任务：<a href=\"/ui/tasks\">任务</a>。"
@@ -822,6 +919,9 @@ msgstr "保留最早的那条记忆。"
 
 msgid "The same statement with a different value"
 msgstr "同一陈述，取值不同"
+
+msgid "The sign-in could not be completed. Try again."
+msgstr "无法完成登录，请重试。"
 
 #, python-format
 msgid "These %(n)s memories say the same thing"
@@ -846,11 +946,17 @@ msgid ""
 "console</a>."
 msgstr "此守护进程不需要登录。<a href=\"/ui/\">打开控制台</a>。"
 
+msgid "This identity may not use this daemon."
+msgstr "此身份无权使用本守护进程。"
+
 msgid "This prevents unrelated readers from receiving the same memories again."
 msgstr "这样可以避免无关的读者再次收到相同的记忆。"
 
 msgid "To parent"
 msgstr "新父概念"
+
+msgid "Token ends"
+msgstr "令牌尾号"
 
 msgid "Trace ID"
 msgstr "追踪 ID"
@@ -906,6 +1012,9 @@ msgstr "此会话看到了什么"
 
 msgid "What was delivered"
 msgstr "送达了什么"
+
+msgid "When"
+msgstr "时间"
 
 msgid "Why"
 msgstr "理由"
@@ -1027,6 +1136,13 @@ msgstr "情境"
 msgid "corrected"
 msgstr "已更正"
 
+#, python-format
+msgid "days (at most %(n)s)"
+msgstr "天数（最多 %(n)s）"
+
+msgid "days (optional)"
+msgstr "天数（可选）"
+
 msgid "decision"
 msgstr "决策"
 
@@ -1047,6 +1163,9 @@ msgstr "详情"
 
 msgid "directive"
 msgstr "指令"
+
+msgid "disabled"
+msgstr "已停用"
 
 msgid "distinct"
 msgstr "不同"
@@ -1085,6 +1204,9 @@ msgstr "file://host/path —— 此位置及其下级"
 #, python-format
 msgid "for “%(query)s” · %(kind)s feedback · %(at)s"
 msgstr "针对“%(query)s” · %(kind)s反馈 · %(at)s"
+
+msgid "harness (optional)"
+msgstr "运行环境（可选）"
 
 msgid "health check"
 msgstr "健康检查"
@@ -1135,12 +1257,18 @@ msgstr "模型 %(model)s，分歧 %(gap)s"
 msgid "must"
 msgstr "必须"
 
+msgid "name, e.g. claude-code"
+msgstr "名称，例如 claude-code"
+
 #, python-format
 msgid "needs op %(ops)s"
 msgstr "依赖操作 %(ops)s"
 
 msgid "never checked"
 msgstr "从未检查"
+
+msgid "new account name"
+msgstr "新账户名"
 
 msgid "new concept"
 msgstr "新概念"
@@ -1278,6 +1406,9 @@ msgstr "修订"
 #, python-format
 msgid "revision %(seq)s · confidence %(confidence)s · lifecycle %(lifecycle)s"
 msgstr "修订 %(seq)s · 置信度 %(confidence)s · 生命周期 %(lifecycle)s"
+
+msgid "revoked"
+msgstr "已吊销"
 
 #, python-format
 msgid "scheme %(scheme)s · value type %(value_type)s"

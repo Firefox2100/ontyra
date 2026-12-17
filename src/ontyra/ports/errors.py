@@ -10,3 +10,8 @@ class StoreConflictError(Exception):
 class DecisionError(Exception):
     """A decision model could not be asked or its answer could not be read. Recall falls back to
     the deterministic result when it sees this."""
+
+
+class IdentityError(Exception):
+    """An external identity could not be established: a bad or expired token, an unreachable or
+    misconfigured provider. Always means "not authenticated", never "let in"."""

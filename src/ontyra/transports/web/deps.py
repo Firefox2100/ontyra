@@ -50,6 +50,8 @@ def sessions(request: Request) -> dict[str, tuple[Principal, datetime]]:
 def _principal_key(principal: Principal) -> str:
     if principal.credential is not None and principal.credential.id is not None:
         return str(principal.credential.id)
+    if principal.user is not None and principal.user.id is not None:  # an external identity
+        return f"identity:{principal.user.id}"
     return "single-user"
 
 

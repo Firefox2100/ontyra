@@ -26,7 +26,7 @@ from ontyra.models.proposals import (
 )
 from ontyra.ports import Create, Store, StoreConflictError, Update, Write
 from ontyra.services import errors, review
-from ontyra.services.context import Caller
+from ontyra.services.context import GLOBAL_OWNER, Caller
 from ontyra.services.memory_reads import MemoryReads, anchored_under, can_review, may_review
 from ontyra.services.ontology import OntologyService
 from ontyra.services.planner import memory_writes, proposal_write
@@ -39,6 +39,7 @@ from ontyra.services.prepared import (
     PreparedRevise,
     PreparedSupersede,
 )
+from ontyra.services.quotas import Quotas
 from ontyra.services.secrets import redact_request
 from ontyra.services.validation import ProposalValidator, Validation
 
@@ -78,6 +79,7 @@ class MemoryProposals:
         *,
         on_commit: Callable[[list[RecordId]], Awaitable[object]] | None = None,
         max_attempts: int = 5,
+        quotas: Quotas | None = None,
     ) -> None:
         self.store = store
         self.policy = policy
@@ -87,6 +89,7 @@ class MemoryProposals:
         self.reads = reads
         self.on_commit = on_commit
         self.max_attempts = max_attempts
+        self.quotas = quotas
 
     async def submit(self, caller: Caller, request: ProposalRequest) -> ProposalResult:
         """Validate and decide. Commits atomically when policy allows; otherwise the proposal
@@ -121,6 +124,14 @@ class MemoryProposals:
         v = await self.validator.validate(caller, request)
         v.findings.extend(masked)
         decision, reason = self.policy.decide(caller, _summaries(v.prepared), v.findings)
+        if decision != "reject" and self.quotas is not None:
+            owner = GLOBAL_OWNER if request.space == "global" else caller.owner
+            if owner != GLOBAL_OWNER:  # the shared memory is for administrators, not an account
+                await self.quotas.memories(
+                    owner, sum(isinstance(p, PreparedAdd) for p in v.prepared)
+                )
+                if decision == "review":
+                    await self.quotas.pending(owner)
         pid = RecordId("proposal", new_id())
         now = self.now()
         # stored JSON-safe (ids as "table:id", datetimes as ISO text); parsed back on replay

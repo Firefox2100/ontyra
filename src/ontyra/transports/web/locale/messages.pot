@@ -122,6 +122,29 @@ msgstr ""
 msgid "About"
 msgstr ""
 
+msgid "Account"
+msgstr ""
+
+msgid "Account created."
+msgstr ""
+
+msgid "Account disabled."
+msgstr ""
+
+msgid "Account enabled."
+msgstr ""
+
+msgid "Account retired: disabled, credentials revoked."
+msgstr ""
+
+msgid "Accounts"
+msgstr ""
+
+msgid ""
+"Accounts exist only in multi-user mode, and this session is not signed in"
+" to one."
+msgstr ""
+
 msgid "Action"
 msgstr ""
 
@@ -170,10 +193,16 @@ msgstr ""
 msgid "Asked:"
 msgstr ""
 
+msgid "Audit trail"
+msgstr ""
+
 msgid "Back to proposal"
 msgstr ""
 
 msgid "Browse memories"
+msgstr ""
+
+msgid "By"
 msgstr ""
 
 msgid "Calibration"
@@ -223,11 +252,23 @@ msgstr ""
 msgid "Context"
 msgstr ""
 
+msgid "Copy it now: it is stored only as a hash and cannot be shown again."
+msgstr ""
+
 #, python-format
 msgid "Cosine %(cosine)s"
 msgstr ""
 
+msgid "Create account"
+msgstr ""
+
+msgid "Credential revoked."
+msgstr ""
+
 msgid "Credential token"
+msgstr ""
+
+msgid "Credentials"
 msgstr ""
 
 msgid "Decision"
@@ -251,13 +292,25 @@ msgstr ""
 msgid "Delivery ledger for this session"
 msgstr ""
 
+msgid "Disable"
+msgstr ""
+
 msgid "Done."
+msgstr ""
+
+msgid "Download everything this account owns (JSON)"
 msgstr ""
 
 msgid "Duplicates, contradictions, stale sources, and expiry checks."
 msgstr ""
 
+msgid "Enable"
+msgstr ""
+
 msgid "Evidence"
+msgstr ""
+
+msgid "Expires"
 msgstr ""
 
 msgid "Expires at"
@@ -330,6 +383,12 @@ msgstr ""
 msgid "Is a (comma separated)"
 msgstr ""
 
+msgid "Issue"
+msgstr ""
+
+msgid "Issue an agent credential"
+msgstr ""
+
 msgid "It stands"
 msgstr ""
 
@@ -352,6 +411,9 @@ msgid "Label or alias"
 msgstr ""
 
 msgid "Language"
+msgstr ""
+
+msgid "Last used"
 msgstr ""
 
 msgid "Later"
@@ -420,6 +482,9 @@ msgstr ""
 msgid "Must follow"
 msgstr ""
 
+msgid "Name"
+msgstr ""
+
 msgid "Needs attention"
 msgstr ""
 
@@ -427,6 +492,10 @@ msgid "New definition"
 msgstr ""
 
 msgid "New label"
+msgstr ""
+
+#, python-format
+msgid "New token for “%(name)s”"
 msgstr ""
 
 msgid "No active feedback yet."
@@ -572,6 +641,9 @@ msgid ""
 "or helpful. Recorded traces are pruned, so older days are missing."
 msgstr ""
 
+msgid "Permissions"
+msgstr ""
+
 msgid "Policy applies to writes"
 msgstr ""
 
@@ -670,6 +742,9 @@ msgstr ""
 msgid "Result"
 msgstr ""
 
+msgid "Retire"
+msgstr ""
+
 msgid "Retract it"
 msgstr ""
 
@@ -692,6 +767,12 @@ msgid "Revision"
 msgstr ""
 
 msgid "Revision ID"
+msgstr ""
+
+msgid "Revoke"
+msgstr ""
+
+msgid "Rotate"
 msgstr ""
 
 msgid "Run"
@@ -730,13 +811,23 @@ msgstr ""
 msgid "Sign in"
 msgstr ""
 
+msgid "Sign in with single sign-on"
+msgstr ""
+
 msgid "Sign out"
 msgstr ""
 
 msgid "Signals"
 msgstr ""
 
+#, python-format
+msgid "Signs in through %(issuer)s as %(subject)s"
+msgstr ""
+
 msgid "Silent"
+msgstr ""
+
+msgid "Single sign-on is not configured."
 msgstr ""
 
 msgid "Source"
@@ -784,7 +875,13 @@ msgstr ""
 msgid "That is an agent credential. Sign in with a human credential."
 msgstr ""
 
+msgid "That is not a credential token. Use single sign-on."
+msgstr ""
+
 msgid "That token is not valid."
+msgstr ""
+
+msgid "The identity provider is not reachable."
 msgstr ""
 
 msgid "The memories above have review tasks: <a href=\"/ui/tasks\">Tasks</a>."
@@ -797,6 +894,9 @@ msgid "The oldest memory is kept."
 msgstr ""
 
 msgid "The same statement with a different value"
+msgstr ""
+
+msgid "The sign-in could not be completed. Try again."
 msgstr ""
 
 #, python-format
@@ -822,10 +922,16 @@ msgid ""
 "console</a>."
 msgstr ""
 
+msgid "This identity may not use this daemon."
+msgstr ""
+
 msgid "This prevents unrelated readers from receiving the same memories again."
 msgstr ""
 
 msgid "To parent"
+msgstr ""
+
+msgid "Token ends"
 msgstr ""
 
 msgid "Trace ID"
@@ -881,6 +987,9 @@ msgid "What this session was shown"
 msgstr ""
 
 msgid "What was delivered"
+msgstr ""
+
+msgid "When"
 msgstr ""
 
 msgid "Why"
@@ -1003,6 +1112,13 @@ msgstr ""
 msgid "corrected"
 msgstr ""
 
+#, python-format
+msgid "days (at most %(n)s)"
+msgstr ""
+
+msgid "days (optional)"
+msgstr ""
+
 msgid "decision"
 msgstr ""
 
@@ -1022,6 +1138,9 @@ msgid "details"
 msgstr ""
 
 msgid "directive"
+msgstr ""
+
+msgid "disabled"
 msgstr ""
 
 msgid "distinct"
@@ -1060,6 +1179,9 @@ msgstr ""
 
 #, python-format
 msgid "for “%(query)s” · %(kind)s feedback · %(at)s"
+msgstr ""
+
+msgid "harness (optional)"
 msgstr ""
 
 msgid "health check"
@@ -1111,11 +1233,17 @@ msgstr ""
 msgid "must"
 msgstr ""
 
+msgid "name, e.g. claude-code"
+msgstr ""
+
 #, python-format
 msgid "needs op %(ops)s"
 msgstr ""
 
 msgid "never checked"
+msgstr ""
+
+msgid "new account name"
 msgstr ""
 
 msgid "new concept"
@@ -1253,6 +1381,9 @@ msgstr ""
 
 #, python-format
 msgid "revision %(seq)s · confidence %(confidence)s · lifecycle %(lifecycle)s"
+msgstr ""
+
+msgid "revoked"
 msgstr ""
 
 #, python-format

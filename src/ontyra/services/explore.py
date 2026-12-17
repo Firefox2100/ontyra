@@ -34,6 +34,7 @@ from ontyra.services import errors
 from ontyra.services.context import Caller
 from ontyra.services.memory import MemoryService
 from ontyra.services.ontology import OntologyService
+from ontyra.services.quotas import Quotas
 from ontyra.services.recall import Candidate, RecallService, assess
 from ontyra.services.text import coverage
 from ontyra.services.validation import rev_state_id
@@ -53,6 +54,8 @@ VERBS = [
 
 
 class ExplorationService:
+    quotas: Quotas | None = None  # set by the composition root (per-account limits)
+
     def __init__(
         self,
         store: Store,
@@ -580,6 +583,8 @@ class ExplorationService:
     # ---- overview ---------------------------------------------------------------------------
 
     async def overview(self, caller: Caller, context: RecallContext) -> Overview:
+        if self.quotas is not None:
+            self.quotas.cooldown(caller, "overview")
         ctx = await self.recall.resolve_context(context)
         docs = await self.store.docs(caller.visible_owners(), limit=10_000)
         counts = await self.store.doc_counts(caller.visible_owners())  # exact; `docs` is a sample

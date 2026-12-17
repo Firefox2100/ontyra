@@ -42,12 +42,15 @@ from ontyra.services.dedupe import (
     one_document,
     same_subject,
 )
+from ontyra.services.quotas import Quotas
 from ontyra.services.spaces import EmbeddingSpaces
 
 log = logging.getLogger(__name__)
 
 
 class ConsolidationService:
+    quotas: Quotas | None = None  # set by the composition root (per-account limits)
+
     def __init__(
         self,
         store: Store,
@@ -62,7 +65,11 @@ class ConsolidationService:
         self.comparer = comparer
         self.spaces = spaces
 
-    async def scan(self, caller: Caller, request: ScanRequest) -> ScanReport:
+    async def scan(
+        self, caller: Caller, request: ScanRequest, *, throttle: bool = True
+    ) -> ScanReport:
+        if throttle and self.quotas is not None:
+            self.quotas.cooldown(caller, "scan")
         cfg = self.settings
         docs = await self._all_docs(caller, request.kinds)
         report = ScanReport(

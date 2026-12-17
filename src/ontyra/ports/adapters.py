@@ -130,3 +130,27 @@ class PromotionGate(Protocol):
     async def check(
         self, reranker: TrainableReranker, candidate: str, previous: str
     ) -> GateVerdict: ...
+
+
+class IdentityProvider(Protocol):
+    """An OpenID Connect provider, as the daemon uses it: it checks tokens and runs the code
+    flow, it never issues anything. Every failure is an `IdentityError`."""
+
+    @property
+    def issuer(self) -> str: ...
+
+    async def verify_access_token(self, token: str) -> dict[str, Any]:
+        """The claims of a JWT access token (signature, issuer, audience, expiry checked)."""
+        ...
+
+    async def authorization_url(
+        self, *, redirect_uri: str, state: str, nonce: str, challenge: str
+    ) -> str:
+        """Where to send the browser (authorization code flow with PKCE S256)."""
+        ...
+
+    async def exchange_code(
+        self, *, code: str, redirect_uri: str, verifier: str, nonce: str
+    ) -> dict[str, Any]:
+        """Redeem the code and return the verified ID token's claims."""
+        ...

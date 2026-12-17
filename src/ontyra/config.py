@@ -6,7 +6,7 @@ Variables use the `ONTYRA_` prefix and `__` for nesting, e.g. `ONTYRA_DB__URL`.
 from __future__ import annotations
 
 import ipaddress
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, Field, SecretStr, field_validator, model_validator
@@ -234,6 +234,137 @@ class UiSettings(BaseModel):
     actor: str = "owner"
 
 
+class OidcSettings(BaseModel):
+    """External identity (`ONTYRA_AUTH__OIDC__*`, plans/37). Needs multi-user mode.
+
+    The daemon is an OIDC relying party for the console (`client_id`, `client_secret`,
+    `public_url`) and an OAuth resource server for the API and MCP (`audience`; a JWT access token
+    from `issuer`, checked against its JWKS). It never issues tokens. Admission is by `allowed`
+    rules; permissions never come from token claims (`admins` is the operator's own list).
+
+    Rule syntax (`allowed`, `admins`): `sub:<subject>`, `email:<address>`, `domain:<example.com>`
+    (verified e-mail only), `group:<name>` (from `groups_claim`). `allowed` empty refuses everyone.
+    """
+
+    issuer: str | None = None
+    client_id: str | None = None
+    client_secret: SecretStr | None = None
+    public_url: str | None = None  # this daemon's external origin: the console redirect URI base
+    audience: str | None = None  # `aud` an API access token must carry; turns on bearer JWTs
+    resource_url: str | None = None  # the MCP resource as clients see it (RFC 9728 metadata)
+    scopes: list[str] = ["openid", "email", "profile"]
+    user_claim: Literal["sub", "email", "preferred_username"] = "preferred_username"
+    groups_claim: str = "groups"
+    allowed: list[str] = []
+    admins: list[str] = []
+    auto_provision: bool = True  # an allowed subject without an account gets one (no permissions)
+    human_clients: list[str] = []  # `azp` / `client_id` values whose access tokens act as human
+    algorithms: list[str] = ["RS256", "RS384", "RS512", "PS256", "ES256", "ES384", "EdDSA"]
+    jwks_ttl_seconds: int = Field(default=3600, ge=60)
+    leeway_seconds: int = Field(default=30, ge=0, le=300)
+    timeout: float = Field(default=10.0, gt=0)
+
+    @field_validator("client_secret", mode="before")
+    @classmethod
+    def _blank_secret(cls, value: object) -> object:
+        return None if value == "" else value
+
+    @field_validator("issuer", "client_id", "public_url", "audience", "resource_url", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        return None if value == "" else value
+
+    @field_validator("allowed", "admins")
+    @classmethod
+    def _rules(cls, values: list[str]) -> list[str]:
+        for value in values:
+            kind, _, rest = value.partition(":")
+            if kind not in {"sub", "email", "domain", "group"} or not rest.strip():
+                raise ValueError(
+                    f"invalid OIDC rule {value!r}: use sub:, email:, domain: or group:"
+                )
+        return [v.strip() for v in values]
+
+    @field_validator("algorithms")
+    @classmethod
+    def _algorithms(cls, values: list[str]) -> list[str]:
+        bad = [a for a in values if a.upper().startswith("HS") or a.lower() == "none"]
+        if bad or not values:
+            raise ValueError("OIDC algorithms must be asymmetric (no none, no HS*)")
+        return values
+
+    @field_validator("issuer", "public_url", "resource_url")
+    @classmethod
+    def _url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parsed = urlparse(value)
+        secure = parsed.scheme == "https" or (
+            parsed.scheme == "http" and _is_loopback(parsed.hostname or "")
+        )
+        if not secure or not parsed.netloc or parsed.fragment or parsed.username is not None:
+            raise ValueError(f"{value!r} must be an https URL (http only on loopback)")
+        return value.rstrip("/")
+
+    @property
+    def enabled(self) -> bool:
+        return self.issuer is not None
+
+    @property
+    def console(self) -> bool:
+        return self.enabled and bool(self.client_id and self.client_secret and self.public_url)
+
+    @property
+    def bearer(self) -> bool:
+        return self.enabled and bool(self.audience)
+
+    @model_validator(mode="after")
+    def _check(self) -> OidcSettings:
+        if not self.enabled:
+            if any([self.client_id, self.audience, self.allowed, self.admins]):
+                raise ValueError("OIDC settings are set but auth.oidc.issuer is not")
+            return self
+        if self.client_id and not (self.client_secret and self.public_url):
+            raise ValueError("OIDC console login needs client_secret and public_url too")
+        if not (self.console or self.bearer):
+            raise ValueError("OIDC needs a console client (client_id...) or an audience")
+        if self.resource_url and not self.bearer:
+            raise ValueError("auth.oidc.resource_url needs auth.oidc.audience")
+        return self
+
+
+class LimitsSettings(BaseModel):
+    """Per-account resource limits (`ONTYRA_LIMITS__*`). `None` = the deployment's default:
+    unlimited locally, the values below for `ONTYRA_SERVER__DEPLOYMENT=public`; `0` = unlimited."""
+
+    max_memories: int | None = Field(default=None, ge=0)  # per owner, any status
+    max_episodes: int | None = Field(default=None, ge=0)  # per owner
+    max_pending_proposals: int | None = Field(default=None, ge=0)  # per owner, waiting
+    max_credentials: int | None = Field(default=None, ge=0)  # active per account
+    scan_cooldown_seconds: float | None = Field(default=None, ge=0)  # per owner, heavy scans
+
+    PUBLIC_DEFAULTS: ClassVar[dict[str, float]] = {
+        "max_memories": 20_000,
+        "max_episodes": 50_000,
+        "max_pending_proposals": 500,
+        "max_credentials": 20,
+        "scan_cooldown_seconds": 30,
+    }
+
+    def resolved(self, public: bool) -> LimitsSettings:
+        values: dict[str, Any] = {}
+        for name in type(self).model_fields:
+            value = getattr(self, name)
+            if value is None and public:
+                value = self.PUBLIC_DEFAULTS[name]
+            values[name] = value
+        return LimitsSettings(**values)
+
+    def cap(self, name: str) -> int:
+        """The limit as a number; 0 means none."""
+        return int(getattr(self, name) or 0)
+
+
 class AuthSettings(BaseModel):
     """Authentication. Off by default (loopback use).
 
@@ -254,6 +385,10 @@ class AuthSettings(BaseModel):
     ui_session_hours: int = 12
     ui_cookie_secure: bool | None = None
     ui_allowed_origins: list[str] = []
+    oidc: OidcSettings = OidcSettings()
+    credential_max_days: int = Field(default=0, ge=0)  # 0: credentials may be issued without expiry
+    audit_retention_days: int = Field(default=365, ge=1)
+    docs: bool | None = None  # serve /docs, /redoc, /openapi.json (default: not when public)
 
     @field_validator("token", "admin_token", "agent_token", mode="before")
     @classmethod
@@ -281,8 +416,17 @@ class AuthSettings(BaseModel):
 
     @model_validator(mode="after")
     def _check(self) -> AuthSettings:
-        if self.multi_user and self.admin_token is None:
-            raise ValueError("multi-user mode needs ONTYRA_AUTH__ADMIN_TOKEN (the bootstrap admin)")
+        if self.oidc.enabled and not self.multi_user:
+            raise ValueError("OIDC needs multi-user mode (ONTYRA_AUTH__MULTI_USER)")
+        if (
+            self.multi_user
+            and self.admin_token is None
+            and not (self.oidc.enabled and self.oidc.admins)
+        ):
+            raise ValueError(
+                "multi-user mode needs ONTYRA_AUTH__ADMIN_TOKEN (the bootstrap admin), or OIDC "
+                "with ONTYRA_AUTH__OIDC__ADMINS naming who administers"
+            )
         if self.agent_token is not None:
             if self.multi_user:
                 raise ValueError(
@@ -346,6 +490,7 @@ class Settings(BaseSettings):
     mcp: McpSettings = McpSettings()
     ui: UiSettings = UiSettings()
     auth: AuthSettings = AuthSettings()
+    limits: LimitsSettings = LimitsSettings()
     backup: BackupSettings = BackupSettings()
     log_level: str = "INFO"
 
@@ -377,7 +522,30 @@ class Settings(BaseSettings):
                 raise ValueError("a public UI requires ONTYRA_AUTH__UI_ALLOWED_ORIGINS")
             if self.ui.enabled and self.auth.ui_cookie_secure is False:
                 raise ValueError("a public UI cannot disable secure session cookies")
+            if self.rerank.pool == "all" or self.rerank.live:
+                raise ValueError(
+                    "a public deployment cannot train the reranker on everyone's feedback "
+                    "(ONTYRA_RERANK__POOL=all / ONTYRA_RERANK__LIVE): one account could poison "
+                    "or leak into another's ranking"
+                )
+            admin = self.auth.admin_token
+            if admin is not None and len(set(admin.get_secret_value())) < 12:
+                raise ValueError(
+                    "ONTYRA_AUTH__ADMIN_TOKEN is too regular for a public deployment: use "
+                    "random characters (for example `openssl rand -base64 36`)"
+                )
         return self
+
+    @model_validator(mode="after")
+    def _resolve_limits(self) -> Settings:
+        self.limits = self.limits.resolved(self.server.deployment == "public")
+        return self
+
+    @property
+    def serve_docs(self) -> bool:
+        if self.auth.docs is not None:
+            return self.auth.docs
+        return self.server.deployment != "public"
 
     @property
     def ui_cookie_secure(self) -> bool:

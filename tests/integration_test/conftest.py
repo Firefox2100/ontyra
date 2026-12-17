@@ -166,6 +166,9 @@ class TickClock:
         self._t += timedelta(seconds=1)
         return self._t
 
+    def advance(self, delta: timedelta) -> None:
+        self._t += delta
+
 
 @pytest.fixture
 def clock() -> TickClock:

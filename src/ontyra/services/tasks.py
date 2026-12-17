@@ -36,6 +36,7 @@ from ontyra.services.context import GLOBAL_OWNER, Caller
 from ontyra.services.indexing import doc_id
 from ontyra.services.memory import MemoryService
 from ontyra.services.ontology import OntologyService
+from ontyra.services.quotas import Quotas
 
 CHOICES: dict[TaskKind, list[str]] = {
     "consolidate": ["merge", "distinct", "defer"],
@@ -154,6 +155,8 @@ def refinement_card(
 
 
 class TaskService:
+    quotas: Quotas | None = None  # set by the composition root (per-account limits)
+
     def __init__(
         self,
         store: Store,
@@ -199,8 +202,10 @@ class TaskService:
 
     async def detect(self, caller: Caller) -> DetectReport:
         """Scan for duplicates and updates, queue what is new, close what no longer applies."""
+        if self.quotas is not None:
+            self.quotas.cooldown(caller, "detect")
         report = DetectReport()
-        scan = await self.consolidation.scan(caller, ScanRequest())
+        scan = await self.consolidation.scan(caller, ScanRequest(), throttle=False)
         report.model_errors = scan.model_errors
         now = self.now()
         writes: list[Create] = []

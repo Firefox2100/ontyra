@@ -39,3 +39,15 @@ class AuthenticationError(ServiceError):
 
 class PermissionDeniedError(ServiceError):
     """The caller is known but may not do this."""
+
+
+class RateLimitedError(ServiceError):
+    """Too much, too soon: a limit on the account's use (HTTP 429)."""
+
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+class QuotaExceededError(ServiceError):
+    """An account is at its limit (HTTP 429): memories, episodes, credentials..."""

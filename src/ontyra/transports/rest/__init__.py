@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, FastAPI
 
 from ontyra import __version__
-from ontyra.transports.auth import AuthMiddleware
+from ontyra.transports.auth import AuthMiddleware, OAuthResource
 from ontyra.transports.limits import BodyLimitMiddleware
 from ontyra.transports.rest.deps import Services
 from ontyra.transports.rest.errors import install_error_handlers
@@ -38,6 +38,9 @@ def create_app(
     ui_cookie_secure: bool = False,
     ui_allowed_origins: Sequence[str] = (),
     max_body_bytes: int = 0,
+    oauth: OAuthResource | None = None,
+    ui_oidc_url: str | None = None,
+    docs: bool = True,
 ) -> FastAPI:
     """Build the application.
 
@@ -56,7 +59,15 @@ def create_app(
                 await stack.enter_async_context(mounted.router.lifespan_context(mounted))
             yield
 
-    app = FastAPI(title="Ontyra", version=__version__, description=DESCRIPTION, lifespan=lifespan)
+    app = FastAPI(
+        title="Ontyra",
+        version=__version__,
+        description=DESCRIPTION,
+        lifespan=lifespan,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
     if services is not None:
         app.state.services = services
     if ui_actor:
@@ -64,6 +75,8 @@ def create_app(
     app.state.ui_session_hours = ui_session_hours
     app.state.ui_cookie_secure = ui_cookie_secure
     app.state.ui_allowed_origins = set(ui_allowed_origins)
+    app.state.oauth = oauth
+    app.state.ui_oidc_url = ui_oidc_url
     app.add_middleware(AuthMiddleware)
     app.add_middleware(BodyLimitMiddleware, max_bytes=max_body_bytes)  # outermost: checked first
     install_error_handlers(app)

@@ -40,6 +40,10 @@ class Store(Protocol):
         """Records matching equality/IN filters and an optional OR equality group."""
         ...
 
+    async def count(self, table: str, where: Mapping[str, Any] | None = None) -> int:
+        """How many records of a table match equality filters."""
+        ...
+
     async def revisions(self, memory: RecordId) -> list[Record]:
         """Every revision of a memory, oldest first."""
         ...

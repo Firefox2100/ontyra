@@ -44,3 +44,12 @@ def install_error_handlers(app: FastAPI) -> None:
             content={"detail": str(exc)},
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    @app.exception_handler(errors.RateLimitedError)
+    async def _rate_limited(_: Request, exc: errors.RateLimitedError) -> JSONResponse:
+        headers = {"Retry-After": str(max(1, round(exc.retry_after)))} if exc.retry_after else {}
+        return JSONResponse(status_code=429, content={"detail": str(exc)}, headers=headers)
+
+    @app.exception_handler(errors.QuotaExceededError)
+    async def _quota(_: Request, exc: errors.QuotaExceededError) -> JSONResponse:
+        return _json(429, str(exc))

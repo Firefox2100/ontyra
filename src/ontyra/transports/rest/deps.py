@@ -8,8 +8,10 @@ from typing import Annotated, Literal, Protocol
 from fastapi import Depends, Header, Request
 
 from ontyra.services import (
+    AccountExport,
     ActorService,
     AnchorService,
+    AuditService,
     AuthService,
     Caller,
     ConsolidationService,
@@ -17,6 +19,7 @@ from ontyra.services import (
     FeedbackReviewService,
     FeedbackService,
     MemoryService,
+    OidcService,
     OntologyChangeService,
     OntologyService,
     RecallService,
@@ -36,6 +39,15 @@ class Services(Protocol):
 
     @property
     def auth(self) -> AuthService: ...
+
+    @property
+    def audit(self) -> AuditService: ...
+
+    @property
+    def oidc(self) -> OidcService | None: ...
+
+    @property
+    def account_export(self) -> AccountExport: ...
 
     @property
     def actors(self) -> ActorService: ...
@@ -251,3 +263,12 @@ async def require_admin(caller: CallerDep) -> Caller:
 
 
 AdminDep = Annotated[Caller, Depends(require_admin)]
+
+
+async def require_human(caller: CallerDep) -> Caller:
+    if caller.actor.kind != "human" or caller.account is None:
+        raise errors.PermissionDeniedError("this needs a human credential of an account")
+    return caller
+
+
+HumanDep = Annotated[Caller, Depends(require_human)]

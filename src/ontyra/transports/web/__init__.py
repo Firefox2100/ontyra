@@ -11,6 +11,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from ontyra.transports.web.routers import (
+    account,
     deliveries,
     feedback,
     home,
@@ -33,6 +34,7 @@ ROUTERS: list[APIRouter] = [
     deliveries.router,
     ontology.router,
     recall.router,
+    account.router,
     session.router,
 ]
 

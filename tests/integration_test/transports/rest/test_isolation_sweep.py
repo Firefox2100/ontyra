@@ -67,6 +67,7 @@ EXEMPT = (
     "/v1/resources",
     "/v1/ontology",
     "/v1/admin",
+    "/v1/account",  # the caller's own account only: see test_account_api for the cross-account checks
     "/v1/episodes",
     "/v1/tasks/detect",
     "/v1/reranker/train",

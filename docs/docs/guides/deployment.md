@@ -19,7 +19,8 @@ The image itself listens on loopback by default. For bridge networking, explicit
 `ONTYRA_SERVER__HOST=0.0.0.0` and publish the host port on `127.0.0.1`. When running without
 authentication, also set `ONTYRA_SERVER__ALLOW_OPEN_NON_LOOPBACK=true`. For an internet-facing reverse
 proxy deployment, use `ONTYRA_SERVER__DEPLOYMENT=public` and the multi-user settings described in
-[Authentication and accounts](./authentication.md).
+[Authentication and accounts](./authentication.md), which also covers single sign-on, MCP OAuth,
+per-account limits and the audit trail.
 
 The daemon refuses a request body above `ONTYRA_SERVER__MAX_BODY_BYTES` (default 2 MiB, `0` turns it
 off) with `413`, and the request models cap text length and the number of operations in a proposal

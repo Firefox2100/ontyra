@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Account") }}{% endblock %}
+{% block body %}
+<h1>{{ _("Account") }}</h1>
+{% if note %}<div class="card small">{{ note }}</div>{% endif %}
+{% if not accounts %}
+<p class="muted">{{ _("Accounts exist only in multi-user mode, and this session is not signed in to one.") }}</p>
+{% else %}
+{% if issued %}
+<div class="card" style="border-color:var(--warn)">
+  <b>{% trans name=issued.name %}New token for “{{ name }}”{% endtrans %}</b>
+  <p class="small">{{ _("Copy it now: it is stored only as a hash and cannot be shown again.") }}</p>
+  <pre>{{ issued.token }}</pre>
+</div>
+{% endif %}
+<div class="card">
+  <div class="row"><b>{{ user.name }}</b>
+    {% for p in user.permissions %}<span class="tag ok">{{ p }}</span>{% endfor %}
+    {% if user.disabled %}<span class="tag must">{{ _("disabled") }}</span>{% endif %}
+    <a class="muted small" href="/ui/account/export" style="margin-left:auto">{{ _("Download everything this account owns (JSON)") }}</a></div>
+  {% for i in identities %}<div class="small muted">{% trans issuer=i.issuer, subject=i.subject %}Signs in through {{ issuer }} as {{ subject }}{% endtrans %}</div>{% endfor %}
+</div>
+
+<h2>{{ _("Credentials") }}</h2>
+<table>
+  <tr><th>{{ _("Name") }}</th><th>{{ _("Kind") }}</th><th>{{ _("Token ends") }}</th><th>{{ _("Last used") }}</th><th>{{ _("Expires") }}</th><th></th></tr>
+  {% for c in credentials %}
+  <tr><td>{{ c.name }}{% if c.harness %} <span class="muted small">({{ c.harness }})</span>{% endif %}</td>
+    <td><span class="tag">{{ label(c.kind) }}</span></td>
+    <td><code>…{{ c.token_hint }}</code></td>
+    <td class="small">{{ c.last_used_at.isoformat()[:16] if c.last_used_at else "-" }}</td>
+    <td class="small">{{ c.expires_at.isoformat()[:10] if c.expires_at else "-" }}</td>
+    <td>{% if c.revoked_at %}<span class="tag must">{{ _("revoked") }}</span>{% else %}
+      <form class="inline" method="post" action="/ui/account/credentials/{{ c.id.id }}/rotate"><button>{{ _("Rotate") }}</button></form>
+      <form class="inline" method="post" action="/ui/account/credentials/{{ c.id.id }}/revoke"><button class="no">{{ _("Revoke") }}</button></form>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+<h3>{{ _("Issue an agent credential") }}</h3>
+<form class="row" method="post" action="/ui/account/credentials">
+  <input type="text" name="name" placeholder="{{ _('name, e.g. claude-code') }}" required pattern="[a-z0-9][a-z0-9_-]{0,31}">
+  <input type="text" name="harness" placeholder="{{ _('harness (optional)') }}">
+  <input type="text" name="days" placeholder="{% if max_days %}{% trans n=max_days %}days (at most {{ n }}){% endtrans %}{% else %}{{ _('days (optional)') }}{% endif %}" size="14">
+  <button class="go">{{ _("Issue") }}</button>
+</form>
+
+{% if admin %}
+<h2>{{ _("Accounts") }}</h2>
+<table>
+  <tr><th>{{ _("Name") }}</th><th>{{ _("Permissions") }}</th><th></th></tr>
+  {% for u in users %}
+  <tr><td>{{ u.name }}{% if u.disabled %} <span class="tag must">{{ _("disabled") }}</span>{% endif %}</td>
+    <td>{% for p in u.permissions %}<span class="tag ok">{{ p }}</span> {% endfor %}</td>
+    <td>{% if u.name != 'admin' %}
+      {% if u.disabled %}<form class="inline" method="post" action="/ui/account/users/{{ u.name }}/enable"><button>{{ _("Enable") }}</button></form>
+      {% else %}<form class="inline" method="post" action="/ui/account/users/{{ u.name }}/disable"><button>{{ _("Disable") }}</button></form>{% endif %}
+      <form class="inline" method="post" action="/ui/account/users/{{ u.name }}/retire"><button class="no">{{ _("Retire") }}</button></form>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+<form class="row" method="post" action="/ui/account/users" style="margin-top:12px">
+  <input type="text" name="name" placeholder="{{ _('new account name') }}" required pattern="[a-z0-9][a-z0-9_-]{0,31}">
+  <button class="go">{{ _("Create account") }}</button>
+</form>
+
+<h2>{{ _("Audit trail") }}</h2>
+<table>
+  <tr><th>{{ _("When") }}</th><th>{{ _("Action") }}</th><th>{{ _("By") }}</th><th>{{ _("Target") }}</th></tr>
+  {% for e in audit %}
+  <tr><td class="small">{{ e.at.isoformat()[:19] }}</td><td>{{ e.action }}{% if e.outcome != 'ok' %} <span class="tag must">{{ e.outcome }}</span>{% endif %}</td><td>{{ e.by_user or "-" }}</td><td class="break-anywhere">{{ e.target or "-" }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endif %}
+{% endblock %}

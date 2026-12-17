@@ -155,6 +155,19 @@ class SurrealStore:
         rows = (await self.db.query(sql, params))[0]
         return [_model(table).model_validate(decode(r)) for r in rows]
 
+    async def count(self, table: str, where: Mapping[str, Any] | None = None) -> int:
+        _ident(table)
+        params: dict[str, Any] = {}
+        clauses: list[str] = []
+        for n, (key, value) in enumerate((where or {}).items()):
+            params[f"w{n}"] = value
+            clauses.append(f"{_ident(key)} = $w{n}")
+        sql = f"SELECT count() AS n FROM {table}"
+        if clauses:
+            sql += " WHERE " + " AND ".join(clauses)
+        rows = (await self.db.query(sql + " GROUP ALL", params))[0]
+        return int(rows[0]["n"]) if rows else 0
+
     async def revisions(self, memory: RecordId) -> list[Record]:
         mem = await self.get(memory)
         if not isinstance(mem, Memory):

@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from ontyra.transports.rest.routers import (
+    account,
     admin,
     concepts,
     consolidation,
@@ -12,6 +13,7 @@ from ontyra.transports.rest.routers import (
     feedback,
     health,
     memories,
+    oauth,
     ontology_changes,
     proposals,
     recall,
@@ -40,7 +42,8 @@ VERSIONED: list[APIRouter] = [
     sources.router,
     vetting.router,
     admin.router,
+    account.router,
 ]
-UNVERSIONED: list[APIRouter] = [health.router]
+UNVERSIONED: list[APIRouter] = [health.router, oauth.router]
 
 __all__ = ["UNVERSIONED", "VERSIONED"]

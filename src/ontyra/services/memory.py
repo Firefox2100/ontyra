@@ -35,6 +35,7 @@ from ontyra.services.memory_proposals import MemoryProposals
 from ontyra.services.memory_reads import MemoryReads
 from ontyra.services.ontology import OntologyService
 from ontyra.services.policy import PolicyEngine
+from ontyra.services.quotas import Quotas
 from ontyra.services.validation import ProposalValidator
 from ontyra.services.views import History, MemoryView
 
@@ -51,6 +52,7 @@ class MemoryService:
         on_commit: Callable[[list[RecordId]], Awaitable[object]] | None = None,
         max_attempts: int = 5,
         episodes: EpisodeSettings | None = None,
+        quotas: Quotas | None = None,
     ) -> None:
         self.store = store
         self.policy = policy
@@ -63,7 +65,7 @@ class MemoryService:
         self.validator = ProposalValidator(store, now, ontology, anchors, self.episodes)
         # The collaborators read the clock through the facade so a caller that swaps
         # `memory.now` (tests advance it) moves theirs too.
-        self._episode_log = MemoryEpisodes(store, lambda: self.now(), self.episodes)
+        self._episode_log = MemoryEpisodes(store, lambda: self.now(), self.episodes, quotas=quotas)
         self._reads = MemoryReads(store, anchors)
         self._proposals = MemoryProposals(
             store,
@@ -74,6 +76,7 @@ class MemoryService:
             self._reads,
             on_commit=on_commit,
             max_attempts=max_attempts,
+            quotas=quotas,
         )
 
     @property

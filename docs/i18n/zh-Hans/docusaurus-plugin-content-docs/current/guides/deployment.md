@@ -13,7 +13,7 @@ docker compose up -d            # 拉取与此检出版本相同的 firefox2100/
 curl -s localhost:8787/health
 ```
 
-镜像本身默认监听回环地址。若使用桥接网络，请显式设置 `ONTYRA_SERVER__HOST=0.0.0.0`，并把宿主机端口发布在 `127.0.0.1` 上。在不启用认证的情况下运行时，还要设置 `ONTYRA_SERVER__ALLOW_OPEN_NON_LOOPBACK=true`。面向互联网的反向代理部署，请使用 `ONTYRA_SERVER__DEPLOYMENT=public` 以及[认证与账户](./authentication.md)中描述的多用户设置。
+镜像本身默认监听回环地址。若使用桥接网络，请显式设置 `ONTYRA_SERVER__HOST=0.0.0.0`，并把宿主机端口发布在 `127.0.0.1` 上。在不启用认证的情况下运行时，还要设置 `ONTYRA_SERVER__ALLOW_OPEN_NON_LOOPBACK=true`。面向互联网的反向代理部署，请使用 `ONTYRA_SERVER__DEPLOYMENT=public` 以及[认证与账户](./authentication.md)中描述的多用户设置；那里还介绍了单点登录、MCP OAuth、每账户限额和审计记录。
 
 Ontyra 会拒绝超过 `ONTYRA_SERVER__MAX_BODY_BYTES` 的请求体并返回 `413`。默认上限为 2 MiB，设为 `0` 可关闭该限制。请求模型还会限制文本长度和单个提案中的操作数量，上限为 100。反向代理仍应设置请求体大小、请求速率和连接数限制，这些属于边缘层的安全职责。
 
