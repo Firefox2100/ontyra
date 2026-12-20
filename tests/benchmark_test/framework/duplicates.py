@@ -51,9 +51,7 @@ def corroboration_pairs(world: World) -> set[tuple[str, str]]:
 def sibling_pairs(world: World) -> set[tuple[str, str]]:
     """Every pair of rows from one sibling family (the rest of its table, not only the first row)."""
     siblings = {
-        (min(m.key, m.sibling_of), max(m.key, m.sibling_of))
-        for m in world.memories
-        if m.sibling_of
+        (min(m.key, m.sibling_of), max(m.key, m.sibling_of)) for m in world.memories if m.sibling_of
     }
     by_origin: dict[str, list[str]] = {}
     for m in world.memories:

@@ -30,6 +30,7 @@ tests/decision_test/results/*
 .uv-cache/
 pytest-of-*/
 .tmp-probe/
+.benchmark-data/
 **/.impeccable/
 DESIGN.md
 PRODUCT.md

@@ -188,9 +188,7 @@ def score_step(
         if not isinstance(steps, list):
             out.problems.append(f"{key}: no procedure steps returned")
             continue
-        rendered = [
-            s.get("text", "") if isinstance(s, dict) else str(s) for s in steps
-        ]
+        rendered = [s.get("text", "") if isinstance(s, dict) else str(s) for s in steps]
         position = -1
         for text in texts:
             found = next(

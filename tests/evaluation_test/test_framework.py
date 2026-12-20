@@ -15,7 +15,7 @@ from evaluation_test.framework.models import (
     ToolCase,
     WriteCase,
 )
-from evaluation_test.framework.results import summarise
+from evaluation_test.framework.results import ResultCheckpoint, summarise
 from evaluation_test.framework.run import (
     presentation_messages,
     run_decision_case,
@@ -208,6 +208,31 @@ def test_summarise_counts_per_variant_and_tag() -> None:
     assert out["a"]["passed"] == 1 and out["a"]["cases"] == 2
     assert out["a"]["by_tag"]["x"] == {"passed": 1, "cases": 2}
     assert out["b"]["by_tag"]["y"] == {"passed": 1, "cases": 1}
+
+
+def test_result_checkpoint_persists_and_resumes_completed_cases(tmp_path) -> None:
+    first = ResultCheckpoint("area", "run", {"model": "m"}, tmp_path)
+    first.add_case(
+        "one",
+        [
+            {"id": "one", "variant": "a", "passed": True},
+            {"id": "one", "variant": "b", "passed": False},
+        ],
+    )
+    partial = json.loads(first.path.read_text(encoding="utf-8"))
+    assert partial["status"] == "running"
+    assert partial["completed_case_ids"] == ["one"]
+    assert partial["summary"]["a"] == {"passed": 1, "cases": 1, "by_tag": {}}
+
+    resumed = ResultCheckpoint("area", "run", {"model": "m"}, tmp_path)
+    assert resumed.completed == {"one"}
+    resumed.add_case("one", [{"id": "one", "variant": "a", "passed": False}])
+    resumed.add_case("two", [{"id": "two", "variant": "a", "passed": True}])
+    path = resumed.finish()
+    complete = json.loads(path.read_text(encoding="utf-8"))
+    assert complete["status"] == "complete"
+    assert complete["completed_cases"] == 2
+    assert len(complete["rows"]) == 3
 
 
 async def test_the_tool_runner_scores_the_first_call_and_executes_nothing() -> None:

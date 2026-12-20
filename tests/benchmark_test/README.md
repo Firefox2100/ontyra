@@ -120,6 +120,32 @@ call on purpose, to measure the lexical fallback path without a model service.
 Rule: do not tune a threshold from unlabelled data; add a labelled case first, tune on
 `tune`, confirm on `holdout`.
 
+## Portfolio coverage
+
+The executable suites are indexed by a shared evidence-to-action catalogue
+(`framework/coverage.py`). It records stages (`observe`, `retain`, `organize`, `retrieve`,
+`deliver`, `use`, `act`, `learn`, `govern`), authority, source type and failure targets without
+forcing unlike scorers into one aggregate number. Print the current matrix with:
+
+```
+PYTHONPATH=tests uv run python -m benchmark_test.coverage
+```
+
+`test_coverage.py` guards the portfolio shape and holdout presence. External public datasets live
+under `tests/external_benchmark_test`; they are downloaded separately and never folded into the
+synthetic regression score. This keeps source/license differences and oracle assumptions visible.
+
+`test_journeys.py` complements the static cases with mutation sequences: source retraction and
+derived-memory invalidation, scoped forgetting, and concurrent revisions. Each journey records
+checks against the stage where an invariant should hold. `test_evolution_gate.py` exercises the
+paired candidate-versus-control gate used for retrainable components: repeated observations must
+be stable, target improvements are reported, and high-risk regressions block promotion.
+
+```
+uv run pytest tests/benchmark_test/test_journeys.py -s
+uv run pytest tests/benchmark_test/test_evolution_gate.py
+```
+
 ## Decision model in a profile
 
 A profile can enable the decision model like any other setting: `"decision": {"provider":

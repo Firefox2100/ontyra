@@ -50,7 +50,10 @@ def abstention_summary(outcomes: list[tuple[Case, list[StepScore]]]) -> dict[str
             cell["matched"] += int(scored.abstain == step.abstain)
             seen = scored.abstain or "none"
             actual[seen] = actual.get(seen, 0) + 1
-    return {"by_expected": dict(sorted(by_expected.items())), "actual": dict(sorted(actual.items()))}
+    return {
+        "by_expected": dict(sorted(by_expected.items())),
+        "actual": dict(sorted(actual.items())),
+    }
 
 
 def summarise(outcomes: list[tuple[Case, list[StepScore]]]) -> dict[str, Any]:
