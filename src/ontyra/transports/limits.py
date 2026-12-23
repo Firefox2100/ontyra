@@ -8,6 +8,7 @@ or a misconfigured proxy cannot make it buffer an unbounded request. Pure ASGI: 
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import MutableMapping
 from typing import Any
 
@@ -18,13 +19,24 @@ class BodyTooLarge(Exception):
     pass
 
 
+_UPLOAD = re.compile(r"/v1/documents(/[^/]+/versions)?")
+
+
 class BodyLimitMiddleware:
-    def __init__(self, app: Any, max_bytes: int) -> None:
+    def __init__(self, app: Any, max_bytes: int, upload_bytes: int = 0) -> None:
         self.app = app
         self.max_bytes = max_bytes
+        self.upload_bytes = upload_bytes  # document uploads carry a whole file
 
     async def __call__(self, scope: Scope, receive: Any, send: Any) -> None:
-        if scope["type"] != "http" or self.max_bytes <= 0:
+        limit = self.max_bytes
+        if (
+            scope["type"] == "http"
+            and scope.get("method") == "POST"
+            and _UPLOAD.fullmatch(scope.get("path", ""))
+        ):
+            limit = max(limit, self.upload_bytes) if limit > 0 else limit
+        if scope["type"] != "http" or limit <= 0:
             await self.app(scope, receive, send)
             return
         for key, value in scope.get("headers", []):
@@ -33,8 +45,8 @@ class BodyLimitMiddleware:
                     declared = int(value)
                 except ValueError:
                     declared = 0
-                if declared > self.max_bytes:
-                    await self._refuse(send)
+                if declared > limit:
+                    await self._refuse(send, limit)
                     return
         seen = 0
         started = False
@@ -44,7 +56,7 @@ class BodyLimitMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 seen += len(message.get("body", b""))
-                if seen > self.max_bytes:
+                if seen > limit:
                     raise BodyTooLarge
             return message
 
@@ -57,10 +69,10 @@ class BodyLimitMiddleware:
             await self.app(scope, counted, tracked)
         except BodyTooLarge:
             if not started:
-                await self._refuse(send)
+                await self._refuse(send, limit)
 
-    async def _refuse(self, send: Any) -> None:
-        body = json.dumps({"detail": f"request body over {self.max_bytes} bytes"}).encode()
+    async def _refuse(self, send: Any, limit: int) -> None:
+        body = json.dumps({"detail": f"request body over {limit} bytes"}).encode()
         await send(
             {
                 "type": "http.response.start",

@@ -43,6 +43,16 @@ class Quotas:
                 f"{cap} proposals are already waiting for review; review or withdraw some first"
             )
 
+    async def document_bytes(self, owner: RecordId, adding: int) -> None:
+        cap = self.limits.max_document_bytes
+        if not cap:
+            return
+        versions = await self.store.select("document_version", {"owner": owner}, limit=None)
+        if sum(getattr(v, "size", 0) for v in versions) + adding > cap:
+            raise errors.QuotaExceededError(
+                f"this account is at its limit of {cap} bytes of documents; delete some first"
+            )
+
     async def grants(self, owner: RecordId) -> None:
         cap = self.limits.max_grants
         if cap and await self.store.count("memory_read_grant", {"owner": owner}) >= cap:

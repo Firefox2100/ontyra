@@ -8,12 +8,12 @@ from dataclasses import dataclass
 from importlib.resources import files
 from typing import Any, cast
 
-from ontyra_ingest.config import Settings
-from ontyra_ingest.models import Candidate, Chunk
+from ontyra_ingest_core.models import Candidate, Chunk
+from ontyra_ingest_core.options import Options
 
 
 def prompt(name: str) -> str:
-    return files("ontyra_ingest").joinpath("prompts", f"{name}.md").read_text(encoding="utf-8")
+    return files("ontyra_ingest_core").joinpath("prompts", f"{name}.md").read_text(encoding="utf-8")
 
 
 def _s(value: Any) -> str:
@@ -26,7 +26,7 @@ def _items(payload: Any, key: str) -> list[dict[str, Any]]:
     return [cast(dict[str, Any], r) for r in rows if isinstance(r, dict)]
 
 
-def claims(payload: Any, settings: Settings) -> list[Candidate]:
+def claims(payload: Any, settings: Options) -> list[Candidate]:
     out: list[Candidate] = []
     for row in _items(payload, "claims"):
         text, quote = _s(row.get("text")), _s(row.get("quote"))
@@ -44,7 +44,7 @@ def claims(payload: Any, settings: Settings) -> list[Candidate]:
     return out
 
 
-def datasets(payload: Any, settings: Settings) -> list[Candidate]:
+def datasets(payload: Any, settings: Options) -> list[Candidate]:
     out: list[Candidate] = []
     for row in _items(payload, "datasets"):
         name, quote = _s(row.get("name")), _s(row.get("quote"))
@@ -76,7 +76,7 @@ def datasets(payload: Any, settings: Settings) -> list[Candidate]:
 class Profile:
     name: str
     system: str
-    read: Callable[[Any, Settings], list[Candidate]]
+    read: Callable[[Any, Options], list[Candidate]]
 
     def user(self, chunk: Chunk, title: str | None) -> str:
         head: list[str] = []

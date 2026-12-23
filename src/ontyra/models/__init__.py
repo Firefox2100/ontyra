@@ -3,6 +3,7 @@
 from ontyra.models import auth as auth
 from ontyra.models import consolidation as consolidation
 from ontyra.models import core as core  # importing registers tables and kinds
+from ontyra.models import documents as documents
 from ontyra.models import feedback as feedback
 from ontyra.models import kinds as kinds
 from ontyra.models import ontology as ontology

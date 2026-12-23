@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from ontyra_ingest.models import Block, Chunk
+from ontyra_ingest_core.models import Block, Chunk
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 

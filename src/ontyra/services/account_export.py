@@ -16,7 +16,15 @@ from ontyra.models.core import Credential, Identity, Memory, User
 from ontyra.ports import Store
 
 LIMIT = 50_000
-OWNED_TABLES = ("proposal", "episode", "feedback", "source_check", "task")
+OWNED_TABLES = (
+    "proposal",
+    "episode",
+    "feedback",
+    "source_check",
+    "task",
+    "document",
+    "document_version",
+)
 
 
 class AccountExport:

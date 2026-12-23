@@ -2414,6 +2414,113 @@
    "events": {},
    "cleanup": []
   },
+  "document": {
+   "define": "DEFINE TABLE OVERWRITE document SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON document TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "title": {
+     "ddl": "DEFINE FIELD OVERWRITE title ON document TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "latest": {
+     "ddl": "DEFINE FIELD OVERWRITE latest ON document TYPE int",
+     "type": "int",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON document TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "created_by": {
+     "ddl": "DEFINE FIELD OVERWRITE created_by ON document TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "document_owner_idx": "DEFINE INDEX OVERWRITE document_owner_idx ON document FIELDS owner"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "document_version": {
+   "define": "DEFINE TABLE OVERWRITE document_version SCHEMAFULL",
+   "fields": {
+    "document": {
+     "ddl": "DEFINE FIELD OVERWRITE document ON document_version TYPE record<document>",
+     "type": "record<document>",
+     "default": null,
+     "readonly": false
+    },
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON document_version TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "seq": {
+     "ddl": "DEFINE FIELD OVERWRITE seq ON document_version TYPE int",
+     "type": "int",
+     "default": null,
+     "readonly": false
+    },
+    "digest": {
+     "ddl": "DEFINE FIELD OVERWRITE digest ON document_version TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "size": {
+     "ddl": "DEFINE FIELD OVERWRITE size ON document_version TYPE int",
+     "type": "int",
+     "default": null,
+     "readonly": false
+    },
+    "media_type": {
+     "ddl": "DEFINE FIELD OVERWRITE media_type ON document_version TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "filename": {
+     "ddl": "DEFINE FIELD OVERWRITE filename ON document_version TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON document_version TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "created_by": {
+     "ddl": "DEFINE FIELD OVERWRITE created_by ON document_version TYPE record<actor>",
+     "type": "record<actor>",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "document_version_document_idx": "DEFINE INDEX OVERWRITE document_version_document_idx ON document_version FIELDS document",
+    "document_version_owner_idx": "DEFINE INDEX OVERWRITE document_version_owner_idx ON document_version FIELDS owner"
+   },
+   "events": {},
+   "cleanup": [
+    "REMOVE EVENT IF EXISTS document_version_no_delete ON TABLE document_version"
+   ]
+  },
   "feedback": {
    "define": "DEFINE TABLE OVERWRITE feedback SCHEMAFULL",
    "fields": {

@@ -7,10 +7,10 @@ from typing import Any
 import pytest
 from conftest import FakeDaemon
 
-from ontyra_ingest.config import Settings
-from ontyra_ingest.daemon import Daemon
-from ontyra_ingest.llm import Llm
-from ontyra_ingest.pipeline import Pipeline
+from ontyra_ingest_core.daemon import Daemon
+from ontyra_ingest_core.llm import Llm
+from ontyra_ingest_core.options import Options
+from ontyra_ingest_core.pipeline import Pipeline
 
 DOC = """# Widgets
 
@@ -83,7 +83,7 @@ def answer(calls: list[str]) -> Callable[[str, str], Any]:
 
 
 async def test_ingest_grounds_submits_and_resumes(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -133,7 +133,7 @@ async def test_ingest_grounds_submits_and_resumes(
 
 
 async def test_dry_run_writes_nothing_to_the_daemon(
-    settings: Settings,
+    settings: Options,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
     fake_daemon: FakeDaemon,
     doc: Path,
@@ -144,7 +144,7 @@ async def test_dry_run_writes_nothing_to_the_daemon(
 
 
 async def test_a_refused_statement_does_not_sink_the_others(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -157,7 +157,7 @@ async def test_a_refused_statement_does_not_sink_the_others(
 
 
 async def test_held_proposals_are_counted_as_held(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -169,7 +169,7 @@ async def test_held_proposals_are_counted_as_held(
 
 
 async def test_an_edit_redoes_only_the_chunk_it_touched(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -192,7 +192,7 @@ async def test_an_edit_redoes_only_the_chunk_it_touched(
 
 
 async def test_only_statements_the_source_no_longer_makes_go_to_review(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -212,7 +212,7 @@ async def test_only_statements_the_source_no_longer_makes_go_to_review(
 
 
 async def test_a_moved_file_is_the_same_source_and_a_moved_edit_can_be_named(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -243,7 +243,7 @@ async def test_a_moved_file_is_the_same_source_and_a_moved_edit_can_be_named(
 
 
 async def test_a_value_the_excerpt_does_not_contain_is_not_sent(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -276,7 +276,7 @@ async def test_a_value_the_excerpt_does_not_contain_is_not_sent(
 
 
 async def test_create_mode_defines_new_subjects(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -292,13 +292,13 @@ async def test_create_mode_defines_new_subjects(
 
 
 async def test_a_dead_model_is_reported_and_retried_next_time(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
     doc: Path,
 ) -> None:
 
-    from ontyra_ingest.llm import LlmError
+    from ontyra_ingest_core.llm import LlmError
 
     class Dead(Llm):
         async def json(self, system: str, user: str) -> Any:
@@ -313,7 +313,7 @@ async def test_a_dead_model_is_reported_and_retried_next_time(
 
 
 async def test_the_topic_is_defined_once_with_its_aliases_and_can_be_given(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -334,7 +334,7 @@ async def test_the_topic_is_defined_once_with_its_aliases_and_can_be_given(
 
 
 async def test_a_subject_that_cannot_be_a_concept_falls_back_to_the_topic(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -370,7 +370,7 @@ async def test_a_subject_that_cannot_be_a_concept_falls_back_to_the_topic(
 
 
 async def test_a_chunk_read_again_in_other_words_does_not_retire_what_was_sent(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],
@@ -394,7 +394,7 @@ async def test_a_chunk_read_again_in_other_words_does_not_retire_what_was_sent(
 
 
 async def test_a_statement_kept_twice_is_superseded_by_the_wording_that_remains(
-    settings: Settings,
+    settings: Options,
     daemon: Daemon,
     fake_daemon: FakeDaemon,
     make_llm: Callable[[Callable[[str, str], Any]], Llm],

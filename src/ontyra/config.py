@@ -344,6 +344,7 @@ class LimitsSettings(BaseModel):
     max_pending_proposals: int | None = Field(default=None, ge=0)  # per owner, waiting
     max_credentials: int | None = Field(default=None, ge=0)  # active per account
     max_grants: int | None = Field(default=None, ge=0)  # memories shared out, per owner
+    max_document_bytes: int | None = Field(default=None, ge=0)  # all versions, per owner
     scan_cooldown_seconds: float | None = Field(default=None, ge=0)  # per owner, heavy scans
 
     PUBLIC_DEFAULTS: ClassVar[dict[str, float]] = {
@@ -352,6 +353,7 @@ class LimitsSettings(BaseModel):
         "max_pending_proposals": 500,
         "max_credentials": 20,
         "max_grants": 1_000,
+        "max_document_bytes": 1024**3,
         "scan_cooldown_seconds": 30,
     }
 
@@ -465,6 +467,24 @@ class BackupSettings(BaseModel):
     keep: int = Field(default=14, ge=1)
 
 
+class BlobSettings(BaseModel):
+    """Where uploaded files are kept (`ONTYRA_BLOBS__*`).
+
+    With a SurrealDB server, set `backend` to a bucket: `file:/path` on the database host (listed
+    in the server's `SURREAL_BUCKET_FOLDER_ALLOWLIST`) or S3-compatible object storage, such as
+    `s3+http://seaweedfs:8333/ontyra` (give the server the `AWS_*` credentials, so they stay out
+    of the schema). Unset, no files are stored. The database export does not include them: back
+    them up where they are kept.
+
+    With an embedded database, files go into `dir`, by default the database path plus `.blobs`.
+    """
+
+    backend: SecretStr | None = None
+    dir: str | None = None
+    # one file; a server cannot take more than 120 MiB in one write
+    max_upload_bytes: int = Field(default=50 * 1024 * 1024, ge=1, le=120 * 1024 * 1024)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="ONTYRA_",
@@ -493,6 +513,7 @@ class Settings(BaseSettings):
     ontology: OntologySettings = OntologySettings()
     mcp: McpSettings = McpSettings()
     ui: UiSettings = UiSettings()
+    blobs: BlobSettings = BlobSettings()
     auth: AuthSettings = AuthSettings()
     limits: LimitsSettings = LimitsSettings()
     backup: BackupSettings = BackupSettings()

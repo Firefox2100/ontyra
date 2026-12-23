@@ -138,13 +138,12 @@ wheels = [
 
 [[package]]
 name = "ontyra-ingest"
-version = "1.1.0"
+version = "1.2.0"
 source = { editable = "." }
 dependencies = [
-    { name = "httpx" },
+    { name = "ontyra-ingest-core" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
-    { name = "pypdf" },
     { name = "typer" },
 ]
 
@@ -158,11 +157,35 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "httpx", specifier = ">=0.28" },
+    { name = "ontyra-ingest-core", editable = "../../packages/ingest-core" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },
-    { name = "pypdf", specifier = ">=5" },
     { name = "typer", specifier = ">=0.15" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pyright", specifier = ">=1.1.390" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-asyncio", specifier = ">=0.24" },
+    { name = "ruff", specifier = ">=0.8" },
+]
+
+[[package]]
+name = "ontyra-ingest-core"
+version = "1.2.0"
+source = { editable = "../../packages/ingest-core" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pypdf" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "pydantic", specifier = ">=2.9" },
+    { name = "pypdf", specifier = ">=5" },
 ]
 
 [package.metadata.requires-dev]

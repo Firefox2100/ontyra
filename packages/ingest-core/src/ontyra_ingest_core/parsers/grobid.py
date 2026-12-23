@@ -16,8 +16,8 @@ from pathlib import Path
 
 import httpx
 
-from ontyra_ingest.models import Block, ParsedDocument
-from ontyra_ingest.parsers.mineru import row_lines
+from ontyra_ingest_core.models import Block, ParsedDocument
+from ontyra_ingest_core.parsers.mineru import row_lines
 
 NS = "{http://www.tei-c.org/ns/1.0}"
 _ARXIV = re.compile(r"(\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7})", re.I)

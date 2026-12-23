@@ -8,9 +8,9 @@ from typing import Any
 import httpx
 import pytest
 
-from ontyra_ingest.config import Settings
-from ontyra_ingest.daemon import Daemon
-from ontyra_ingest.llm import Llm
+from ontyra_ingest_core.daemon import Daemon
+from ontyra_ingest_core.llm import Llm
+from ontyra_ingest_core.options import Options
 
 
 class FakeDaemon:
@@ -70,8 +70,8 @@ class FakeDaemon:
 
 
 @pytest.fixture
-def settings(tmp_path: Path) -> Settings:
-    return Settings(
+def settings(tmp_path: Path) -> Options:
+    return Options(
         state_dir=tmp_path / "state",
         chunk_chars=600,
         overlap_chars=0,
@@ -87,7 +87,7 @@ def fake_daemon() -> FakeDaemon:
 
 
 @pytest.fixture
-def daemon(settings: Settings, fake_daemon: FakeDaemon) -> Daemon:
+def daemon(settings: Options, fake_daemon: FakeDaemon) -> Daemon:
     client = httpx.AsyncClient(
         transport=httpx.MockTransport(fake_daemon.handle), base_url="http://daemon"
     )
@@ -95,7 +95,7 @@ def daemon(settings: Settings, fake_daemon: FakeDaemon) -> Daemon:
 
 
 @pytest.fixture
-def make_llm(settings: Settings) -> Callable[[Callable[[str, str], Any]], Llm]:
+def make_llm(settings: Options) -> Callable[[Callable[[str, str], Any]], Llm]:
     """An Llm answering from a function of (system, user) -> JSON-able value."""
 
     def build(answer: Callable[[str, str], Any]) -> Llm:

@@ -143,7 +143,7 @@ class OidcProvider:
         try:
             # Only picks the key and algorithm (checked against the allow-list below); no claim is
             # trusted until `jwt.decode` has verified the signature.
-            header = jwt.get_unverified_header(token)  # NOSONAR(python:S5659)
+            header = jwt.get_unverified_header(token)
         except jwt.PyJWTError as exc:
             raise IdentityError("not a valid JWT") from exc
         alg = header.get("alg")

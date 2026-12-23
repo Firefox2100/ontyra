@@ -30,6 +30,7 @@ from ontyra.services import (
     errors,
 )
 from ontyra.services.context import GLOBAL_OWNER
+from ontyra.services.documents import DocumentService
 from ontyra.services.ontology_check import OntologyChecker
 from ontyra.transports.auth import resolve_caller
 
@@ -48,6 +49,9 @@ class Services(Protocol):
 
     @property
     def account_export(self) -> AccountExport: ...
+
+    @property
+    def documents(self) -> DocumentService: ...
 
     @property
     def actors(self) -> ActorService: ...
@@ -192,6 +196,13 @@ def get_source_service(services: ServicesDep) -> SourceService:
 
 
 SourceServiceDep = Annotated[SourceService, Depends(get_source_service)]
+
+
+def get_document_service(services: ServicesDep) -> DocumentService:
+    return services.documents
+
+
+DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]
 
 
 def get_reranking_service(services: ServicesDep) -> RerankTrainingService:

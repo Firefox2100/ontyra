@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from ontyra_ingest.config import Settings
+from ontyra_ingest_core.options import Options
 
 
 class ApiError(Exception):
@@ -28,7 +28,7 @@ class Outcome:
 
 
 class Daemon:
-    def __init__(self, settings: Settings, client: httpx.AsyncClient | None = None) -> None:
+    def __init__(self, settings: Options, client: httpx.AsyncClient | None = None) -> None:
         headers = {
             "X-Ontyra-Actor": settings.actor,
             "X-Ontyra-Actor-Kind": "agent",

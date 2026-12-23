@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ontyra_ingest.daemon import ApiError, Daemon
+from ontyra_ingest_core.daemon import ApiError, Daemon
 
 
 class Concepts:

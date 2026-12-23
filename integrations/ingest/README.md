@@ -18,4 +18,7 @@ Extending: parsers register in the `ontyra_ingest.parsers` entry-point group (na
 identity finders in `ontyra_ingest.identity` (a function `ParsedDocument -> {"doi": …}`). A profile
 is a prompt in `prompts/` plus a reader in `profiles.py`.
 
+The parsing and extraction engine is [`packages/ingest-core`](../../packages/ingest-core/README.md);
+this client adds the command line, its environment settings and the file audit.
+
 Develop: `uv run pytest`, `uv run ruff check .`, `uv run pyright`.

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from ontyra_ingest.state import Store, file_hash
+from ontyra_ingest_core.state import Store, file_hash
 
 State = Literal["ok", "moved", "changed", "missing", "unplaced"]
 

@@ -119,7 +119,7 @@ jobs:
           docker run --rm ontyra:smoke db history | grep -q '^0001 ' || { echo "::error::the image has no schema migrations"; exit 1; }
       - name: The daemon starts, migrates an empty database and answers
         run: |
-          docker run -d --name smoke-db -p 127.0.0.1:18000:8000 surrealdb/surrealdb:v4.0.1 start --user root --pass root --bind 0.0.0.0:8000 memory
+          docker run -d --name smoke-db -p 127.0.0.1:18000:8000 surrealdb/surrealdb:v4.1.5 start --user root --pass root --bind 0.0.0.0:8000 memory
           docker run -d --name smoke --network host -e ONTYRA_DB__URL=ws://127.0.0.1:18000/rpc -e ONTYRA_SERVER__PORT=18080 ontyra:smoke
           for _ in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:18080/health >/dev/null 2>&1; then break; fi

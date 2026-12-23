@@ -37,6 +37,12 @@ SWEPT = {
         ("GET", "/shares/outgoing"),
         ("POST", "/shares/{memory_id}/accept"),
         ("DELETE", "/shares/{memory_id}"),
+        ("GET", "/documents"),
+        ("POST", "/documents"),
+        ("GET", "/documents/{document_id}"),
+        ("GET", "/documents/{document_id}/content"),
+        ("POST", "/documents/{document_id}/versions"),
+        ("DELETE", "/documents/{document_id}"),
         ("GET", "/neighbors/{table}/{item_id}"),
         ("GET", "/proposals"),
         ("POST", "/proposals"),
@@ -179,6 +185,14 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             headers=alice,
         )
         assert recalled.status_code == 200 and SECRET in recalled.text  # alice does see her own
+        uploaded = await c.post(
+            "/v1/documents",
+            params={"filename": f"{SECRET}.txt"},
+            content=SECRET.encode(),
+            headers={**alice, "Content-Type": "application/octet-stream"},
+        )
+        assert uploaded.status_code == 201, uploaded.text
+        document = uploaded.json()["document"]["id"]
         trace = recalled.json().get("trace")
         assert trace  # the seed must cover traces, or the sweep proves nothing about them
         given = await c.post(
@@ -190,7 +204,7 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
         tasks = (await c.get("/v1/tasks", headers=alice)).json()
         assert tasks, "the seed must cover tasks"
         mine = {memory, proposal, pending, episode.json()["id"]} | {t["id"] for t in tasks}
-        mine.add(trace)
+        mine |= {trace, document}
 
         # what bob may read
         context = {"context": {"session": "s2"}}
@@ -201,6 +215,7 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("GET", "/v1/shares/incoming", None),
             ("GET", "/v1/shares/outgoing", None),
             ("GET", "/v1/tasks", None),
+            ("GET", "/v1/documents", None),
             ("GET", "/v1/feedback", None),
             ("GET", "/v1/feedback/summary", None),
             ("GET", "/v1/reranker", None),
@@ -245,6 +260,9 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("POST", f"/v1/shares/{bare(memory)}/accept", {"revision": "fact_rev:unknown"}),
             ("DELETE", f"/v1/shares/{bare(memory)}", None),
             ("GET", f"/v1/neighbors/memory/{bare(memory)}", None),
+            ("GET", f"/v1/documents/{bare(document)}", None),
+            ("GET", f"/v1/documents/{bare(document)}/content", None),
+            ("DELETE", f"/v1/documents/{bare(document)}", None),
             ("GET", f"/v1/proposals/{bare(pending)}", None),
             ("POST", f"/v1/proposals/{bare(pending)}/approve", {}),
             ("POST", f"/v1/proposals/{bare(pending)}/reject", {"reason": "no"}),
@@ -272,6 +290,14 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             assert 400 <= r.status_code < 500, (method, path, r.status_code, r.text[:300])
             assert not leaks(r, body), (method, path, r.text[:300])
 
+        added = await c.post(
+            f"/v1/documents/{bare(document)}/versions",
+            params={"filename": "bob.txt"},
+            content=b"bob",
+            headers={**bob, "Content-Type": "application/octet-stream"},
+        )
+        assert added.status_code == 404, added.text
+
         # and bob cannot change alice's memory by proposing about it
         for op in (
             {"op": "retract", "memory": memory, "reason": "bob says so"},
@@ -296,6 +322,8 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
         # alice's data is intact and still hers
         still = await c.get(f"/v1/memories/{bare(memory)}", headers=alice)
         assert still.status_code == 200 and SECRET in still.text
+        kept = await c.get(f"/v1/documents/{bare(document)}/content", headers=alice)
+        assert kept.status_code == 200 and kept.content == SECRET.encode()
         alice_ledger = await c.get("/v1/deliveries", params={"session": "s1"}, headers=alice)
         assert alice_ledger.status_code == 200 and alice_ledger.json()["count"] == 1
         assert ids and re.search(SECRET, still.text)

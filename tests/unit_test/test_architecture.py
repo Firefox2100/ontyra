@@ -112,3 +112,24 @@ def test_every_layer_directory_is_known() -> None:
     known = set(ALLOWED_INTERNAL) | ROOT_LEVEL
     unknown = {layer for layer, _ in MODULES} - known
     assert not unknown, f"add layering rules for new top-level modules: {sorted(unknown)}"
+
+
+ROOT = SRC.parents[1]
+INGEST_CORE = ROOT / "packages" / "ingest-core" / "src" / "ontyra_ingest_core"
+
+
+def test_the_shared_ingestion_engine_stands_alone() -> None:
+    """Both the client and the daemon's worker use it, so it may depend on neither, and only
+    its caller reads the environment."""
+    for path in INGEST_CORE.rglob("*.py"):
+        for module, line in _imports(path):
+            top = module.split(".")[0]
+            assert top not in {"ontyra", "ontyra_ingest"}, f"{path}:{line} imports {module}"
+        assert "os.environ" not in path.read_text(encoding="utf-8"), f"{path} reads the environment"
+
+
+def test_only_the_worker_imports_the_ingestion_engine() -> None:
+    for layer, path in _modules():
+        for module, line in _imports(path):
+            if module.split(".")[0] == "ontyra_ingest_core":
+                assert layer == "worker", f"{path}:{line}: {layer} imports the ingestion engine"

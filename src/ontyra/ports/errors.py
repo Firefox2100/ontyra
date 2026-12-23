@@ -15,3 +15,19 @@ class DecisionError(Exception):
 class IdentityError(Exception):
     """An external identity could not be established: a bad or expired token, an unreachable or
     misconfigured provider. Always means "not authenticated", never "let in"."""
+
+
+class BlobError(Exception):
+    """A stored file could not be kept or read back."""
+
+
+class BlobMissingError(BlobError):
+    """No blob with this digest."""
+
+
+class BlobCorruptError(BlobError):
+    """The stored bytes no longer match their digest."""
+
+
+class BlobTooLargeError(BlobError):
+    """More than this store can take in one piece."""

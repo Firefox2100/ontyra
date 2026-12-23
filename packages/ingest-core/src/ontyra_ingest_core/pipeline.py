@@ -10,17 +10,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ontyra_ingest import identity
-from ontyra_ingest.chunking import chunk as make_chunks
-from ontyra_ingest.concepts import Concepts
-from ontyra_ingest.config import Settings
-from ontyra_ingest.daemon import ApiError, Daemon, Outcome
-from ontyra_ingest.grounding import find_quote, numbers, unsupported_numbers
-from ontyra_ingest.llm import Llm, LlmError
-from ontyra_ingest.models import Candidate, Chunk, Grounded, ParsedDocument, Rejected
-from ontyra_ingest.parsers import Parser, choose
-from ontyra_ingest.profiles import Profile, all_profiles, prompt
-from ontyra_ingest.state import DocState, Store, file_hash, short
+from ontyra_ingest_core import identity
+from ontyra_ingest_core.chunking import chunk as make_chunks
+from ontyra_ingest_core.concepts import Concepts
+from ontyra_ingest_core.daemon import ApiError, Daemon, Outcome
+from ontyra_ingest_core.grounding import find_quote, numbers, unsupported_numbers
+from ontyra_ingest_core.llm import Llm, LlmError
+from ontyra_ingest_core.models import Candidate, Chunk, Grounded, ParsedDocument, Rejected
+from ontyra_ingest_core.options import Options
+from ontyra_ingest_core.parsers import Parser, choose
+from ontyra_ingest_core.profiles import Profile, all_profiles, prompt
+from ontyra_ingest_core.state import DocState, Store, file_hash, short
 
 MEDIUM = {".pdf": "pdf", ".html": "web", ".htm": "web"}
 
@@ -73,7 +73,7 @@ def ground(candidates: list[Candidate], chunk: Chunk) -> tuple[list[Grounded], l
     return good, bad
 
 
-def chunk_key(profile: Profile, chunk: Chunk, settings: Settings) -> str:
+def chunk_key(profile: Profile, chunk: Chunk, settings: Options) -> str:
     """Where a chunk's extraction is remembered: by what the chunk says and the section it is in,
     and by what asked for it (the profile's prompt, the model, the usefulness cut). Not by its
     position or page, so an edit, a parser fix or a new page ahead of it redoes only the chunks
@@ -189,7 +189,7 @@ def overview_key(uri: str) -> str:
 
 class Pipeline:
     def __init__(
-        self, settings: Settings, llm: Llm, daemon: Daemon | None, store: Store | None = None
+        self, settings: Options, llm: Llm, daemon: Daemon | None, store: Store | None = None
     ) -> None:
         self.settings = settings
         self.llm = llm

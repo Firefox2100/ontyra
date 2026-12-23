@@ -29,6 +29,9 @@ FILES: dict[str, re.Pattern[str]] = {
     "integrations/ingest/pyproject.toml": re.compile(
         r'(\[project\][^\[]*?\nversion = ")([^"]*)(")'
     ),
+    "packages/ingest-core/pyproject.toml": re.compile(
+        r'(\[project\][^\[]*?\nversion = ")([^"]*)(")'
+    ),
     # the image a checkout's compose file runs, unless ONTYRA_VERSION says otherwise
     "compose.yaml": re.compile(r"(ONTYRA_VERSION:-)([^}]*)(})"),
 }

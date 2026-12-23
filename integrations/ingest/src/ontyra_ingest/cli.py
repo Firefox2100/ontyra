@@ -9,17 +9,17 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import typer
+from ontyra_ingest_core import identity
+from ontyra_ingest_core.chunking import chunk as make_chunks
+from ontyra_ingest_core.daemon import ApiError, Daemon
+from ontyra_ingest_core.llm import Llm
+from ontyra_ingest_core.parsers import ParserError, choose, factories
+from ontyra_ingest_core.pipeline import Pipeline, Report
+from ontyra_ingest_core.profiles import all_profiles
+from ontyra_ingest_core.state import Store
 
-from ontyra_ingest import identity
 from ontyra_ingest.audit import Found, audit
-from ontyra_ingest.chunking import chunk as make_chunks
 from ontyra_ingest.config import Settings
-from ontyra_ingest.daemon import ApiError, Daemon
-from ontyra_ingest.llm import Llm
-from ontyra_ingest.parsers import ParserError, choose, factories
-from ontyra_ingest.pipeline import Pipeline, Report
-from ontyra_ingest.profiles import all_profiles
-from ontyra_ingest.state import Store
 
 app = typer.Typer(
     add_completion=False,

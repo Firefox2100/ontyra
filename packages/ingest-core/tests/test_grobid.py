@@ -5,7 +5,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from ontyra_ingest.parsers.grobid import GrobidParser, parse_tei
+from ontyra_ingest_core.parsers.grobid import GrobidParser, parse_tei
 
 TEI = """<?xml version="1.0" encoding="UTF-8"?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0">
@@ -108,7 +108,7 @@ async def test_the_service_is_asked_again_while_it_is_busy(
     async def no_sleep(seconds: float) -> None:
         sleeps.append(seconds)
 
-    monkeypatch.setattr("ontyra_ingest.parsers.grobid.asyncio.sleep", no_sleep)
+    monkeypatch.setattr("ontyra_ingest_core.parsers.grobid.asyncio.sleep", no_sleep)
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -144,14 +144,14 @@ async def test_a_refused_or_empty_answer_is_an_error_not_an_empty_document(tmp_p
 
 
 def test_grobid_is_a_parser_choice_that_needs_its_url(tmp_path: Path) -> None:
-    from ontyra_ingest.config import Settings
-    from ontyra_ingest.parsers import ParserError, choose
+    from ontyra_ingest_core.options import Options
+    from ontyra_ingest_core.parsers import ParserError, choose
 
     pdf = tmp_path / "p.pdf"
     pdf.write_bytes(b"x")
     with pytest.raises(ParserError, match="GROBID_URL"):
-        choose(Settings(parser="grobid"), pdf)
-    parser = choose(Settings(parser="grobid", grobid_url="http://g:8070"), pdf)
+        choose(Options(parser="grobid"), pdf)
+    parser = choose(Options(parser="grobid", grobid_url="http://g:8070"), pdf)
     assert parser.name == "grobid" and parser.version != GrobidParser("u", 1, True).version
 
 
@@ -213,7 +213,7 @@ def test_a_comparison_table_flattened_into_prose_is_still_marked_as_a_table() ->
     block = next(b for b in doc.blocks if "ToG" in b.text)
     assert block.table is True
 
-    from ontyra_ingest.chunking import chunk
+    from ontyra_ingest_core.chunking import chunk
 
     chunks = chunk(doc.blocks, max_chars=4000, overlap=80)
     table_chunk = next(c for c in chunks if "ToG" in c.text)

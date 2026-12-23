@@ -8,6 +8,7 @@ from ontyra.transports.rest.routers import (
     concepts,
     consolidation,
     deliveries,
+    documents,
     episodes,
     explore,
     feedback,
@@ -44,6 +45,7 @@ VERSIONED: list[APIRouter] = [
     vetting.router,
     admin.router,
     shares.router,
+    documents.router,
     account.router,
 ]
 UNVERSIONED: list[APIRouter] = [health.router, oauth.router]

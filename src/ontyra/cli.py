@@ -42,8 +42,10 @@ async def _backup_command(
         file = Path(path or "backups")
         if file.suffix != ".surql":
             file = file / backup.default_name(datetime.now(UTC))
+        await _copy_files(settings, file.parent, restore=False)
         text = await backup.export_sql(cfg.url, timeout=600, **creds)
         await asyncio.to_thread(backup.write_private, file, text)
+        await _copy_files(settings, file.parent, restore=False)
         print(f"exported {target} to {file} ({len(text) // 1024} KiB)")
         if keep is not None:
             for old in await asyncio.to_thread(backup.prune, file.parent, keep):
@@ -79,7 +81,41 @@ async def _backup_command(
     text = await asyncio.to_thread(Path(path).read_text, "utf-8")
     await backup.import_sql(cfg.url, text, timeout=600, **creds)
     print(f"imported {path} into {target}")
+    await _copy_files(settings, Path(path).parent, restore=True)
     return 0
+
+
+async def _copy_files(settings: Settings, directory: Path, *, restore: bool) -> None:
+    """Uploaded files of a folder bucket travel in `blobs/` beside the export."""
+    from ontyra.storage import blob_backup
+    from ontyra.storage.blobs import open_blob_store
+
+    backend = settings.blobs.backend.get_secret_value() if settings.blobs.backend else ""
+    present = (directory / blob_backup.FOLDER).is_dir()
+    if not backend.startswith("file:"):
+        if restore and present:
+            print(f"{directory}/blobs holds files: set ONTYRA_BLOBS__BACKEND to restore them")
+        return
+    if restore and not present:
+        return
+    cfg = settings.db
+    db = await Database.connect(
+        cfg.url,
+        namespace=cfg.namespace,
+        database=cfg.database,
+        username=cfg.username,
+        password=cfg.password.get_secret_value(),
+        timeout=cfg.timeout,
+    )
+    try:
+        blobs = await open_blob_store(db, backend=backend, directory=None)
+        assert blobs is not None
+        if restore:
+            print(f"  restored {await blob_backup.copy_in(blobs, directory)} file(s)")
+        elif await db.query("INFO FOR TABLE document_version"):
+            print(f"  copied {await blob_backup.copy_out(db, blobs, directory)} new file(s)")
+    finally:
+        await db.close()
 
 
 def _revision_command(message: str | None, *, empty: bool) -> int:

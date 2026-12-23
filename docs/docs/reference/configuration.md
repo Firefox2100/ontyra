@@ -248,6 +248,14 @@ objects are JSON. The defaults are what the code uses when nothing is set.
 | `ONTYRA_UI__ENABLED` | bool | `False` |
 | `ONTYRA_UI__ACTOR` | str | `owner` |
 
+## blobs
+
+| Variable | Type | Default |
+|---|---|---|
+| `ONTYRA_BLOBS__BACKEND` | pydantic.types.SecretStr \| None | unset |
+| `ONTYRA_BLOBS__DIR` | str \| None | unset |
+| `ONTYRA_BLOBS__MAX_UPLOAD_BYTES` | int | `52428800` |
+
 ## auth
 
 | Variable | Type | Default |
@@ -290,6 +298,7 @@ objects are JSON. The defaults are what the code uses when nothing is set.
 | `ONTYRA_LIMITS__MAX_PENDING_PROPOSALS` | int \| None | unset |
 | `ONTYRA_LIMITS__MAX_CREDENTIALS` | int \| None | unset |
 | `ONTYRA_LIMITS__MAX_GRANTS` | int \| None | unset |
+| `ONTYRA_LIMITS__MAX_DOCUMENT_BYTES` | int \| None | unset |
 | `ONTYRA_LIMITS__SCAN_COOLDOWN_SECONDS` | float \| None | unset |
 
 ## backup

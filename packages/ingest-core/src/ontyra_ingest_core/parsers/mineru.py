@@ -14,7 +14,7 @@ from typing import Any, cast
 
 import httpx
 
-from ontyra_ingest.models import Block, ParsedDocument
+from ontyra_ingest_core.models import Block, ParsedDocument
 
 _TEX = {
     "times": "×", "dagger": "†", "circ": "°", "pm": "±", "mu": "µ", "Omega": "Ω", "sim": "~",

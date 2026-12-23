@@ -8,7 +8,7 @@ import re
 from collections.abc import Callable
 from importlib.metadata import entry_points
 
-from ontyra_ingest.models import ParsedDocument
+from ontyra_ingest_core.models import ParsedDocument
 
 IdentityFinder = Callable[[ParsedDocument], dict[str, str]]
 

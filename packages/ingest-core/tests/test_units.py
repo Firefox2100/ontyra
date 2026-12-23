@@ -4,15 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from ontyra_ingest import identity
-from ontyra_ingest.chunking import chunk
-from ontyra_ingest.config import Settings
-from ontyra_ingest.grounding import find_quote
-from ontyra_ingest.llm import LlmError, parse_json
-from ontyra_ingest.models import Block, ParsedDocument
-from ontyra_ingest.parsers import ParserError, choose
-from ontyra_ingest.parsers.builtin import BuiltinParser
-from ontyra_ingest.parsers.mineru import blocks_from
+from ontyra_ingest_core import identity
+from ontyra_ingest_core.chunking import chunk
+from ontyra_ingest_core.grounding import find_quote
+from ontyra_ingest_core.llm import LlmError, parse_json
+from ontyra_ingest_core.models import Block, ParsedDocument
+from ontyra_ingest_core.options import Options
+from ontyra_ingest_core.parsers import ParserError, choose
+from ontyra_ingest_core.parsers.builtin import BuiltinParser
+from ontyra_ingest_core.parsers.mineru import blocks_from
 
 
 def test_a_short_quote_is_widened_to_its_line() -> None:
@@ -109,15 +109,15 @@ async def test_builtin_reads_markdown_and_html(tmp_path: Path) -> None:
 
 def test_parser_choice(tmp_path: Path) -> None:
     pdf, txt = tmp_path / "a.pdf", tmp_path / "a.txt"
-    assert choose(Settings(), pdf).name == "builtin"
-    assert choose(Settings(mineru_url="http://m"), pdf).name == "mineru"
-    assert choose(Settings(mineru_url="http://m"), txt).name == "builtin"
+    assert choose(Options(), pdf).name == "builtin"
+    assert choose(Options(mineru_url="http://m"), pdf).name == "mineru"
+    assert choose(Options(mineru_url="http://m"), txt).name == "builtin"
     with pytest.raises(ParserError):
-        choose(Settings(parser="mineru"), pdf)
+        choose(Options(parser="mineru"), pdf)
     with pytest.raises(ParserError):
-        choose(Settings(parser="nope"), pdf)
+        choose(Options(parser="nope"), pdf)
     with pytest.raises(ParserError):
-        choose(Settings(parser="mineru", mineru_url="http://m"), txt)
+        choose(Options(parser="mineru", mineru_url="http://m"), txt)
 
 
 def test_identity_prefers_doi_then_arxiv() -> None:
@@ -160,7 +160,7 @@ def test_quote_tolerates_spacing_and_case_and_returns_the_documents_words() -> N
 
 
 def test_a_spanned_cell_is_repeated_under_every_row_it_covers() -> None:
-    from ontyra_ingest.parsers.mineru import table_lines
+    from ontyra_ingest_core.parsers.mineru import table_lines
 
     html = (
         "<table><tr><td>Mode</td><td>MHz</td><td>mA</td></tr>"
@@ -176,7 +176,7 @@ def test_a_spanned_cell_is_repeated_under_every_row_it_covers() -> None:
 
 
 def test_mineru_formulas_become_plain_text() -> None:
-    from ontyra_ingest.parsers.mineru import plain_math
+    from ontyra_ingest_core.parsers.mineru import plain_math
 
     assert plain_math(r"Min: $0 . 7 5 \times \mathsf { V D D } ^ { 1 }$") == "Min: 0.75×VDD^1"
     assert plain_math(r"$\mathsf { V } _ { I H }$") == "V_IH"
@@ -195,7 +195,7 @@ def test_label_headings_do_not_open_sections() -> None:
 
 
 def test_a_markdown_table_becomes_one_line_per_row() -> None:
-    from ontyra_ingest.parsers.mineru import table_lines
+    from ontyra_ingest_core.parsers.mineru import table_lines
 
     md = (
         "| Symbol | Parameter | Min | Max | Unit |\n| --- | --- | --- | --- | --- |\n"
@@ -212,12 +212,12 @@ def test_a_markdown_table_becomes_one_line_per_row() -> None:
 
 
 def test_a_chunks_saved_result_follows_its_text_not_its_position() -> None:
-    from ontyra_ingest.config import Settings
-    from ontyra_ingest.models import Chunk
-    from ontyra_ingest.pipeline import chunk_key
-    from ontyra_ingest.profiles import all_profiles
+    from ontyra_ingest_core.models import Chunk
+    from ontyra_ingest_core.options import Options
+    from ontyra_ingest_core.pipeline import chunk_key
+    from ontyra_ingest_core.profiles import all_profiles
 
-    s = Settings()
+    s = Options()
     profile = all_profiles()["claims"]
     a = Chunk(index=3, text="Flash up to 16 MB", section=["Overview"], page=1)
     moved = a.model_copy(update={"index": 4, "page": 2})  # new pages ahead of it shifted both
@@ -233,14 +233,14 @@ def test_a_chunks_saved_result_follows_its_text_not_its_position() -> None:
 
 
 def test_a_parser_fix_does_not_reuse_results_saved_with_the_old_reading() -> None:
-    from ontyra_ingest.parsers.mineru import MinerUParser
+    from ontyra_ingest_core.parsers.mineru import MinerUParser
 
     assert MinerUParser("http://x", "basic", 1).version != MinerUParser("http://x", None, 1).version
     assert MinerUParser("http://x", "basic", 1).version.startswith(MinerUParser.reading + ":")
 
 
 def test_a_number_the_excerpt_never_contains_is_unsupported() -> None:
-    from ontyra_ingest.grounding import unsupported_numbers
+    from ontyra_ingest_core.grounding import unsupported_numbers
 
     excerpt = "Table 11: DC Characteristics (3.3 V, 25 C)\nVIL: Min -0.3; Max 0.25; Unit: V"
     assert unsupported_numbers("At 3.3 V and 25 C, VIL has a minimum of -0.3 V.", excerpt) == []
@@ -248,32 +248,6 @@ def test_a_number_the_excerpt_never_contains_is_unsupported() -> None:
     # digits inside a name are not values; a minus sign (or the Unicode one) is not part of one
     assert unsupported_numbers("The ESP32-S3-WROOM-1 module", "ESP32-S3-WROOM-1U") == []
     assert unsupported_numbers("from \u22120.3 V", "min -0.3") == []
-
-
-def test_audit_finds_sources_that_moved_changed_or_went(tmp_path: Path) -> None:
-    from ontyra_ingest.audit import audit
-    from ontyra_ingest.state import Store, file_hash
-
-    store = Store(tmp_path / "state")
-    kept, edited, moved, gone = (
-        tmp_path / n for n in ("kept.md", "edited.md", "moved.md", "gone.md")
-    )
-    for path, text in ((kept, "one"), (edited, "two"), (moved, "three"), (gone, "four")):
-        path.write_text(text)
-        store.remember(path.as_uri(), file_hash(path), str(path))
-    edited.write_text("two, revised")
-    archive = tmp_path / "archive"
-    archive.mkdir()
-    moved.rename(archive / "renamed.md")
-    gone.unlink()
-
-    states = {Path(f.path).name: f for f in audit(store, [archive], frozenset({".md"}))}
-    assert {n: f.state for n, f in states.items()} == {
-        "kept.md": "ok", "edited.md": "changed", "moved.md": "moved", "gone.md": "missing",
-    }  # fmt: skip
-    assert states["moved.md"].now == str((archive / "renamed.md").resolve())
-    # without a folder to look in, a moved file is simply missing
-    assert {f.state for f in audit(store) if f.path.endswith("moved.md")} == {"missing"}
 
 
 def test_a_table_is_a_chunk_of_its_own() -> None:
@@ -293,15 +267,15 @@ def test_a_table_is_a_chunk_of_its_own() -> None:
 
 
 def _grounded(text: str, quote: str, profile: str = "claims"):  # type: ignore[no-untyped-def]
-    from ontyra_ingest.models import Candidate, Grounded
+    from ontyra_ingest_core.models import Candidate, Grounded
 
     candidate = Candidate(text=text, subject="Widget", predicate="p", object="o", quote=quote)
     return Grounded(candidate=candidate, quote=quote, chunk=0, locator="", profile=profile)
 
 
 def test_a_claim_worded_again_keeps_its_memory_but_a_new_value_does_not(tmp_path: Path) -> None:
-    from ontyra_ingest.pipeline import claim_key, reconcile
-    from ontyra_ingest.state import DocState
+    from ontyra_ingest_core.pipeline import claim_key, reconcile
+    from ontyra_ingest_core.state import DocState
 
     uri = "file:///w.md"
     quote = "must not be used above 80 degrees Celsius"
@@ -330,7 +304,7 @@ def test_a_claim_worded_again_keeps_its_memory_but_a_new_value_does_not(tmp_path
 
 
 def test_a_restatement_may_drop_a_table_number_or_turn_a_row_into_a_sentence() -> None:
-    from ontyra_ingest.pipeline import restates
+    from ontyra_ingest_core.pipeline import restates
 
     quote = "Rate: 802.11 n, HT40, MCS 0, @18.5 dBm; Min (dB): -; Typ (dB): -25.0; SL^1(dB): -5"
     old = {
@@ -359,8 +333,8 @@ def test_a_restatement_may_drop_a_table_number_or_turn_a_row_into_a_sentence() -
 
 
 def test_each_earlier_claim_keeps_one_new_wording_at_most(tmp_path: Path) -> None:
-    from ontyra_ingest.pipeline import claim_key, reconcile
-    from ontyra_ingest.state import DocState
+    from ontyra_ingest_core.pipeline import claim_key, reconcile
+    from ontyra_ingest_core.state import DocState
 
     uri, quote = "file:///w.md", "must not be used above 80 degrees Celsius"
     sent = _grounded("A widget must not be used above 80 degrees Celsius.", quote)
@@ -376,7 +350,7 @@ def test_each_earlier_claim_keeps_one_new_wording_at_most(tmp_path: Path) -> Non
 
 
 def test_a_memory_that_supersedes_two_others_does_so_in_separate_proposals() -> None:
-    from ontyra_ingest.pipeline import _rounds  # pyright: ignore[reportPrivateUsage]
+    from ontyra_ingest_core.pipeline import _rounds  # pyright: ignore[reportPrivateUsage]
 
     ops = [(k, {"new": new, "target": k}) for k, new in [("a", "m1"), ("b", "m1"), ("c", "m2")]]
     rounds = _rounds(ops, size=2)

@@ -40,6 +40,21 @@ class BackupService:
         self.keep = keep
         self.now = now
         self._sleep = sleep
+        # uploaded files, which an export does not hold; wired when there are some to copy
+        self.copy_files: Callable[[], Awaitable[None]] | None = None
+        self.prune_files: Callable[[], Awaitable[None]] | None = None
+
+    async def _files(self) -> None:
+        if self.copy_files is not None:
+            await self.copy_files()
+
+    async def _checked_export(self) -> str:
+        """The export, with the files copied before and after: whatever it names is there."""
+        await self._files()
+        text = await self.export()
+        if not text.strip() or not any(m in text for m in MARKERS):
+            raise ValueError("the database returned something that is not an export")
+        return text
 
     def newest(self) -> Path | None:
         found = sorted(self.directory.glob(f"{PREFIX}*{SUFFIX}"))
@@ -58,23 +73,23 @@ class BackupService:
 
     async def run_once(self) -> Path:
         """Export now and prune; returns the file written."""
-        text = await self.export()
-        if not text.strip() or not any(m in text for m in MARKERS):
-            raise ValueError("the database returned something that is not an export")
+        text = await self._checked_export()
         stamp = self.now().strftime("%Y%m%d-%H%M%S")
         path = self.directory / f"{PREFIX}{stamp}{SUFFIX}"
         await asyncio.to_thread(self._write, path, text)
+        await self._files()
         await asyncio.to_thread(self._prune)
+        if self.prune_files is not None:
+            await self.prune_files()
         return path
 
     async def export_named(self, name: str) -> Path:
         """Export now into `name` (a file the scheduled pruning never removes, since it does not
         start with the scheduled prefix): the copy taken before a schema upgrade."""
-        text = await self.export()
-        if not text.strip() or not any(m in text for m in MARKERS):
-            raise ValueError("the database returned something that is not an export")
+        text = await self._checked_export()
         path = self.directory / name
         await asyncio.to_thread(self._write, path, text)
+        await self._files()
         return path
 
     def _write(self, path: Path, text: str) -> None:

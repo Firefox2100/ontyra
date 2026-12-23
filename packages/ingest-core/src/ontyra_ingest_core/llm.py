@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 
-from ontyra_ingest.config import Settings
+from ontyra_ingest_core.options import Options
 
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.S)
@@ -47,7 +47,7 @@ def parse_json(content: str) -> Any:
 
 
 class Llm:
-    def __init__(self, settings: Settings, client: httpx.AsyncClient | None = None) -> None:
+    def __init__(self, settings: Options, client: httpx.AsyncClient | None = None) -> None:
         self._settings = settings
         headers: dict[str, str] = {}
         if settings.llm_key:

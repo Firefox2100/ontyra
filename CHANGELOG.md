@@ -9,8 +9,20 @@ when its own code did not change.
 
 ## [Unreleased]
 
+### Changed
+
+- `compose.yaml` configures a folder for uploaded files (`ONTYRA_BLOBS__BACKEND`).
+
+- The ingestion engine moved to `packages/ingest-core`, which `ontyra-ingest` now depends on.
+  Parser plugins keep their entry-point groups and may still import `ontyra_ingest.parsers` and
+  `ontyra_ingest.models`.
+- The SurrealDB server image is `v4.1.5`.
+
 ### Added
 
+- **Document library** (`/v1/documents`): upload files as versioned documents, private to the
+  account. Server databases keep them in a folder or S3 bucket, embedded ones beside the database.
+  Migration 0011.
 - **Memory sharing**: share one revision of a private memory with another account
   (`/v1/memories/{id}/share`, `get_shared`, `include_shared` / `shared_only`). The recipient accepts
   it before it is recalled (`/v1/shares`), and `ONTYRA_LIMITS__MAX_GRANTS` caps how many an account

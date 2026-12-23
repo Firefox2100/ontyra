@@ -164,4 +164,5 @@ class Limits(Model):
     max_pending_proposals: int = 0
     max_credentials: int = 0
     max_grants: int = 0
+    max_document_bytes: int = 0
     scan_cooldown_seconds: float = 0.0

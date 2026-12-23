@@ -7,7 +7,7 @@ import re
 from html.parser import HTMLParser
 from pathlib import Path
 
-from ontyra_ingest.models import Block, ParsedDocument
+from ontyra_ingest_core.models import Block, ParsedDocument
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*\S)\s*$")
 _SKIP = {"script", "style", "noscript", "template", "head"}

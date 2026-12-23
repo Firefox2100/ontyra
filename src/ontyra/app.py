@@ -21,6 +21,7 @@ from ontyra.models import RecordId
 from ontyra.models.auth import Limits, OidcPolicy
 from ontyra.models.feedback import GateRequest, RerankExample, TrainingPolicy
 from ontyra.ports import Embedder, MessageClassifier, StatementComparer
+from ontyra.ports.blobs import BlobStore
 from ontyra.services import (
     AccountExport,
     ActorService,
@@ -44,13 +45,15 @@ from ontyra.services import (
     TaskService,
 )
 from ontyra.services.backups import BackupService
+from ontyra.services.documents import DocumentService
 from ontyra.services.maintenance import Maintenance
 from ontyra.services.ontology_check import OntologyChecker
 from ontyra.services.quotas import Quotas
 from ontyra.services.recall_fusion import FusionRecallService
 from ontyra.services.scorelayer import ScoreLayer
 from ontyra.services.spaces import EmbeddingSpaces
-from ontyra.storage import Database, SchemaManager, SurrealStore, backup
+from ontyra.storage import Database, SchemaManager, SurrealStore, backup, blob_backup
+from ontyra.storage.blobs import open_blob_store
 from ontyra.storage.migrations import MigrationError, Migrator, Status
 from ontyra.transports.auth import OAuthResource
 from ontyra.transports.rest import create_app
@@ -83,6 +86,7 @@ class Application:
     feedback: FeedbackService
     feedback_review: FeedbackReviewService
     sources: SourceService
+    documents: DocumentService
     consolidation: ConsolidationService
     tasks: TaskService
     maintenance: Maintenance
@@ -122,6 +126,7 @@ class Application:
                 max_pending_proposals=lim.cap("max_pending_proposals"),
                 max_credentials=lim.cap("max_credentials"),
                 max_grants=lim.cap("max_grants"),
+                max_document_bytes=lim.cap("max_document_bytes"),
                 scan_cooldown_seconds=float(lim.scan_cooldown_seconds or 0),
             ),
         )
@@ -279,6 +284,9 @@ class Application:
             feedback=feedback,
             feedback_review=FeedbackReviewService(store, feedback, now),
             sources=SourceService(store, now, settings.recall.machine),
+            documents=DocumentService(
+                store, now, quotas=quotas, max_upload_bytes=settings.blobs.max_upload_bytes
+            ),
             consolidation=consolidation,
             tasks=tasks,
             maintenance=Maintenance(
@@ -391,6 +399,24 @@ def _backups(db: Database, settings: Settings, now: Callable[[], datetime]) -> B
     )
 
 
+def _back_up_files(
+    backups: BackupService, db: Database, settings: Settings, blobs: BlobStore | None
+) -> None:
+    """Copy a folder bucket's files with each export. Object storage is backed up where it is."""
+    backend = settings.blobs.backend
+    if blobs is None or backend is None or not backend.get_secret_value().startswith("file:"):
+        return
+    directory = backups.directory
+
+    async def copy() -> None:
+        await blob_backup.copy_out(db, blobs, directory)
+
+    async def prune() -> None:
+        await asyncio.to_thread(blob_backup.prune, directory)
+
+    backups.copy_files, backups.prune_files = copy, prune
+
+
 async def create_application(
     settings: Settings, *, apply_schema: bool = True, now: Callable[[], datetime] = utc_now
 ) -> Application:
@@ -406,6 +432,14 @@ async def create_application(
     app = Application.from_database(db, settings, now=now)
     if apply_schema:
         await app.migrate(settings.db.migrate)
+    backend = settings.blobs.backend
+    app.documents.blobs = await open_blob_store(
+        db,
+        backend=backend.get_secret_value() if backend else None,
+        directory=settings.blobs.dir,
+    )
+    if app.backups is not None:
+        _back_up_files(app.backups, db, settings, app.documents.blobs)
     await app.actors.ensure_owner()
     await app.auth.bootstrap()
     return app
@@ -470,6 +504,7 @@ def create_rest_app(settings: Settings | None = None) -> FastAPI:
         ui_cookie_secure=cfg.ui_cookie_secure,
         ui_allowed_origins=cfg.auth.ui_allowed_origins,
         max_body_bytes=cfg.server.max_body_bytes,
+        max_upload_bytes=cfg.blobs.max_upload_bytes,
         oauth=oauth,
         ui_oidc_url=oidc_cfg.public_url if oidc_cfg.console else None,
         docs=cfg.serve_docs,
