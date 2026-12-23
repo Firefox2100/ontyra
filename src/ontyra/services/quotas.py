@@ -43,6 +43,13 @@ class Quotas:
                 f"{cap} proposals are already waiting for review; review or withdraw some first"
             )
 
+    async def grants(self, owner: RecordId) -> None:
+        cap = self.limits.max_grants
+        if cap and await self.store.count("memory_read_grant", {"owner": owner}) >= cap:
+            raise errors.QuotaExceededError(
+                f"this account already shares {cap} memories; revoke some first"
+            )
+
     def cooldown(self, caller: Caller, action: str) -> None:
         """Refuse a heavy scan that the same owner ran moments ago. The scheduler (a service
         actor) is not an account asking, so it is never held back."""

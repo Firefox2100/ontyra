@@ -98,7 +98,8 @@ async def test_the_operators_admins_list_grants_admin_and_nothing_else_does(
         mint(idp, sub="boss-sub", email="boss@example.com", preferred_username="boss")
     )
     assert boss is not None and boss.user is not None
-    assert set(boss.user.permissions) == {"admin", "global_write"}
+    assert boss.granted == {"admin", "global_write"}
+    assert boss.user.permissions == []  # given by the configuration, never written down
     # a console session is a human one: it can administer
     console = multi.auth.external
     assert isinstance(console, OidcService)
@@ -265,3 +266,14 @@ async def test_the_number_of_open_sign_ins_is_bounded(multi: Application, make_o
         service._pending[f"s{n}"] = ("n", "v", float("inf"))
     with pytest.raises(errors.RateLimitedError):
         await service.start(CALLBACK)
+
+
+async def test_leaving_the_admins_list_takes_admin_away(multi: Application, make_oidc, idp) -> None:
+    claims = {"sub": "boss-sub", "email": "boss@example.com", "preferred_username": "boss"}
+    make_oidc(admins=["email:boss@example.com"], allowed=["email:boss@example.com"])
+    before = await multi.auth.authenticate(mint(idp, **claims))
+    assert before is not None and before.granted
+    make_oidc(admins=[], allowed=["email:boss@example.com"])
+    after = await multi.auth.authenticate(mint(idp, **claims))
+    assert after is not None and after.user is not None
+    assert not after.granted and after.user.permissions == []

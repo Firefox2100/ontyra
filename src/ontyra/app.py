@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, FastAPI
 
@@ -120,6 +121,7 @@ class Application:
                 max_episodes=lim.cap("max_episodes"),
                 max_pending_proposals=lim.cap("max_pending_proposals"),
                 max_credentials=lim.cap("max_credentials"),
+                max_grants=lim.cap("max_grants"),
                 scan_cooldown_seconds=float(lim.scan_cooldown_seconds or 0),
             ),
         )
@@ -248,7 +250,7 @@ class Application:
                 now,
                 audit,
             )
-        for guarded in (consolidation, tasks, explore):
+        for guarded in (consolidation, tasks, explore, memory.sharing):
             guarded.quotas = quotas
         previous = feedback.on_change
 
@@ -451,6 +453,14 @@ def create_rest_app(settings: Settings | None = None) -> FastAPI:
         resource = oidc_cfg.resource_url or (f"{base}{cfg.mcp.path}" if base else None)
         if resource:
             oauth = OAuthResource(resource, (oidc_cfg.issuer,), tuple(oidc_cfg.scopes))
+    # An open daemon answers only to names it knows (DNS rebinding). An operator who opened a
+    # non-loopback listener on purpose is reached by names we cannot guess, so lists them or not.
+    hosts: set[str] | None = {
+        *cfg.server.allowed_hosts,
+        *(name for o in cfg.auth.ui_allowed_origins if (name := urlsplit(o).hostname)),
+    }
+    if cfg.server.allow_open_non_loopback and not cfg.server.allowed_hosts:
+        hosts = None
     app = create_app(
         open_services=lambda: open_application(cfg),
         mounts=mounts,
@@ -463,6 +473,7 @@ def create_rest_app(settings: Settings | None = None) -> FastAPI:
         oauth=oauth,
         ui_oidc_url=oidc_cfg.public_url if oidc_cfg.console else None,
         docs=cfg.serve_docs,
+        allowed_hosts=hosts,
     )
     if cfg.ui.enabled:
         from ontyra.transports.web.i18n import LanguageMiddleware

@@ -8,6 +8,7 @@ from pydantic import SecretStr
 from ontyra.app import Application
 from ontyra.config import AuthSettings
 from ontyra.models import PolicyConfig, RecordId
+from ontyra.models.auth import Limits
 from ontyra.models.decision import Judgement
 from ontyra.models.ontology_change import ChangeRequest
 from ontyra.models.proposals import ProposalRequest
@@ -16,6 +17,7 @@ from ontyra.models.search import RecallTrace, SearchDoc
 from ontyra.ports.storage import Hit
 from ontyra.services import Caller, Principal, errors
 from ontyra.services.indexing import doc_id
+from ontyra.services.memory_sharing import MemorySharing
 from ontyra.services.recall_fusion import FusionRecallService
 
 ADMIN_TOKEN = "admin-token-for-tests-0123456789"
@@ -27,6 +29,10 @@ def directive(text: str) -> dict[str, object]:
         "kind": "directive",
         "fields": {"text": text, "strength": "must", "rule": text, "scope": "universal"},
     }
+
+
+async def accept(sharing: MemorySharing, caller: Caller, memory: RecordId) -> None:
+    await sharing.accept(caller, memory, (await sharing.get(caller, memory)).revision)
 
 
 def request(text: str, **extra: object) -> ProposalRequest:
@@ -204,6 +210,7 @@ async def test_shared_ranking_rechecks_revocation_before_delivery(
     memory = next(iter(result.created.values()))
     sharing = multi.recall.sharing
     await sharing.grant(alice, memory, "bob")
+    await accept(sharing, bob, memory)
     read = sharing.get
 
     async def revoke_after_read(caller: Caller, rid: RecordId):
@@ -255,6 +262,8 @@ async def test_combined_retrieval_keeps_grants_out_of_models_and_traces(
     assert isinstance(owned_doc, SearchDoc)
     await recall.sharing.grant(alice, shared, "bob")
     await recall.sharing.grant(alice, revoked, "bob")
+    await accept(recall.sharing, bob, shared)
+    await accept(recall.sharing, bob, revoked)
 
     async def revoke_during_rerank(query: str, texts: list[str]) -> list[float]:
         assert texts == [owned_doc.text]
@@ -459,3 +468,78 @@ async def test_bootstrap_repairs_a_locked_out_admin(multi: Application) -> None:
     assert principal is not None and principal.user is not None
     caller = await multi.auth.caller(principal, label="x", kind="human", harness=None)
     assert caller.has("admin") and caller.has("global_write")
+
+
+@pytest.mark.parametrize("how", ["retire", "disable"])
+async def test_an_account_taken_out_of_use_shares_nothing(multi: Application, how: str) -> None:
+    alice = await as_user(multi, "alice", "me")
+    bob = await as_user(multi, "bob", "me")
+    result = await multi.memory.submit(alice, request("alice keeps her notes private"))
+    memory = next(iter(result.created.values()))
+    await multi.memory.sharing.grant(alice, memory, "bob")
+    await accept(multi.memory.sharing, bob, memory)
+
+    if how == "retire":
+        await multi.auth.retire_user("alice")
+    else:
+        await multi.auth.update_user("alice", disabled=True)
+
+    with pytest.raises(errors.NotFoundError):
+        await multi.memory.sharing.get(bob, memory)
+    assert await multi.memory.sharing.rank(bob, "alice notes private") == []
+    # retiring withdraws the grant for good; disabling only hides it while it lasts
+    await multi.auth.update_user("alice", disabled=False)
+    if how == "retire":
+        with pytest.raises(errors.NotFoundError):
+            await multi.memory.sharing.get(bob, memory)
+    else:
+        assert await multi.memory.sharing.get(bob, memory)
+
+
+async def test_a_share_is_recalled_only_once_the_recipient_accepts_it(multi: Application) -> None:
+    alice = await as_user(multi, "alice", "me")
+    bob = await as_user(multi, "bob", "me")
+    bob_agent = await as_user(multi, "bob", "codex", kind="agent")
+    result = await multi.memory.submit(alice, request("rotate the quasar key"))
+    memory = next(iter(result.created.values()))
+    sharing = multi.memory.sharing
+    await sharing.grant(alice, memory, "bob")
+
+    offered = await sharing.incoming(bob)
+    assert [(s.memory, s.sender, s.accepted) for s in offered] == [(memory, "alice", False)]
+    assert await sharing.rank(bob, "quasar") == []
+    assert await sharing.get(bob, memory)  # reading it on purpose needs no consent
+    for call in (sharing.incoming(bob_agent), sharing.decline(bob_agent, memory)):
+        with pytest.raises(errors.PermissionDeniedError):
+            await call
+    with pytest.raises(errors.PermissionDeniedError):
+        await sharing.accept(bob_agent, memory, offered[0].revision)
+
+    await sharing.accept(bob, memory, offered[0].revision)
+    assert [item.memory for item, _ in await sharing.rank(bob, "quasar")] == [memory]
+    await sharing.grant(alice, memory, "bob")  # sharing the same revision again keeps consent
+    assert [s.accepted for s in await sharing.outgoing(alice)] == [True]
+
+    for user, side in (("alice", "shares_issued"), ("bob", "shares_received")):
+        document = await multi.account_export.export(await multi.auth.get_user(user))
+        assert [row["memory"] for row in document[side]] == [str(memory)]
+
+    await sharing.decline(bob, memory)
+    assert await sharing.outgoing(alice) == [] and await sharing.rank(bob, "quasar") == []
+    with pytest.raises(errors.NotFoundError):
+        await sharing.get(bob, memory)
+
+
+async def test_an_account_can_only_share_so_many_memories(multi: Application) -> None:
+    alice = await as_user(multi, "alice", "me")
+    await as_user(multi, "bob", "me")
+    assert multi.memory.sharing.quotas is not None
+    multi.memory.sharing.quotas.limits = Limits(max_grants=1)
+    memories = []
+    for text in ("first note to share", "second unrelated reminder"):
+        result = await multi.memory.submit(alice, request(text))
+        memories.append(next(iter(result.created.values())))
+    await multi.memory.sharing.grant(alice, memories[0], "bob")
+    await multi.memory.sharing.grant(alice, memories[0], "bob")  # not a new one
+    with pytest.raises(errors.QuotaExceededError):
+        await multi.memory.sharing.grant(alice, memories[1], "bob")

@@ -68,7 +68,14 @@ async def account_page(
 
 
 def _days(value: str) -> int | None:
-    return int(value) if value.strip().isdigit() and int(value) > 0 else None
+    """Empty means "not asked". Anything else must be a whole number of days: reading a typo
+    as "not asked" would issue a token that never expires."""
+    text = value.strip()
+    if not text:
+        return None
+    if not (text.isascii() and text.isdigit() and int(text) > 0):
+        raise errors.InvalidRequestError("days must be a whole number, at least 1")
+    return int(text)
 
 
 @router.post("/account/credentials", dependencies=[SameOriginDep], response_model=None)

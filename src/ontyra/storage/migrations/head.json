@@ -1552,6 +1552,12 @@
      "type": "datetime",
      "default": null,
      "readonly": false
+    },
+    "accepted_revision": {
+     "ddl": "DEFINE FIELD OVERWRITE accepted_revision ON memory_read_grant TYPE option<record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>>",
+     "type": "option<record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>>",
+     "default": null,
+     "readonly": false
     }
    },
    "indexes": {

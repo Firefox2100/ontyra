@@ -67,5 +67,10 @@ class AccountExport:
             document[table + "s"] = [
                 r.model_dump(mode="json") for r in await rows(table, {"owner": user.owner})
             ]
+        for name, side in (("shares_issued", "owner"), ("shares_received", "grantee")):
+            document[name] = [
+                r.model_dump(mode="json")
+                for r in await rows("memory_read_grant", {side: user.owner})
+            ]
         document["truncated"] = truncated
         return document

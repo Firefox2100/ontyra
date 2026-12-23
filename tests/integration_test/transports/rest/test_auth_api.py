@@ -308,6 +308,17 @@ async def test_an_open_mcp_session_observes_memory_grant_revocation(pair: Pair) 
         assert (await c.put(share, json={"recipient": "bob"}, headers=alice)).status_code == 204
         sample = await client.call_tool("get_shared", {"memory": memory})
         assert sample.data.memory == memory and sample.data.text == "x"
+        person = await c.post(
+            "/v1/admin/users/bob/credentials",
+            json={"name": "person", "kind": "human"},
+            headers=bearer(ADMIN),
+        )
+        accepted = await c.post(
+            f"/v1/shares/{memory}/accept",
+            json={"revision": str(sample.data.revision)},
+            headers=bearer(person.json()["token"]),
+        )
+        assert accepted.status_code == 204, accepted.text
         ranked = await client.call_tool("recall", {"request": {"query": "x", "shared_only": True}})
         assert not ranked.data.silent and ranked.data.trace is None
         combined = {"request": {"query": "x", "include_shared": True}}

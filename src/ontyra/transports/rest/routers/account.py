@@ -30,7 +30,7 @@ async def me(caller: CallerDep, services: ServicesDep) -> AccountView:
     return AccountView(
         name=user.name,
         owner=user.owner,
-        permissions=user.permissions,
+        permissions=sorted(set(user.permissions) | caller.permissions),  # type: ignore[arg-type]
         credential=CredentialView.of(current) if current else None,
         identities=[IdentityView.of(i) for i in identities],
     )

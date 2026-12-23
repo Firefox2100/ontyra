@@ -143,14 +143,14 @@ async def test_the_daemon_serves_mcp_when_enabled(tmp_path: Path) -> None:
 
     async with app.router.lifespan_context(app):
         transport = StreamableHttpTransport(
-            "http://test/mcp/",
+            "http://localhost/mcp/",
             headers={"x-ontyra-actor": "claude", "x-ontyra-harness": "claude-code"},
             httpx_client_factory=factory,  # type: ignore[arg-type]
         )
         async with Client(transport) as client:
             assert (await client.call_tool("remember", PROPOSAL)).data.status == "committed"
         # the REST side sees the same store
-        async with factory(base_url="http://test") as rest:
+        async with factory(base_url="http://localhost") as rest:
             memories = (await rest.get("/v1/memories")).json()
     assert len(memories) == 1
 

@@ -11,6 +11,10 @@ when its own code did not change.
 
 ### Added
 
+- **Memory sharing**: share one revision of a private memory with another account
+  (`/v1/memories/{id}/share`, `get_shared`, `include_shared` / `shared_only`). The recipient accepts
+  it before it is recalled (`/v1/shares`), and `ONTYRA_LIMITS__MAX_GRANTS` caps how many an account
+  shares out. Migrations 0008 to 0010.
 - **Single sign-on (OIDC) and MCP OAuth** (`ONTYRA_AUTH__OIDC__*`, plan 37). The console signs in
   through your identity provider (authorization code with PKCE); the API and MCP accept the
   provider's JWT access tokens (asymmetric signatures only, issuer, audience and expiry checked,
@@ -32,11 +36,22 @@ when its own code did not change.
 
 ### Changed
 
+- Without authentication, the daemon and the reranker worker refuse a `Host` header that does not
+  name this machine (`403`). A proxy or another name in front of an open daemon needs
+  `ONTYRA_SERVER__ALLOWED_HOSTS`.
 - A public deployment now refuses `ONTYRA_RERANK__POOL=all` and `ONTYRA_RERANK__LIVE` (one shared
   model learning from everyone's feedback), an admin token of few distinct characters, and serves
   no `/docs`, `/redoc` or `/openapi.json` unless `ONTYRA_AUTH__DOCS=true`.
 - New persisted records: `identity`, `audit_event`, and `credential.expires_at` (migration 0007).
 - New runtime dependency: `PyJWT[crypto]`.
+
+### Fixed
+
+- A web page could reach an open daemon through DNS rebinding, and the console accepted any host
+  name starting with `127.`.
+- Memories shared by a retired or disabled account stayed readable. Retiring now withdraws the
+  grants.
+- A mistyped expiry on the console's Account page issued a token that never expired.
 
 ## [1.2.0] - 2026-12-13
 

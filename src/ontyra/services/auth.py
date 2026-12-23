@@ -46,6 +46,8 @@ class Principal:
     credential: Credential | None = None
     kind: str | None = None
     client: str | None = None  # an external identity's OAuth client (`azp`), or `console`
+    # permissions the deployment's configuration gives this identity; never stored on the account
+    granted: frozenset[str] = frozenset()
 
 
 class ExternalIdentity(Protocol):
@@ -205,7 +207,12 @@ class AuthService:
             fresh = await self.store.get(principal.user.id)
             if not isinstance(fresh, User) or fresh.disabled:
                 return None
-            return Principal(user=fresh, kind=principal.kind, client=principal.client)
+            return Principal(
+                user=fresh,
+                kind=principal.kind,
+                client=principal.client,
+                granted=principal.granted,
+            )
         if principal.credential is None or principal.credential.id is None:
             return None
         cred = await self.store.get(principal.credential.id)
@@ -258,7 +265,7 @@ class AuthService:
         provider access token (an agent unless its client is a configured human one)."""
         kind = principal.kind if principal.kind in ("human", "agent") else "agent"
         client = principal.client or "oidc"
-        permissions = frozenset(user.permissions)
+        permissions = frozenset(user.permissions) | principal.granted
         if kind != "human":
             permissions -= {"admin"}
         digest = hashlib.sha256(f"{user.name}\0{kind}\0{client}".encode()).hexdigest()[:20]
@@ -360,7 +367,12 @@ class AuthService:
         user = await self._require_user(name)
         assert user.id is not None
         now = self.now()
-        writes: list[Update] = [Update(user.id, {"disabled": True})]
+        writes: list[Update | Delete] = [Update(user.id, {"disabled": True})]
+        for grant in await self.store.select(
+            "memory_read_grant", {"owner": user.owner}, limit=None
+        ):
+            if grant.id is not None:  # what it shared is withdrawn with it
+                writes.append(Delete(grant.id))
         revoked = 0
         for c in await self.store.select("credential", {"user": user.id}, limit=1000):
             if isinstance(c, Credential) and c.id is not None and c.revoked_at is None:

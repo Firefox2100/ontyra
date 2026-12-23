@@ -37,9 +37,9 @@
 </table>
 <h3>{{ _("Issue an agent credential") }}</h3>
 <form class="row" method="post" action="/ui/account/credentials">
-  <input type="text" name="name" placeholder="{{ _('name, e.g. claude-code') }}" required pattern="[a-z0-9][a-z0-9_-]{0,31}">
-  <input type="text" name="harness" placeholder="{{ _('harness (optional)') }}">
-  <input type="text" name="days" placeholder="{% if max_days %}{% trans n=max_days %}days (at most {{ n }}){% endtrans %}{% else %}{{ _('days (optional)') }}{% endif %}" size="14">
+  <input type="text" name="name" aria-label="{{ _('Name') }}" placeholder="{{ _('name, e.g. claude-code') }}" required pattern="[a-z0-9][a-z0-9_-]{0,31}">
+  <input type="text" name="harness" aria-label="{{ _('harness (optional)') }}" placeholder="{{ _('harness (optional)') }}">
+  <input type="text" name="days" aria-label="{{ _('days (optional)') }}" placeholder="{% if max_days %}{% trans n=max_days %}days (at most {{ n }}){% endtrans %}{% else %}{{ _('days (optional)') }}{% endif %}" size="14">
   <button class="go">{{ _("Issue") }}</button>
 </form>
 
@@ -57,7 +57,7 @@
   {% endfor %}
 </table>
 <form class="row" method="post" action="/ui/account/users" style="margin-top:12px">
-  <input type="text" name="name" placeholder="{{ _('new account name') }}" required pattern="[a-z0-9][a-z0-9_-]{0,31}">
+  <input type="text" name="name" aria-label="{{ _('new account name') }}" placeholder="{{ _('new account name') }}" required pattern="[a-z0-9][a-z0-9_-]{0,31}">
   <button class="go">{{ _("Create account") }}</button>
 </form>
 

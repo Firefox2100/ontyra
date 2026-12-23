@@ -130,10 +130,7 @@ async def test_a_provider_token_is_an_agent_unless_its_client_is_a_human_one(
     assert (
         await c.get("/v1/admin/users", headers=agentic)
     ).status_code == 403  # agents never administer
-    assert (await c.get("/v1/account", headers=agentic)).json()["permissions"] == [
-        "admin",
-        "global_write",
-    ]
+    assert (await c.get("/v1/account", headers=agentic)).json()["permissions"] == ["global_write"]
     human = bearer(token(idp, azp="ui", **boss))
     assert (await c.get("/v1/admin/users", headers=human)).status_code == 200
 

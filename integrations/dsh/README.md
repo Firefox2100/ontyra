@@ -11,7 +11,7 @@ What the model gets:
   the relevance bar; with a one-line **receipt** when the outcome changes the next step (a
   follow-up that matched nothing: recall again, standalone; reference material covers it: consult);
 - the **memory tools** (`ontyra_recall`, `ontyra_check`, `ontyra_briefing`, `ontyra_ask`,
-  `ontyra_get`, `ontyra_remember`, `ontyra_correct`, `ontyra_forget`, `ontyra_feedback`,
+  `ontyra_get`, `ontyra_get_shared`, `ontyra_remember`, `ontyra_correct`, `ontyra_forget`, `ontyra_feedback`,
   `ontyra_consult`, `ontyra_check_source`,
   `ontyra_pending_proposals`, `ontyra_amend`, and with the `full` profile `ontyra_concepts`,
   `ontyra_propose_ontology_change`) as native harness tools, not MCP tools;

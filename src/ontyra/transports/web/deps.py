@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 from fastapi import Depends, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 
+from ontyra.models.hosts import is_loopback_host
 from ontyra.services import Caller, Principal
 from ontyra.transports.rest.deps import ServicesDep
 from ontyra.transports.web import i18n
@@ -105,14 +106,9 @@ async def same_origin(request: Request) -> None:
     else:
         # no allowlist: the console is for the machine itself, so the page must have been loaded
         # from a loopback name (a DNS-rebinding page reaches 127.0.0.1 under its own hostname)
-        allowed = candidate == request_origin and _loopback(host)
+        allowed = candidate == request_origin and is_loopback_host(host)
     if not allowed:
         raise HTTPException(403, "cross-site request refused")
-
-
-def _loopback(host: str) -> bool:
-    name = host.rsplit(":", 1)[0] if not host.startswith("[") else host.partition("]")[0] + "]"
-    return name in ("localhost", "[::1]") or name.startswith("127.")
 
 
 SameOriginDep = Depends(same_origin)

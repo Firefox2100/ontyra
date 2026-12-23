@@ -5,15 +5,16 @@ from __future__ import annotations
 import hmac
 import math
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from ontyra.config import WorkerSettings
+from ontyra.models.hosts import is_loopback_host
 from ontyra.worker import live, training
 from ontyra.worker.admin import Admin, TrainingRefused
 from ontyra.worker.engine import Busy, Engine
@@ -123,6 +124,16 @@ def create_worker_app(
             await engine.stop()
 
     app = FastAPI(title="Ontyra reranker worker", lifespan=lifespan)
+
+    if token is None:  # only loopback can reach it, but so can a web page through DNS rebinding
+
+        @app.middleware("http")
+        async def loopback_only(
+            request: Request, call_next: Callable[[Request], Awaitable[Response]]
+        ) -> Response:
+            if not is_loopback_host(request.headers.get("host", "")):
+                return JSONResponse({"detail": "unknown Host header"}, status_code=403)
+            return await call_next(request)
 
     @app.exception_handler(Busy)
     async def busy(_: Request, error: Busy) -> JSONResponse:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable, Mapping, Sequence
+from collections.abc import AsyncGenerator, Callable, Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from typing import Any
 
@@ -41,6 +41,7 @@ def create_app(
     oauth: OAuthResource | None = None,
     ui_oidc_url: str | None = None,
     docs: bool = True,
+    allowed_hosts: Collection[str] | None = None,
 ) -> FastAPI:
     """Build the application.
 
@@ -76,6 +77,7 @@ def create_app(
     app.state.ui_cookie_secure = ui_cookie_secure
     app.state.ui_allowed_origins = set(ui_allowed_origins)
     app.state.oauth = oauth
+    app.state.allowed_hosts = None if allowed_hosts is None else frozenset(allowed_hosts)
     app.state.ui_oidc_url = ui_oidc_url
     app.add_middleware(AuthMiddleware)
     app.add_middleware(BodyLimitMiddleware, max_bytes=max_body_bytes)  # outermost: checked first

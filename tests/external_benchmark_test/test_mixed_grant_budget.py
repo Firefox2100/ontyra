@@ -260,6 +260,8 @@ async def test_mixed_grant_budget(world_app, profile, bench, external_chat, monk
             for rid in grants:
                 if phase == "active":
                     await app.memory.sharing.grant(partner, rid, "reader")
+                    offered = await app.memory.sharing.get(reader, rid)
+                    await app.memory.sharing.accept(reader, rid, offered.revision)
                 else:
                     await app.memory.sharing.revoke(partner, rid, "reader")
             denied = {never} if phase == "active" else set(donor_ids.values())

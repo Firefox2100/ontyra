@@ -49,6 +49,8 @@ class ServerSettings(BaseModel):
     port: int = 8080
     deployment: Literal["local", "public"] = "local"
     allow_open_non_loopback: bool = False
+    # Extra `Host` names served without authentication (loopback names always are)
+    allowed_hosts: tuple[str, ...] = ()
     max_body_bytes: Annotated[int, Field(ge=0)] = (
         2_097_152  # request bodies above this get 413; 0 = off
     )
@@ -341,6 +343,7 @@ class LimitsSettings(BaseModel):
     max_episodes: int | None = Field(default=None, ge=0)  # per owner
     max_pending_proposals: int | None = Field(default=None, ge=0)  # per owner, waiting
     max_credentials: int | None = Field(default=None, ge=0)  # active per account
+    max_grants: int | None = Field(default=None, ge=0)  # memories shared out, per owner
     scan_cooldown_seconds: float | None = Field(default=None, ge=0)  # per owner, heavy scans
 
     PUBLIC_DEFAULTS: ClassVar[dict[str, float]] = {
@@ -348,6 +351,7 @@ class LimitsSettings(BaseModel):
         "max_episodes": 50_000,
         "max_pending_proposals": 500,
         "max_credentials": 20,
+        "max_grants": 1_000,
         "scan_cooldown_seconds": 30,
     }
 

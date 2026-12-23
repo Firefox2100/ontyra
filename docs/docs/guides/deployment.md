@@ -22,6 +22,12 @@ proxy deployment, use `ONTYRA_SERVER__DEPLOYMENT=public` and the multi-user sett
 [Authentication and accounts](./authentication.md), which also covers single sign-on, MCP OAuth,
 per-account limits and the audit trail.
 
+Without authentication the daemon answers only requests whose `Host` header is `localhost` or a
+loopback address, so that a web page cannot reach it through DNS rebinding; anything else gets `403`.
+List further names in `ONTYRA_SERVER__ALLOWED_HOSTS` (a JSON list). With
+`ALLOW_OPEN_NON_LOOPBACK=true` the check is off until that list is set: set it, for example to
+`["localhost"]` when the port is published on loopback only.
+
 The daemon refuses a request body above `ONTYRA_SERVER__MAX_BODY_BYTES` (default 2 MiB, `0` turns it
 off) with `413`, and the request models cap text length and the number of operations in a proposal
 (100). A reverse proxy should still set its own body, rate and connection limits: those belong to the

@@ -24,6 +24,7 @@ test('lite registers the daemon’s lite tools, prefixed', () => {
     'ontyra_briefing',
     'ontyra_ask',
     'ontyra_get',
+    'ontyra_get_shared',
     'ontyra_remember',
     'ontyra_feedback',
     'ontyra_consult',
@@ -125,6 +126,7 @@ const ROUTES = {
   ontyra_briefing: ['POST', '/v1/briefing'],
   ontyra_ask: ['POST', '/v1/ask'],
   ontyra_get: ['GET', /^\/v1\/memories\/[^/]+\/detail(\?.*)?$/],
+  ontyra_get_shared: ['GET', /^\/v1\/memories\/[^/]+\/shared$/],
   ontyra_remember: ['POST', '/v1/proposals'],
   ontyra_feedback: ['POST', '/v1/feedback'],
   ontyra_consult: ['POST', '/v1/consult'],
@@ -144,6 +146,7 @@ test('every tool calls a route the daemon serves', () => {
     ontyra_briefing: {},
     ontyra_ask: { question: 'conflicts' },
     ontyra_get: { memory: 'abc' },
+    ontyra_get_shared: { memory: 'memory:abc' },
     ontyra_remember: { ops: [] },
     ontyra_feedback: { memory: 'abc', query: 'x', label: 'helpful', trace: 'def' },
     ontyra_consult: { query: 'x', topic: 'esp32' },
@@ -177,6 +180,7 @@ test('only a write is kept when the daemon is unreachable', () => {
   assert.equal(isWrite('ontyra_briefing'), false)
   assert.equal(isWrite('ontyra_check'), false)
   assert.equal(isWrite('ontyra_get'), false)
+  assert.equal(isWrite('ontyra_get_shared'), false)
   assert.equal(isWrite('ontyra_pending_proposals'), false)
   assert.equal(isWrite('ontyra_remember'), true)
   assert.equal(isWrite('ontyra_correct'), true)

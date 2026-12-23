@@ -222,7 +222,10 @@ sign-in).
 
 **Permissions are Ontyra's own.** Nothing in a token (roles, scopes, groups) grants `admin` or
 `global_write`, so a misconfigured provider cannot make someone an administrator. The one
-exception is your own list: whoever matches `ADMINS` (same rule syntax) receives both permissions.
+exception is your own list: whoever matches `ADMINS` (same rule syntax) has both permissions while
+they match it. They are not saved on the account, so taking someone off the list and restarting
+removes them, and credentials issued to that account do not carry them (grant permissions to the
+account itself for that).
 An identity is never matched to an existing account by name or e-mail, because that would let
 whoever controls a claim take the account over; linking an existing account is an administrator's
 explicit call. A disabled account is refused whatever the provider says.

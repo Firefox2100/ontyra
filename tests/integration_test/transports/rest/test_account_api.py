@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 
 from ontyra.app import create_rest_app
 from ontyra.config import Settings
@@ -271,3 +272,17 @@ async def test_the_api_docs_are_served_locally_and_absent_when_public(tmp_path: 
         for path in ("/openapi.json", "/docs", "/redoc"):
             assert (await c.get(path)).status_code == 404  # no documentation is served at all
         assert (await c.get("/health")).status_code == 200
+
+
+@pytest.mark.parametrize("days", ["30d", "-5", "0", "1.5"])
+async def test_the_console_refuses_a_mistyped_expiry(tmp_path: Path, days: str) -> None:
+    async with daemon(tmp_path, base="http://localhost") as (_, c):
+        origin = {"origin": "http://localhost"}
+        signed_in = await c.post("/ui/login", data={"token": ADMIN}, headers=origin)
+        assert signed_in.status_code == 303
+        reply = await c.post(
+            "/ui/account/credentials", data={"name": "typo", "days": days}, headers=origin
+        )
+        assert reply.status_code == 422
+        listed = await c.get("/v1/account/credentials", headers=bearer(ADMIN))
+        assert "typo" not in {x["name"] for x in listed.json()}

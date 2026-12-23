@@ -15,6 +15,11 @@ curl -s localhost:8787/health
 
 镜像本身默认监听回环地址。若使用桥接网络，请显式设置 `ONTYRA_SERVER__HOST=0.0.0.0`，并把宿主机端口发布在 `127.0.0.1` 上。在不启用认证的情况下运行时，还要设置 `ONTYRA_SERVER__ALLOW_OPEN_NON_LOOPBACK=true`。面向互联网的反向代理部署，请使用 `ONTYRA_SERVER__DEPLOYMENT=public` 以及[认证与账户](./authentication.md)中描述的多用户设置；那里还介绍了单点登录、MCP OAuth、每账户限额和审计记录。
 
+未启用认证时，守护进程只响应 `Host` 头为 `localhost` 或回环地址的请求，以免网页通过 DNS
+重绑定访问它；其他请求返回 `403`。需要更多主机名时，在 `ONTYRA_SERVER__ALLOWED_HOSTS`（JSON 列表）中列出。
+设置了 `ALLOW_OPEN_NON_LOOPBACK=true` 时，只有设置该列表后才会检查：如果端口只发布在回环地址上，
+可设为 `["localhost"]`。
+
 Ontyra 会拒绝超过 `ONTYRA_SERVER__MAX_BODY_BYTES` 的请求体并返回 `413`。默认上限为 2 MiB，设为 `0` 可关闭该限制。请求模型还会限制文本长度和单个提案中的操作数量，上限为 100。反向代理仍应设置请求体大小、请求速率和连接数限制，这些属于边缘层的安全职责。
 
 若要把部署放在检出目录之外，把 `compose.yaml` 和 `.env` 复制到你选择的目录，然后在那里运行 `docker compose up -d`。`.env` 中的 `ONTYRA_VERSION` 决定镜像版本（检出目录中的 compose 文件默认使用该检出自身的版本）。若要运行自己构建的镜像，`docker compose build` 会从检出目录构建。

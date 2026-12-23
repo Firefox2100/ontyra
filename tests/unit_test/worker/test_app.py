@@ -26,7 +26,7 @@ async def worker(make_scorer: Any) -> AsyncIterator[tuple[httpx.AsyncClient, Eng
     app = create_worker_app(engine, cfg, HW, CAPS, MANIFEST)
     await engine.start()
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=app), base_url="http://worker"
+        transport=httpx.ASGITransport(app=app), base_url="http://localhost"
     ) as client:
         yield client, engine, scorer
     await engine.stop()
@@ -113,7 +113,7 @@ async def test_a_token_protects_everything_but_health(make_scorer: Any) -> None:
     await engine.start()
     try:
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://worker"
+            transport=httpx.ASGITransport(app=app), base_url="http://localhost"
         ) as client:
             body = {"query": "q", "documents": ["a"]}
             assert (await client.post("/rerank", json=body)).status_code == 401
@@ -135,7 +135,7 @@ async def test_serving_off_answers_503_with_the_reason(make_scorer: Any) -> None
     await engine.start(warm=False)
     try:
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://worker"
+            transport=httpx.ASGITransport(app=app), base_url="http://localhost"
         ) as client:
             r = await client.post("/rerank", json={"query": "q", "documents": ["a"]})
             assert r.status_code == 503
@@ -149,7 +149,7 @@ async def test_the_daemons_http_reranker_talks_to_it(
 ) -> None:
     """The contract with the daemon (and any other client) is the standard API, nothing more."""
     client, _, _ = worker
-    adapter = HttpReranker("http://worker", "m", transport=client._transport)  # pyright: ignore[reportPrivateUsage]
+    adapter = HttpReranker("http://localhost", "m", transport=client._transport)  # pyright: ignore[reportPrivateUsage]
     scores = await adapter.rerank("q", ["a", "bbbb", "cc"])
     assert scores[1] > scores[2] > scores[0]
 
@@ -198,7 +198,7 @@ def admin_client(make_scorer: Any, admin: Any, token: str | None = None) -> http
     cfg = WorkerSettings(model="org/model", token=token)  # type: ignore[arg-type]
     engine = Engine(scorer, cfg)
     app = create_worker_app(engine, cfg, HW, CAPS, MANIFEST, admin=admin)
-    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://worker")
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost")
 
 
 async def test_admin_routes_pass_the_request_on(make_scorer: Any) -> None:
@@ -291,3 +291,11 @@ async def test_admin_routes_sit_behind_the_token(make_scorer: Any) -> None:
         assert (await client.post("/admin/live/reset")).status_code == 401
         assert (await client.get("/admin/versions", headers=headers)).status_code == 200
         assert (await client.post("/admin/live/reset", headers=headers)).status_code == 200
+
+
+async def test_a_tokenless_worker_refuses_other_host_names(
+    worker: tuple[httpx.AsyncClient, Engine, Any],
+) -> None:
+    client, _, _ = worker
+    r = await client.get("/status", headers={"host": "evil.example"})
+    assert r.status_code == 403

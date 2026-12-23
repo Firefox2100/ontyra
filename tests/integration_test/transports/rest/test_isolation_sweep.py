@@ -33,6 +33,10 @@ SWEPT = {
         ("GET", "/memories/{memory_id}/shared"),
         ("PUT", "/memories/{memory_id}/share"),
         ("DELETE", "/memories/{memory_id}/share/{recipient}"),
+        ("GET", "/shares/incoming"),
+        ("GET", "/shares/outgoing"),
+        ("POST", "/shares/{memory_id}/accept"),
+        ("DELETE", "/shares/{memory_id}"),
         ("GET", "/neighbors/{table}/{item_id}"),
         ("GET", "/proposals"),
         ("POST", "/proposals"),
@@ -194,6 +198,8 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("GET", "/v1/memories", None),
             ("GET", "/v1/memories?status=superseded", None),
             ("GET", "/v1/proposals", None),
+            ("GET", "/v1/shares/incoming", None),
+            ("GET", "/v1/shares/outgoing", None),
             ("GET", "/v1/tasks", None),
             ("GET", "/v1/feedback", None),
             ("GET", "/v1/feedback/summary", None),
@@ -236,6 +242,8 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("GET", f"/v1/memories/{bare(memory)}/shared", None),
             ("PUT", f"/v1/memories/{bare(memory)}/share", {"recipient": "bob"}),
             ("DELETE", f"/v1/memories/{bare(memory)}/share/bob", None),
+            ("POST", f"/v1/shares/{bare(memory)}/accept", {"revision": "fact_rev:unknown"}),
+            ("DELETE", f"/v1/shares/{bare(memory)}", None),
             ("GET", f"/v1/neighbors/memory/{bare(memory)}", None),
             ("GET", f"/v1/proposals/{bare(pending)}", None),
             ("POST", f"/v1/proposals/{bare(pending)}/approve", {}),
@@ -355,6 +363,13 @@ async def test_revision_grant_is_revocable_and_does_not_share_history(
             assert visible.headers["Cache-Control"] == "no-store"
             assert set(visible.json()) == {"memory", "revision", "kind", "text"}
         assert (await c.get(f"{route}/shared", headers=outsider)).status_code == 404
+        unaccepted = await c.post("/v1/search", json=shared_query, headers=bob_agent)
+        assert unaccepted.status_code == 200 and not unaccepted.json()["hits"]
+        offered = (await c.get("/v1/shares/incoming", headers=bob)).json()
+        accept = f"/v1/shares/{memory}/accept"
+        body = {"revision": offered[0]["revision"]}
+        assert (await c.post(accept, json=body, headers=bob_agent)).status_code == 403
+        assert (await c.post(accept, json=body, headers=bob)).status_code == 204
         search = await c.post("/v1/search", json=shared_query, headers=bob_agent)
         assert search.status_code == 200 and search.headers["Cache-Control"] == "no-store"
         assert [hit["memory"] for hit in search.json()["hits"]] == [memory]

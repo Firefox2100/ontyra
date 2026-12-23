@@ -19,6 +19,7 @@ from ontyra.transports.rest.routers import (
     recall,
     reranker,
     resources,
+    shares,
     sources,
     tasks,
     vetting,
@@ -42,6 +43,7 @@ VERSIONED: list[APIRouter] = [
     sources.router,
     vetting.router,
     admin.router,
+    shares.router,
     account.router,
 ]
 UNVERSIONED: list[APIRouter] = [health.router, oauth.router]

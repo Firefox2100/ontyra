@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
+from ontyra.models.hosts import is_loopback_host
 from ontyra.services import AuthService, Caller, Principal, errors
 
 SCOPE_KEY = "ontyra.principal"
@@ -50,6 +51,13 @@ class OAuthResource:
 Scope = MutableMapping[str, Any]
 
 
+def _host(scope: Scope) -> str:
+    for key, value in scope.get("headers", []):
+        if key == b"host":
+            return value.decode("latin-1")
+    return ""
+
+
 def bearer_token(scope: Scope) -> str | None:
     for key, value in scope.get("headers", []):
         if key == b"authorization":
@@ -73,6 +81,12 @@ class AuthMiddleware:
         auth: AuthService | None = getattr(services, "auth", None)
         console = path == CONSOLE_PREFIX or path.startswith(CONSOLE_PREFIX + "/")
         well_known = path == PRM_PREFIX or path.startswith(PRM_PREFIX + "/")
+        allowed: frozenset[str] | None = getattr(scope["app"].state, "allowed_hosts", None)
+        is_open = auth is None or not auth.required
+        # with no credential to ask for, the Host header is what keeps a web page out
+        if allowed is not None and is_open and not is_loopback_host(_host(scope), allowed):
+            await self._refuse_host(scope, send)
+            return
         if auth is None or not auth.required or path in OPEN_PATHS or console or well_known:
             await self.app(scope, receive, send)
             return
@@ -84,6 +98,29 @@ class AuthMiddleware:
             return
         scope[SCOPE_KEY] = principal
         await self.app(scope, receive, send)
+
+    @staticmethod
+    async def _refuse_host(scope: Scope, send: Any) -> None:
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.close", "code": 1008})
+            return
+        body = json.dumps(
+            {
+                "detail": "unknown Host header: without authentication only loopback names are "
+                "served (add others to ONTYRA_SERVER__ALLOWED_HOSTS)"
+            }
+        ).encode()
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 403,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode()),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": body})
 
     @staticmethod
     async def _deny(

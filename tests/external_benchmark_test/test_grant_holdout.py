@@ -188,6 +188,8 @@ async def test_grant_holdout(world_app, profile, bench, monkeypatch, request) ->
             if allowed:
                 for rid in memories:
                     await app.memory.sharing.grant(owner, rid, "requester")
+                    offered = await app.memory.sharing.get(reader, rid)
+                    await app.memory.sharing.accept(reader, rid, offered.revision)
             if authorized and arm == "revoked":
                 for rid in memories:
                     await app.memory.sharing.revoke(owner, rid, "requester")

@@ -35,6 +35,7 @@ objects are JSON. The defaults are what the code uses when nothing is set.
 | `ONTYRA_SERVER__PORT` | int | `8080` |
 | `ONTYRA_SERVER__DEPLOYMENT` | `local` \| `public` | `local` |
 | `ONTYRA_SERVER__ALLOW_OPEN_NON_LOOPBACK` | bool | `False` |
+| `ONTYRA_SERVER__ALLOWED_HOSTS` | tuple | `()` |
 | `ONTYRA_SERVER__MAX_BODY_BYTES` | int | `2097152` |
 
 ## policy
@@ -288,6 +289,7 @@ objects are JSON. The defaults are what the code uses when nothing is set.
 | `ONTYRA_LIMITS__MAX_EPISODES` | int \| None | unset |
 | `ONTYRA_LIMITS__MAX_PENDING_PROPOSALS` | int \| None | unset |
 | `ONTYRA_LIMITS__MAX_CREDENTIALS` | int \| None | unset |
+| `ONTYRA_LIMITS__MAX_GRANTS` | int \| None | unset |
 | `ONTYRA_LIMITS__SCAN_COOLDOWN_SECONDS` | float \| None | unset |
 
 ## backup

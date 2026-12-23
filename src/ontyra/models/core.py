@@ -58,6 +58,8 @@ class MemoryReadGrant(Record):
     owner: OwnerRef
     grantee: Annotated[OwnerRef, Indexed()]
     issued_at: datetime
+    # the revision the recipient agreed to have recalled; another one needs agreeing to again
+    accepted_revision: RevRef | None = None
 
 
 @registry.table("credential")

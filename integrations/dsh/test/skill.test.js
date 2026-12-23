@@ -40,7 +40,12 @@ test('every tool the skill names is one the plugin registers', () => {
     ...toolsFor('full'),
     ...[...LOCAL_ONLY].map((name) => ({ name })),
   ].map((tool) => tool.name))
-  const named = new Set(source.match(/ontyra_[a-z_]+/g) ?? [])
+  // The skill is shared by every harness, so its "Which tool" table uses the daemon's bare names;
+  // a harness-specific mention such as `ontyra_review` carries the prefix.
+  const table = source.split('## Which tool')[1]?.split('\n## ')[0] ?? ''
+  const cells = table.split('\n').filter((line) => line.startsWith('|')).map((line) => line.split('|').at(-2).replace(/\([^)]*\)/g, ''))
+  const bare = cells.flatMap((cell) => [...cell.matchAll(/`([a-z_]+)`/g)].map((match) => `ontyra_${match[1]}`))
+  const named = new Set([...bare, ...(source.match(/ontyra_[a-z_]+/g) ?? [])])
   assert.ok(named.size > 0, 'the skill names tools')
   for (const name of named) assert.ok(registered.has(name), `${name} is not a registered tool`)
 })

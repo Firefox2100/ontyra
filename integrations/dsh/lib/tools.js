@@ -232,6 +232,19 @@ export const TOOLS = [
     render: jsonText,
   },
   {
+    name: 'ontyra_get_shared',
+    title: 'Read a shared memory',
+    description: 'Read the current revision explicitly shared with your account by memory id.',
+    parameters: {
+      memory: { type: 'string', required: true, description: 'Memory id, with or without the `memory:` prefix' },
+    },
+    request: (args) => ({
+      method: 'GET',
+      path: `/v1/memories/${encodeURIComponent(idOf(args.memory))}/shared`,
+    }),
+    render: jsonText,
+  },
+  {
     name: 'ontyra_remember',
     title: 'Remember (propose a memory change)',
     description:
@@ -257,7 +270,7 @@ export const TOOLS = [
           + 'directive (a rule for how you should behave; say where it applies: `scope: universal`, or anchors / about): text, strength (must|should|prefer), rule [polarity (do|avoid), rationale]\n'
           + 'decision (a choice that was made, with what it was chosen over): text, chosen, rationale, decided_at (ISO datetime) [alternatives (list of str)]\n'
           + 'event (something that happened at a particular time): text, occurred_at (ISO datetime) [participants (list of str), outcome]\n'
-          + 'procedure (ordered steps to follow: ONE memory for the whole procedure): text, trigger, steps (list of {text, optional}) [preconditions (list of str)]\n'
+          + 'procedure (ordered steps to follow: ONE memory for the whole procedure): text, trigger, steps (list of {text, optional}) [preconditions (list of str), successes (int), failures (int)]\n'
           + 'task (something to do later (a reminder)): text [due (ISO datetime), state (open|done|cancelled)]\n'
           + 'lesson (what a failure taught, to apply next time): text, situation, insight [do_instead]\n'
           + 'Every kind also takes: scope (contextual|universal), anchors, about (concept ids), '

@@ -196,13 +196,8 @@ class OidcService:
                 )
         if user is None or user.disabled or user.id is None:
             return None
-        if is_admin and not {"admin", "global_write"} <= set(user.permissions):
-            wanted = sorted({"admin", "global_write"} | set(user.permissions))
-            await self.store.apply([Update(user.id, {"permissions": wanted})])
-            user = user.model_copy(update={"permissions": wanted})
-            if self.audit:
-                await self.audit.record("user.update", target=user.name, source="oidc.admins")
-        return Principal(user=user, kind=kind, client=client)
+        granted: frozenset[str] = frozenset(("admin", "global_write") if is_admin else ())
+        return Principal(user=user, kind=kind, client=client, granted=granted)
 
     async def _provision(self, claims: Mapping[str, Any], rid: RecordId) -> User | None:
         base = account_name(claims, self.policy.user_claim)
