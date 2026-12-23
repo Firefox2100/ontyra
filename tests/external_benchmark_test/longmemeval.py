@@ -25,7 +25,7 @@ class Strict(BaseModel):
 class Message(Strict):
     role: Literal["user", "assistant"]
     content: str
-    has_answer: bool
+    has_answer: bool = False
 
 
 class Item(Strict):
@@ -86,6 +86,11 @@ def build(item: Item, *, split: Literal["tune", "holdout"] = "holdout") -> tuple
         strict=True,
     )
     return world, case
+
+
+def oracle_evidence(world: World, expected: set[str]) -> str:
+    """Render only the upstream-labelled evidence, bypassing retrieval and packing."""
+    return "\n".join(memory.text for memory in world.memories if memory.key in expected)
 
 
 def coverage(item: Item) -> Coverage:

@@ -13,14 +13,17 @@ from datetime import datetime
 from typing import Any
 
 from ontyra.models import RecordId
-from ontyra.models.core import Proposal
+from ontyra.models.core import Episode, Proposal
 from ontyra.models.episodes import EpisodeSettings
 from ontyra.models.proposals import (
+    AddMemory,
     AmendRequest,
     ApproveRequest,
     CorrectionRequest,
+    Evidence,
     ForgetRequest,
     ForgetResult,
+    Op,
     OverlayRequest,
     ProposalRequest,
     ProposalResult,
@@ -30,12 +33,15 @@ from ontyra.models.proposals import (
 from ontyra.ports import Store
 from ontyra.services.anchors import AnchorService
 from ontyra.services.context import Caller
+from ontyra.services.errors import NotFoundError
 from ontyra.services.memory_episodes import MemoryEpisodes
 from ontyra.services.memory_proposals import MemoryProposals
 from ontyra.services.memory_reads import MemoryReads
+from ontyra.services.memory_sharing import MemorySharing
 from ontyra.services.ontology import OntologyService
 from ontyra.services.policy import PolicyEngine
 from ontyra.services.quotas import Quotas
+from ontyra.services.session_passages import passages, session_source
 from ontyra.services.validation import ProposalValidator
 from ontyra.services.views import History, MemoryView
 
@@ -67,6 +73,7 @@ class MemoryService:
         # `memory.now` (tests advance it) moves theirs too.
         self._episode_log = MemoryEpisodes(store, lambda: self.now(), self.episodes, quotas=quotas)
         self._reads = MemoryReads(store, anchors)
+        self.sharing = MemorySharing(store, lambda: self.now())
         self._proposals = MemoryProposals(
             store,
             policy,
@@ -104,6 +111,52 @@ class MemoryService:
         )
 
     # ---- proposals ----------------------------------------------------------
+
+    async def index_session_passages(
+        self, caller: Caller, episode_ids: Sequence[RecordId], *, words: int = 180
+    ) -> ProposalResult:
+        """Propose passages from one session in the authenticated caller's own space."""
+        records = await self.store.get_many(list(dict.fromkeys(episode_ids)))
+        episodes: list[Episode] = []
+        for rid in dict.fromkeys(episode_ids):
+            record = records.get(rid)
+            if not isinstance(record, Episode) or record.owner != caller.owner:
+                raise NotFoundError(f"{rid} does not exist")
+            episodes.append(record)
+        if not episodes or len({episode.session for episode in episodes}) != 1:
+            raise ValueError("Select episodes from one owned session")
+        episodes.sort(key=lambda episode: (episode.occurred_at, str(episode.id)))
+        session = episodes[0].session
+        turns = [f"{episode.role}: {episode.content}" for episode in episodes]
+        transcript = "\n".join(turns)
+        ranges: list[tuple[int, int, RecordId]] = []
+        start = 1
+        for episode, turn in zip(episodes, turns, strict=True):
+            assert episode.id is not None
+            end = start + len(turn.split())
+            ranges.append((start, end, episode.id))
+            start = end
+        ops: list[Op] = [
+            AddMemory(
+                kind="event",
+                ref=f"passage-{offset}",
+                fields={
+                    "text": text,
+                    "occurred_at": episodes[0].occurred_at.isoformat(),
+                    "scope": "contextual",
+                },
+                evidence=[
+                    Evidence(source=session_source(session, offset)),
+                    *[
+                        Evidence(episode=rid)
+                        for start, end, rid in ranges
+                        if start < offset + words and end > offset
+                    ],
+                ],
+            )
+            for offset, text in passages(transcript, words)
+        ]
+        return await self.submit(caller, ProposalRequest(ops=ops, space="own"))
 
     async def submit(self, caller: Caller, request: ProposalRequest) -> ProposalResult:
         return await self._proposals.submit(caller, request)

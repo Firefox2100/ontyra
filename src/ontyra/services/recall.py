@@ -34,8 +34,10 @@ from ontyra.models.sources import SourceCheck, source_check_id
 from ontyra.ports import Create, Delete, Embedder, Hit, Reranker, Store, Update, Upsert
 from ontyra.services.anchors import AnchorService, Chain
 from ontyra.services.context import Caller
+from ontyra.services.errors import InvalidRequestError
 from ontyra.services.indexing import doc_id
 from ontyra.services.knowledge import corroboration, read_age_days, source_factor
+from ontyra.services.memory_sharing import MemorySharing, merge_ranked
 from ontyra.services.ontology import OntologyService
 from ontyra.services.qualifiers import Observation, QualifierOutcome, apply_roles
 from ontyra.services.reasoner import Ontology
@@ -210,6 +212,7 @@ class RecallService:
         self.anchors = anchors
         self.cfg = settings
         self.now = now
+        self.sharing = MemorySharing(store, lambda: self.now())
         self.embedder = embedder
         # the space whose vectors recall searches (the embedder's own)
         self.spaces = spaces or (EmbeddingSpaces(store, embedder, now) if embedder else None)
@@ -366,6 +369,7 @@ class RecallService:
         cands: dict[RecordId, Candidate],
         ctx: Resolved,
         *,
+        owners: Sequence[RecordId],
         only_applicable: bool = True,
         query: str | None = None,
         topics: str = "",
@@ -374,17 +378,33 @@ class RecallService:
         revs = await self.store.get_many(list(cands))
         states = await self.store.get_many([rev_state_id(r) for r in cands])
         docs = await self.store.get_many([doc_id(r) for r in cands])
+        memory_ids = {rev.memory for rev in revs.values() if isinstance(rev, RevisionBase)}
+        memories = await self.store.get_many(list(memory_ids)) if memory_ids else {}
+        eligible: dict[RecordId, SearchDoc] = {}
         source_ids: set[RecordId] = set()
         for rid, candidate in cands.items():
             revision = revs.get(rid)
             document = candidate.doc or docs.get(doc_id(rid))
-            if isinstance(revision, RevisionBase) and isinstance(document, SearchDoc):
-                source_ids.update(source_check_id(document.owner, s.uri) for s in revision.sources)
+            if not isinstance(revision, RevisionBase) or not isinstance(document, SearchDoc):
+                continue
+            memory = memories.get(revision.memory)
+            # The search projection can select candidates, but authority comes from the memory.
+            if (
+                not isinstance(memory, Memory)
+                or memory.owner not in owners
+                or document.owner != memory.owner
+                or document.memory != revision.memory
+                or document.rev != rid
+            ):
+                continue
+            eligible[rid] = document
+            source_ids.update(source_check_id(document.owner, s.uri) for s in revision.sources)
         source_rows = await self.store.get_many(list(source_ids)) if source_ids else {}
         checks = {k: v for k, v in source_rows.items() if isinstance(v, SourceCheck)}
         now = self.now()
         out: list[Candidate] = []
-        for rid, c in cands.items():
+        for rid, document in eligible.items():
+            c = cands[rid]
             rev, state = revs.get(rid), states.get(rev_state_id(rid))
             if not isinstance(rev, RevisionBase) or not isinstance(state, RevState):
                 continue
@@ -396,15 +416,14 @@ class RecallService:
                 continue
             if rev.expires_at is not None and rev.expires_at <= now:
                 continue
-            d = c.doc or docs.get(doc_id(rid))
-            c.doc = d if isinstance(d, SearchDoc) else None
-            if query and c.doc is not None and "lexical" in c.lanes:
-                c.lanes["lexical"] *= coverage(query, c.doc.text)
+            c.doc = document
+            if query and "lexical" in c.lanes:
+                c.lanes["lexical"] *= coverage(query, document.text)
             c.revision, c.state = rev, state
             c.source_state = {
-                s.uri: checks[source_check_id(c.doc.owner, s.uri)].state
+                s.uri: checks[source_check_id(document.owner, s.uri)].state
                 for s in rev.sources
-                if c.doc is not None and source_check_id(c.doc.owner, s.uri) in checks
+                if source_check_id(document.owner, s.uri) in checks
             }
             c.assessment = assess(rev, ctx)
             if only_applicable and (
@@ -707,7 +726,9 @@ class RecallService:
                     session=request.context.session,
                     via=caller.via or None,
                     abstain=pack.abstain,
-                    request=request.model_dump(mode="json"),
+                    request={"include_shared": True}
+                    if request.include_shared
+                    else request.model_dump(mode="json"),
                     items=[i.model_dump(mode="json", exclude={"detail"}) for i in items],
                     dropped=dropped,
                     scoring=scoring or None,
@@ -773,7 +794,7 @@ class RecallService:
             log.warning("recall trace retention sweep failed", exc_info=True)
 
     async def _receipt(
-        self, caller: Caller, request: RecallRequest, pack: RecallPack
+        self, caller: Caller, request: RecallRequest, pack: RecallPack, ctx: Resolved
     ) -> Receipt | None:
         """A pointer to the next step, only when the outcome calls for one (services/receipt.py)."""
         text = (request.query or "").strip()
@@ -785,21 +806,24 @@ class RecallService:
             words = content_tokens(text)
             if not any(words & content_tokens(i.text) for i in pack.items()):
                 return follow_up_receipt()
-        if await self._reference_covers(caller, text):
+        if await self._reference_covers(caller, text, ctx):
             return reference_receipt()
         return None
 
-    async def _reference_covers(self, caller: Caller, text: str) -> bool:
+    async def _reference_covers(self, caller: Caller, text: str, ctx: Resolved) -> bool:
         """Does one reference entry (cited material recall never delivers) contain most of the
-        question's content words? Lexical only: one cheap query, no embedding."""
+        question's content words? Use lexical search and the same checks as delivered candidates."""
         if len(content_tokens(text)) < REFERENCE_MIN_WORDS:
             return False
-        hits = await self.store.search_text(text, caller.visible_owners(), reference=True, limit=5)
+        owners = caller.visible_owners()
+        hits = await self.store.search_text(text, owners, reference=True, limit=5)
         if not hits:
             return False
-        docs = await self.store.get_many([RecordId("search_doc", h.rev.id) for h in hits])
+        visible = await self.hydrate(
+            {h.rev: Candidate(h.rev) for h in hits}, ctx, owners=owners, only_applicable=False
+        )
         return any(
-            coverage(text, str(getattr(d, "text", ""))) >= REFERENCE_COVERAGE for d in docs.values()
+            c.doc is not None and coverage(text, c.doc.text) >= REFERENCE_COVERAGE for c in visible
         )
 
     def _affordances(self, pack: RecallPack) -> list[str]:
@@ -812,7 +836,7 @@ class RecallService:
         checks = sorted({c for i in pack.items() for c in i.checks})
         if checks:
             out.append("verify before acting: " + "; ".join(checks))
-        if pack.items():
+        if any("shared" not in item.flags for item in pack.items()):
             out.append("get(<memory id>, expand=...) shows evidence, links and history")
         return out
 
@@ -821,6 +845,8 @@ class RecallService:
     async def recall(self, caller: Caller, request: RecallRequest) -> RecallPack:
         """Path B: what is relevant to this message, in this context. Silent when nothing
         clears the relevance threshold."""
+        if request.shared_only:
+            return await self.recall_shared(caller, request)
         ctx = await self.resolve_context(request.context)
         text = " ".join([request.query or "", *request.hints]).strip()
         dropped: list[dict[str, Any]] = []
@@ -828,7 +854,14 @@ class RecallService:
             return await self._finish(caller, request, "recall", [], [], ctx, dropped)
         cands = await self.query_candidates(caller, text, ctx, request.kinds)
         inapplicable: list[Candidate] = []
-        visible = await self.hydrate(cands, ctx, query=text, topics=text, inapplicable=inapplicable)
+        visible = await self.hydrate(
+            cands,
+            ctx,
+            owners=caller.visible_owners(),
+            query=text,
+            topics=text,
+            inapplicable=inapplicable,
+        )
         ranked = await self.rank(visible, query=text, ranked_by_text=True)
         relevant: list[Candidate] = []
         for c in ranked:
@@ -862,9 +895,50 @@ class RecallService:
             [],
             ctx,
             dropped,
-            saw_candidates=bool(cands),
+            saw_candidates=bool(visible or inapplicable),
             inapplicable=near_miss,
         )
+
+    async def _shared_items(
+        self, caller: Caller, request: RecallRequest
+    ) -> tuple[list[RecallItem], bool]:
+        query = " ".join([request.query or "", *request.hints])
+        ranked = await self.sharing.rank(caller, query, request.kinds)
+        seen: set[str] = set() if request.preview or request.redeliver else set(request.seen)
+        items = [
+            RecallItem(
+                memory=item.memory,
+                revision=item.revision,
+                kind=item.kind,
+                text=item.text,
+                caveats=["shared evidence"],
+                flags=["shared"],
+                score=score,
+                relevance=score,
+            )
+            for item, score in ranked
+            if str(item.revision) not in seen
+        ]
+        return items, bool(ranked)
+
+    async def recall_shared(self, caller: Caller, request: RecallRequest) -> RecallPack:
+        if request.include_shared:
+            raise InvalidRequestError("choose either shared_only or include_shared")
+        items, matched = await self._shared_items(caller, request)
+        pack = build_pack(
+            "recall",
+            items,
+            budget_tokens=request.budget_tokens or self.cfg.default_budget_tokens,
+            profile=request.profile,
+            skip_oversized_evidence=True,
+        )
+        pack.preview = True
+        pack.delivered = [item.revision for item in pack.items()]
+        if pack.silent:
+            pack.abstain = "already_delivered" if matched and not items else "no_match"
+        if pack.delivered:
+            pack.affordances = ["get_shared(<memory id>) to read the shared revision"]
+        return pack
 
     async def triggered_extras(
         self, caller: Caller, request: RecallRequest, have: list[Candidate]
@@ -899,7 +973,7 @@ class RecallService:
             limit=5000,
         )
         cands = {d.rev: Candidate(d.rev, doc=d) for d in docs}
-        visible = await self.hydrate(cands, ctx)
+        visible = await self.hydrate(cands, ctx, owners=owners)
         keep: list[Candidate] = []
         for c in visible:
             assert c.doc is not None and c.revision is not None and c.assessment is not None
@@ -929,6 +1003,8 @@ class RecallService:
     ) -> RecallPack:
         """Path C: what applies here, with no question. Complete for directives that are in
         scope: unanchored ones that are about something else are left out."""
+        if request.shared_only or request.include_shared:
+            raise InvalidRequestError("shared retrieval is supported on recall and search")
         ctx, keep = await self.briefing_candidates(caller, request, topics)
         ranked = await self.rank(keep, query=None, ranked_by_text=False)
         return await self._finish(
@@ -964,7 +1040,7 @@ class RecallService:
         pack.delivered = [i.revision for i in pack.items()]
         # Nothing was written about this action.
         pack.abstain = "no_match" if pack.silent else None
-        pack.rendered = render_pack(pack, request.profile)  # the musts added above are in it
+        pack.rendered = render_pack(pack, request.profile, event_dates=self.cfg.render_event_dates)
         pack.tokens = estimate_tokens(pack.rendered) if pack.rendered else 0
         pack.affordances = self._affordances(pack)
         # the verdict reflects what matches this intent; standing musts are listed, not judged
@@ -1022,28 +1098,35 @@ class RecallService:
             for i in items
             if "stale" in i.flags
         ]
-        pack = build_pack(
-            path,
-            items,
-            budget_tokens=budget,
-            profile=request.profile,
-            cautions=cautions,
-            knowledge_budget_tokens=self.cfg.knowledge_budget_tokens,
-        )
-        pack.notices = notices
-        pack.unresolved = ctx.unresolved
-        pack.silent = not pack.items() and not notices
-        pack.delivered = [i.revision for i in pack.items()]
-        pack.preview = request.preview
+
+        def assemble(ranked_items: list[RecallItem]) -> RecallPack:
+            result = build_pack(
+                path,
+                ranked_items,
+                budget_tokens=budget,
+                profile=request.profile,
+                cautions=cautions,
+                knowledge_budget_tokens=self.cfg.knowledge_budget_tokens,
+                skip_oversized_evidence=self.cfg.skip_oversized_evidence,
+                selective_evidence_backfill=self.cfg.selective_evidence_backfill,
+                event_dates=self.cfg.render_event_dates,
+                session_first=path == "recall" and request.session_first,
+            )
+            result.notices = notices
+            result.unresolved = ctx.unresolved
+            result.silent = not result.items() and not notices
+            result.delivered = [i.revision for i in result.items()]
+            result.preview = request.preview or request.include_shared
+            return result
+
+        pack = assemble(items)
         if pack.silent:
             # Name the silence, so a client can tell "nothing matches" from "nothing applies
             # here" from "you already have it" — the third is not a failure, the first two are.
             reasons = [str(d.get("reason", "")) for d in [*dropped, *d1, *d2, *d3]]
             # One candidate dropped below threshold must not hide the reason the relevant
             # ones are absent: the reader has already been shown them.
-            only_seen = any(
-                "already delivered" in r or "had already seen" in r for r in reasons
-            )
+            only_seen = any("already delivered" in r or "had already seen" in r for r in reasons)
             below = any(r.startswith("below threshold") for r in reasons)
             if inapplicable:
                 pack.abstain = "not_applicable_here"
@@ -1054,12 +1137,40 @@ class RecallService:
             else:
                 pack.abstain = "not_applicable_here"
         if path == "recall":
-            pack.receipt = await self._receipt(caller, request, pack)
+            pack.receipt = await self._receipt(caller, request, pack, ctx)
         pack.affordances = self._affordances(pack)
-        pack.rendered = render_pack(pack, request.profile)
+        pack.rendered = render_pack(pack, request.profile, event_dates=self.cfg.render_event_dates)
         pack.tokens = estimate_tokens(pack.rendered) if pack.rendered else 0
-        await self._record(caller, pack, request, path, [*dropped, *d1, *d2, *d3], ctx, scoring)
-        return pack
+        trace_request = (
+            request.model_copy(update={"preview": True}) if request.include_shared else request
+        )
+        await self._record(
+            caller, pack, trace_request, path, [*dropped, *d1, *d2, *d3], ctx, scoring
+        )
+        if not request.include_shared:
+            return pack
+
+        # Resolve grants after the final owner-only model and trace work. Rendering and
+        # delivery after the grant check are synchronous.
+        shared, _ = await self._shared_items(caller, request)
+        if not shared:
+            return pack
+        merged = assemble(
+            [
+                item.model_copy(update={"score": 1 / rank, "relevance": 1 / rank})
+                for rank, item in enumerate(merge_ranked(items, shared), start=1)
+            ]
+        )
+        merged.trace = pack.trace
+        merged.abstain = "no_match" if merged.silent else None
+        merged.affordances = self._affordances(merged)
+        if any("shared" in item.flags for item in merged.items()):
+            merged.affordances.append("get_shared(<memory id>) to read the shared revision")
+        merged.rendered = render_pack(
+            merged, request.profile, event_dates=self.cfg.render_event_dates
+        )
+        merged.tokens = estimate_tokens(merged.rendered) if merged.rendered else 0
+        return merged
 
 
 __all__ = ["RecallService", "assess", "estimate_tokens"]

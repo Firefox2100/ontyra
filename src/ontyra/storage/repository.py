@@ -127,12 +127,12 @@ class SurrealStore:
         *,
         where_in: Mapping[str, Sequence[Any]] | None = None,
         where_any: Mapping[str, Any] | None = None,
-        limit: int = 100,
+        limit: int | None = 100,
         order_by: str | None = None,
         descending: bool = False,
     ) -> list[Record]:
         _ident(table)
-        params: dict[str, Any] = {"limit": limit}
+        params: dict[str, Any] = {}
         clauses: list[str] = []
         for n, (key, value) in enumerate((where or {}).items()):
             params[f"w{n}"] = value
@@ -151,7 +151,9 @@ class SurrealStore:
             sql += " WHERE " + " AND ".join(clauses)
         if order_by:
             sql += f" ORDER BY {_ident(order_by)} {'DESC' if descending else 'ASC'}"
-        sql += " LIMIT $limit"
+        if limit is not None:
+            params["limit"] = limit
+            sql += " LIMIT $limit"
         rows = (await self.db.query(sql, params))[0]
         return [_model(table).model_validate(decode(r)) for r in rows]
 

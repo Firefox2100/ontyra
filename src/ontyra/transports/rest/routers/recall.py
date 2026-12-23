@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from ontyra.models import Model
 from ontyra.models.recall import CheckResult, RecallContext, RecallPack, RecallRequest
@@ -23,10 +23,16 @@ class CheckRequest(Model):
     "(`silent: true`) when nothing clears the relevance threshold; `rendered` is ready to inject.",
 )
 async def recall(
-    request: RecallRequest, caller: CallerDep, service: RecallServiceDep, via: ViaDep = "rest"
+    request: RecallRequest,
+    caller: CallerDep,
+    service: RecallServiceDep,
+    response: Response,
+    via: ViaDep = "rest",
 ) -> RecallPack:
     # Which kind of call this was decides where it lands in the usage counters: a hook's push
     # and the agent's own pull are different behaviours, even though both arrive over REST.
+    if request.shared_only or request.include_shared:
+        response.headers["Cache-Control"] = "no-store"
     return await service.recall(replace(caller, via=via), request)
 
 

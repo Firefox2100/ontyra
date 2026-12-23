@@ -70,9 +70,12 @@ def abstained(answer: str) -> bool:
 def answer_match(expected: str, actual: str, *, threshold: float = 0.5) -> bool:
     if abstained(actual):
         return False
-    folded_expected = " ".join(tokens(expected))
     folded_actual = " ".join(tokens(actual))
-    return folded_expected in folded_actual or token_f1(expected, actual) >= threshold
+    alternatives = [expected, *re.findall(r"\(or\s+([^)]+)\)", expected, re.IGNORECASE)]
+    return any(
+        " ".join(tokens(candidate)) in folded_actual or token_f1(candidate, actual) >= threshold
+        for candidate in alternatives
+    )
 
 
 def distinctive_recall(fact: str, answer: str) -> float:

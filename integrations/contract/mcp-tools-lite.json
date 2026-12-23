@@ -964,6 +964,11 @@
               "maxItems": 50,
               "type": "array"
             },
+            "include_shared": {
+              "default": false,
+              "description": "Merge owned and global recall with a locally ranked shared evidence list.",
+              "type": "boolean"
+            },
             "kinds": {
               "default": [],
               "items": {
@@ -1014,6 +1019,16 @@
                 "type": "string"
               },
               "type": "array"
+            },
+            "session_first": {
+              "default": false,
+              "description": "Pack the highest-ranked event from each cited session before repeats.",
+              "type": "boolean"
+            },
+            "shared_only": {
+              "default": false,
+              "description": "Retrieve explicitly shared revision text as evidence using local ranking.",
+              "type": "boolean"
             }
           },
           "type": "object"
@@ -1681,6 +1696,22 @@
     "name": "get"
   },
   {
+    "description": "Read the current revision explicitly shared with your account by memory id.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "memory": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "memory"
+      ],
+      "type": "object"
+    },
+    "name": "get_shared"
+  },
+  {
     "description": "Your proposals (and, with permission, the global ones) that are still waiting: `pending`, or `changes_requested` with the reviewer's `comments`. Check it before proposing something that may already be waiting, and when the user says a proposal needs changes. Each has a `version`, its ops and findings.",
     "input_schema": {
       "additionalProperties": false,
@@ -2149,6 +2180,11 @@
               "maxItems": 50,
               "type": "array"
             },
+            "include_shared": {
+              "default": false,
+              "description": "Merge owned and global recall with a locally ranked shared evidence list.",
+              "type": "boolean"
+            },
             "kinds": {
               "default": [],
               "items": {
@@ -2199,6 +2235,16 @@
                 "type": "string"
               },
               "type": "array"
+            },
+            "session_first": {
+              "default": false,
+              "description": "Pack the highest-ranked event from each cited session before repeats.",
+              "type": "boolean"
+            },
+            "shared_only": {
+              "default": false,
+              "description": "Retrieve explicitly shared revision text as evidence using local ranking.",
+              "type": "boolean"
             }
           },
           "type": "object"

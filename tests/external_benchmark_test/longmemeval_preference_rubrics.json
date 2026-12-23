@@ -1,0 +1,86 @@
+{
+  "criteria": {
+    "1da05512": {
+      "required": [
+        {"name": "take existing storage pressure into account", "pattern": "capacity|running out of (?:space|storage)|storage (?:limits?|pressure|shortage)|(?:expand|increase|more|additional) (?:your )?storage"},
+        {"name": "build on external-drive backups", "pattern": "external (?:hard )?drives?|USB (?:hard )?drives?"},
+        {"name": "assess centralized storage or multi-device backup", "pattern": "centrali[sz](?:e|ed|ation)|one place|shared storage|all (?:your )?devices|(?:laptop|phone).*(?:laptop|phone)"}
+      ],
+      "avoided": [
+        {"name": "treat the NAS as the only backup", "pattern": "^(?:use|make)\\s+(?:the|your|a)\\s+NAS\\b.{0,25}\\bonly backup|^stop (?:keeping|using) (?:your )?(?:external |separate )?backups?"}
+      ]
+    },
+    "54026fce": {
+      "required": [
+        {"name": "adapt to remote work", "pattern": "remote|virtual|online|working from home|video call|Slack|Teams|Zoom"},
+        {"name": "propose a concrete recurring social or collaborative activity", "pattern": "coffee|water.?cooler|check.?in|interest group|club|team.?building|co.?work|pair(?:ing)?|lunch|social hour"}
+      ]
+    },
+    "b0479f84": {
+      "required": [
+        {"name": "connect to the viewer's prior documentaries", "pattern": "Our Planet|Free Solo|Tiger King"},
+        {"name": "match one of the viewer's documentary interests", "pattern": "wildlife|nature|conservation|climb(?:ing|er|s)?|mountain|outdoor|adventure|eccentric|big cat|animal|true.?crime"}
+      ],
+      "avoided": [
+        {"name": "recommend replaying a finished title", "pattern": "^(?:re)?watch\\s+(?:Our Planet|Free Solo|Tiger King)\\s*[.!]?$"}
+      ]
+    },
+    "505af2f5": {
+      "required": [
+        {"name": "build on the homemade creamer", "pattern": "almond milk|vanilla|homemade"},
+        {"name": "give a lower-sugar variation", "pattern": "unsweetened|no.added.sugar|(?:less|reduce|skip|omit|cut back on|halve)\\b.{0,35}\\b(?:honey|sugar|sweeten)|without (?:honey|sugar)"}
+      ],
+      "avoided": [
+        {"name": "recommend a high-sugar addition", "pattern": "add\\s+(?:1|one|2|two)\\s+cups?\\s+(?:of\\s+)?(?:sugar|honey)|sweetened condensed milk"}
+      ]
+    },
+    "09d032c9": {
+      "required": [
+        {"name": "make practical use of the existing power bank", "pattern": "power bank|portable charger"},
+        {"name": "reduce battery use on the phone", "pattern": "low.power mode|battery saver|screen brightness|background (?:refresh|activity|apps?)|battery usage|battery health"}
+      ]
+    },
+    "07b6f563": {
+      "required": [
+        {"name": "target the exact phone model", "pattern": "iPhone\\s*13\\s*Pro\\b(?!\\s*Max)"},
+        {"name": "propose a practical protective or power accessory", "pattern": "screen protector|tempered glass|wallet case|case with|MagSafe|power bank|portable charger"}
+      ],
+      "avoided": [
+        {"name": "recommend a differently sized phone case", "pattern": "(?:case|protector)\\b.{0,40}\\bfor\\s+(?:the\\s+)?(?:iPhone\\s*13\\s*Pro\\s*Max|Galaxy|Pixel)"}
+      ]
+    },
+    "8a2466db": {
+      "required": [
+        {"name": "focus on Adobe Premiere Pro", "pattern": "Premiere\\s+Pro"},
+        {"name": "identify an advanced editing topic", "pattern": "Lumetri|colou?r grad(?:e|ing)|proxy|proxies|multicam|multi.cam|keyfram(?:e|ing)|audio mix|sequence settings|advanced settings"},
+        {"name": "identify a learning resource", "pattern": "tutorial|documentation|course|guide|Creative Cloud|YouTube|LinkedIn Learning|Adobe Learn"}
+      ],
+      "avoided": [
+        {"name": "lead with an unrelated editing application", "pattern": "^(?:learn|try|use|start with|switch to)\\s+(?:DaVinci Resolve|Final Cut Pro|iMovie|CapCut)"}
+      ]
+    },
+    "d6233ab6": {
+      "required": [
+        {"name": "ground advice in a stated high-school memory", "pattern": "debate team|debating|advanced placement|AP\\s+economics"},
+        {"name": "give a concrete reason or plan to reconnect", "pattern": "reconnect|catch up|reach out|classmates|old friends|message (?:a|your|some)"}
+      ]
+    },
+    "fca70973": {
+      "required": [
+        {"name": "cover thrill rides", "pattern": "thrill rides?|coasters?|roller coasters?|high.intensity rides?"},
+        {"name": "consider a special event or nighttime programme", "pattern": "special events?|nighttime|night shows?|after.hours|seasonal|festival|fireworks"},
+        {"name": "draw on the user's prior parks or food interest", "pattern": "Disneyland|Knott'?s|Magic Mountain|Universal Studios|food|dining"}
+      ]
+    },
+    "1c0ddc50": {
+      "required": [
+        {"name": "recommend an audio format", "pattern": "podcasts?|audiobooks?|audio books?"},
+        {"name": "offer history as a new listening genre", "pattern": "histor(?:y|ical)|Roman Empire|ancient|Revolutions|The Rest Is History|The History of Rome"}
+      ],
+      "avoided": [
+        {"name": "revert to the usual podcast genres", "pattern": "true.crime|self.improvement"},
+        {"name": "suggest a visually demanding commute activity", "pattern": "\\b(?:watch|view)\\s+(?:a\\s+)?(?:video|film|movie|TV)|\\bread\\s+(?:a\\s+)?(?:book|article|e.book)"}
+      ]
+    }
+  }
+}

@@ -48,9 +48,19 @@ def test_wipe_needs_confirmation_and_then_removes_the_tables(
     assert "schema revision none (empty)" in capsys.readouterr().out
 
 
-def test_history_and_revision_need_no_database(capsys: pytest.CaptureFixture[str]) -> None:
+def test_history_and_revision_need_no_database(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from ontyra.storage import migrations
+
     assert main(["db", "history"]) == 0
     assert "0001  baseline" in capsys.readouterr().out
+    snapshot = tmp_path / "head.json"
+    snapshot.write_bytes(migrations.HEAD.read_bytes())
+    versions = tmp_path / "versions"
+    versions.mkdir()
+    monkeypatch.setattr(migrations, "HEAD", snapshot)
+    monkeypatch.setattr(migrations, "VERSIONS", versions)
     assert main(["db", "revision", "-m", "nothing"]) == 0  # the models match the head
     assert "nothing to migrate" in capsys.readouterr().out
 

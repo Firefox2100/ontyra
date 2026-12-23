@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Header, Query
+from fastapi import APIRouter, Header, Query, Response
 
-from ontyra.models import RecordId
+from ontyra.models import Model, RecordId
 from ontyra.models.proposals import (
     CorrectionRequest,
     ForgetRequest,
@@ -12,6 +12,7 @@ from ontyra.models.proposals import (
     ProposalResult,
 )
 from ontyra.services.anchors import forgotten_under
+from ontyra.services.memory_sharing import SharedMemory
 from ontyra.services.views import History, MemoryView
 from ontyra.transports.rest.deps import CallerDep, MemoryServiceDep
 
@@ -25,6 +26,32 @@ def _memory_id(value: str) -> RecordId:
     """Accept the id with or without the `memory:` prefix clients are shown."""
     table, sep, ident = value.partition(":")
     return RecordId("memory", ident if sep and table == "memory" else value)
+
+
+class ShareRequest(Model):
+    recipient: str
+
+
+@router.put("/{memory_id}/share", status_code=204, summary="Share the current private revision")
+async def share(
+    memory_id: str, body: ShareRequest, caller: CallerDep, memory: MemoryServiceDep
+) -> None:
+    await memory.sharing.grant(caller, _memory_id(memory_id), body.recipient)
+
+
+@router.delete("/{memory_id}/share/{recipient}", status_code=204, summary="Revoke a memory grant")
+async def revoke_share(
+    memory_id: str, recipient: str, caller: CallerDep, memory: MemoryServiceDep
+) -> None:
+    await memory.sharing.revoke(caller, _memory_id(memory_id), recipient)
+
+
+@router.get("/{memory_id}/shared", summary="Read an explicitly shared revision")
+async def read_shared(
+    memory_id: str, caller: CallerDep, memory: MemoryServiceDep, response: Response
+) -> SharedMemory:
+    response.headers["Cache-Control"] = "no-store"
+    return await memory.sharing.get(caller, _memory_id(memory_id))
 
 
 @router.get(

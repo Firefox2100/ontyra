@@ -33,7 +33,7 @@ class Store(Protocol):
         *,
         where_in: Mapping[str, Sequence[Any]] | None = None,
         where_any: Mapping[str, Any] | None = None,
-        limit: int = 100,
+        limit: int | None = 100,
         order_by: str | None = None,
         descending: bool = False,
     ) -> list[Record]:

@@ -339,7 +339,7 @@ class _Ctx:
                 continue
             if ev.episode is not None:
                 ep = await self.o.store.get(ev.episode)
-                if not isinstance(ep, Episode) or ep.owner not in (self.v.owner, self.caller.owner):
+                if not isinstance(ep, Episode) or ep.owner != self.v.owner:
                     self.error(
                         i, "unknown_episode", f"evidence episode {ev.episode} does not exist"
                     )
@@ -373,7 +373,7 @@ class _Ctx:
         """The newest recent episode containing the quote; what a person said beats what was
         said back to them."""
         cfg = self.o.episodes
-        owners = list(dict.fromkeys([self.v.owner, self.caller.owner]))
+        owners = [self.v.owner]
         since = self.o.now() - timedelta(hours=cfg.match_window_hours)
         wanted = _norm(quote)
         found: Episode | None = None

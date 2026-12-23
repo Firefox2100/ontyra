@@ -49,6 +49,17 @@ class User(Record):
     created_at: datetime
 
 
+@registry.table("memory_read_grant")
+class MemoryReadGrant(Record):
+    """An explicit grant of one current private revision to an account's owner."""
+
+    memory: MemoryRef
+    revision: RevRef
+    owner: OwnerRef
+    grantee: Annotated[OwnerRef, Indexed()]
+    issued_at: datetime
+
+
 @registry.table("credential")
 class Credential(Record):
     """One way a user authenticates: themselves, their Codex, their Claude Code... Only the

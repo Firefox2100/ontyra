@@ -1520,6 +1520,46 @@
    "events": {},
    "cleanup": []
   },
+  "memory_read_grant": {
+   "define": "DEFINE TABLE OVERWRITE memory_read_grant SCHEMAFULL",
+   "fields": {
+    "memory": {
+     "ddl": "DEFINE FIELD OVERWRITE memory ON memory_read_grant TYPE record<memory>",
+     "type": "record<memory>",
+     "default": null,
+     "readonly": false
+    },
+    "revision": {
+     "ddl": "DEFINE FIELD OVERWRITE revision ON memory_read_grant TYPE record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "type": "record<fact_rev|directive_rev|decision_rev|event_rev|procedure_rev|task_rev|lesson_rev>",
+     "default": null,
+     "readonly": false
+    },
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON memory_read_grant TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "grantee": {
+     "ddl": "DEFINE FIELD OVERWRITE grantee ON memory_read_grant TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "issued_at": {
+     "ddl": "DEFINE FIELD OVERWRITE issued_at ON memory_read_grant TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "memory_read_grant_grantee_idx": "DEFINE INDEX OVERWRITE memory_read_grant_grantee_idx ON memory_read_grant FIELDS grantee"
+   },
+   "events": {},
+   "cleanup": []
+  },
   "credential": {
    "define": "DEFINE TABLE OVERWRITE credential SCHEMAFULL",
    "fields": {

@@ -55,6 +55,7 @@ from ontyra.models.sources import SourceCheckRequest, SourceCheckResult
 from ontyra.models.tasks import DetectReport, ResolveRequest, TaskResult, TaskView
 from ontyra.services import Caller, errors
 from ontyra.services.anchors import anchored_to, forgotten_under
+from ontyra.services.memory_sharing import SharedMemory
 from ontyra.services.views import MemoryDetail, MemoryView, Neighbors
 from ontyra.transports.auth import resolve_caller
 from ontyra.transports.rest.deps import Services
@@ -261,6 +262,15 @@ def create_mcp(
     ) -> MemoryDetail:
         rid = RecordId("memory", memory.removeprefix("memory:"))
         return await run(lambda s, c: s.explore.get(c, rid, expand or [], context))
+
+    @mcp.tool(
+        title="Read a shared memory",
+        annotations=READ,
+        description="Read the current revision explicitly shared with your account by memory id.",
+    )
+    async def get_shared(memory: str) -> SharedMemory:
+        rid = RecordId("memory", memory.removeprefix("memory:"))
+        return await run(lambda s, c: s.memory.sharing.get(c, rid))
 
     async def remember(proposal: Any) -> ProposalResult:
         machine = declared_machine()

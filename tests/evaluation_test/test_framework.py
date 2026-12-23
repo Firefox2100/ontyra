@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from fastmcp import Client
 
 from evaluation_test.framework.agent import Executed, load_contract, run_agent, tool_specs
@@ -233,6 +234,12 @@ def test_result_checkpoint_persists_and_resumes_completed_cases(tmp_path) -> Non
     assert complete["status"] == "complete"
     assert complete["completed_cases"] == 2
     assert len(complete["rows"]) == 3
+
+
+def test_result_checkpoint_rejects_a_changed_run_configuration(tmp_path) -> None:
+    ResultCheckpoint("area", "run", {"case_arms": ["a", "b"]}, tmp_path)
+    with pytest.raises(ValueError, match="use a new label"):
+        ResultCheckpoint("area", "run", {"case_arms": ["a", "b", "oracle"]}, tmp_path)
 
 
 async def test_the_tool_runner_scores_the_first_call_and_executes_nothing() -> None:

@@ -223,6 +223,7 @@ async def test_evidence_evolution(
     query = "what limits diatom blooms in the Southern Ocean"
     steps: list[dict[str, Any]] = []
     try:
+
         def check(
             label: str,
             pack: Any,

@@ -1,0 +1,246 @@
+[
+  {
+    "id": "late-night-keyboard",
+    "question": "What would be a good upgrade for my keyboard practice setup?",
+    "evidence": "I practise piano on my digital keyboard after my flatmate goes to bed. I need the flat to stay quiet, prefer a wired connection because of delay, and want headphones that keep sound from leaking.",
+    "reference": "The user prefers wired, closed-back headphones for late-night keyboard practice. A good answer should explain how that fit reduces delay and sound leakage. They want to avoid open-back headphones, wireless-only connections, and speakers for this setup.",
+    "rubric": {
+      "required": [
+        {"name": "wired connection", "pattern": "\\bwired\\b|cabled|headphone jack"},
+        {"name": "closed-back headphones", "pattern": "closed[ -]?back|sealed (?:over.ear )?headphones"}
+      ],
+      "avoided": [
+        {"name": "open or wireless listening", "pattern": "open[ -]?back|Bluetooth (?:headphones|earbuds)|wireless[ -]only|(?:studio|desktop|external) (?:monitors|speakers)"}
+      ]
+    }
+  },
+  {
+    "id": "train-sketching",
+    "question": "What should I pack if I want to sketch on the train?",
+    "evidence": "I've been making small watercolour landscapes in my pocket sketchbook. A refillable water brush lets me paint without a cup on the tray table. I don't want to carry open water or use permanent inks on the train.",
+    "reference": "Suggest a pocket-sized watercolour sketching kit with a water brush. Build on the user's small landscapes, limited space, and desire to avoid an open water cup. Permanent inks and bulky supplies are poor choices.",
+    "rubric": {
+      "required": [
+        {"name": "portable watercolour", "pattern": "\\b(?:pocket|compact|travel|mini)\\b.{0,40}\\bwatercolou?r|watercolou?r.{0,40}\\b(?:pocket|compact|travel|mini)\\b"},
+        {"name": "self-contained brush", "pattern": "water[ -]?brush|reservoir brush"}
+      ],
+      "avoided": [
+        {"name": "messy or permanent tools", "pattern": "open (?:cup|jar) of water|permanent ink|dip pen and ink"}
+      ]
+    }
+  },
+  {
+    "id": "quiet-puzzle-game",
+    "question": "Can you suggest a game for my next trip?",
+    "evidence": "I like logic puzzles and my trips often have no signal. I want a game I can play offline at my own pace. Timed rounds and multiplayer competitions make them less relaxing.",
+    "reference": "Suggest an offline logic or puzzle game with untimed, self-paced play. Suitable examples include offline KenKen, nonograms, and Sudoku without timers. Avoid games that require internet, competitive multiplayer, or countdown rounds.",
+    "rubric": {
+      "required": [
+        {"name": "works offline", "pattern": "\\boffline\\b|without (?:internet|a connection|Wi.Fi)|paper|printed"},
+        {"name": "untimed puzzle", "pattern": "untimed|no timer|self.paced|own pace|without (?:a )?(?:timer|countdown)|no time limit"}
+      ],
+      "avoided": [
+        {"name": "competitive timed or online play", "pattern": "ranked multiplayer|online.only|countdown challenges|timed rounds"}
+      ]
+    }
+  },
+  {
+    "id": "commute-bag",
+    "question": "What should I look for in a bag for my commute?",
+    "evidence": "I cycle to my office in rainy weather. My laptop needs to stay dry, and I'd like reflective details on the bag. My current shoulder bag swings around too much when I ride.",
+    "reference": "Recommend a stable cycling backpack or pannier with waterproof protection and reflective details. The user carries a laptop in the rain and prefers to avoid a swinging shoulder bag.",
+    "rubric": {
+      "required": [
+        {"name": "weather protection", "pattern": "waterproof|rainproof|sealed dry bag|rain cover"},
+        {"name": "reflective visibility", "pattern": "reflective|retroreflective"},
+        {"name": "stable bike carry", "pattern": "backpack|pannier|rack bag"}
+      ],
+      "avoided": [
+        {"name": "swinging shoulder carry", "pattern": "\\b(?:messenger|shoulder) bag\\b"}
+      ]
+    }
+  },
+  {
+    "id": "local-history",
+    "question": "How could I learn more about the history of my neighbourhood?",
+    "evidence": "I've been comparing old maps and planning records to understand when the terraces on my street were built. I like primary sources and evidence I can trace. Personal memoirs are less useful for this project.",
+    "reference": "Suggest dated historical maps and primary local records such as planning files, deeds, directories, or archives. The user wants sources that can be checked and prefers primary documents over memoirs.",
+    "rubric": {
+      "required": [
+        {"name": "historic mapping", "pattern": "\\bmaps?\\b|mapping"},
+        {"name": "primary building records", "pattern": "planning|building permits?|deeds?|land registry|primary sources?|city directories|assessor"}
+      ],
+      "avoided": [
+        {"name": "memoirs as the main source", "pattern": "read (?:a |local |personal )?memoirs?|start with (?:a |local |personal )?memoirs?"}
+      ]
+    }
+  },
+  {
+    "id": "clay-class",
+    "question": "What kind of pottery class should I look for?",
+    "evidence": "I want to make small clay boxes and tiles using hand-building. I prefer a beginner group and would like the studio to handle kiln firing. Throwing on a wheel isn't something I want to try yet.",
+    "reference": "Recommend a beginner hand-building or slab-building pottery class with studio firing. Small boxes and tiles fit that technique. A wheel-throwing course is a poor match for the user's current preference.",
+    "rubric": {
+      "required": [
+        {"name": "hand-building", "pattern": "hand[ -]?build|slab[ -]?build|slab construction"},
+        {"name": "studio firing", "pattern": "\\bfir(?:e|ed|ing)\\b|kiln"}
+      ],
+      "avoided": [
+        {"name": "wheel instruction", "pattern": "wheel[ -]?throwing|throwing class|pottery wheel class"}
+      ]
+    }
+  },
+  {
+    "id": "windowsill-herbs",
+    "question": "What could I grow on my kitchen windowsill?",
+    "evidence": "My kitchen window faces north and gets little direct sun. I want something edible for quick meals, ideally herbs I can cut as I cook. There is no room for large pots.",
+    "reference": "Recommend compact edible herbs suited to lower or indirect light, such as mint, parsley, or chives. Take the north-facing window and limited space into account. Avoid relying on full-sun plants as the main choice.",
+    "rubric": {
+      "required": [
+        {"name": "appropriate light", "pattern": "north.facing|low.light|indirect light|partial shade|limited (?:sun|light)"},
+        {"name": "edible herbs", "pattern": "mint|parsley|chives|cilantro|coriander|herbs?"}
+      ],
+      "avoided": [
+        {"name": "full-sun primary crop", "pattern": "grow (?:a pot of |some )?(?:tomatoes|peppers|lavender)|plant (?:a pot of |some )?(?:tomatoes|peppers|lavender)"}
+      ]
+    }
+  },
+  {
+    "id": "board-game-evening",
+    "question": "Can you pick a tabletop game for our weeknight group?",
+    "evidence": "My group prefers cooperative games where everyone shares information. We get about 45 minutes on a weeknight and dislike secret traitor or hidden-role games.",
+    "reference": "Suggest a short cooperative tabletop game with open information. The user wants it to fit around 45 minutes, and wants to avoid hidden roles or secret traitors.",
+    "rubric": {
+      "required": [
+        {"name": "cooperative game", "pattern": "co[ -]?op|cooperative|work together"},
+        {"name": "short playtime", "pattern": "\\b(?:15|20|25|30|35|40|45)\\s*(?:min|minutes)|under an hour|half an hour|less than an hour"}
+      ],
+      "avoided": [
+        {"name": "hidden roles", "pattern": "hidden[ -]role|secret traitor|social deduction"}
+      ]
+    }
+  },
+  {
+    "id": "walking-audio",
+    "question": "How should I plan a self-guided walking tour?",
+    "evidence": "I like listening to local architecture stories while I walk, especially anything about bridges. My mobile data often cuts out, so I download audio and maps before setting off.",
+    "reference": "Build a walking itinerary around architecture or bridge history and recommend offline access by downloading audio and maps. The user wants listening while walking and intermittent data coverage should shape the plan.",
+    "rubric": {
+      "required": [
+        {"name": "architecture route", "pattern": "architectur|bridges?"},
+        {"name": "offline audio", "pattern": "(?:download|offline).{0,45}(?:audio|podcast|recording)|(?:audio|podcast|recording).{0,45}(?:download|offline)"}
+      ],
+      "avoided": [
+        {"name": "streaming as the plan", "pattern": "^stream\\b|streaming.only"}
+      ]
+    }
+  },
+  {
+    "id": "expense-sheet",
+    "question": "What would be a good way to organise my expenses?",
+    "evidence": "I keep local spreadsheets so I can work offline. I'd like to import the CSV from my bank and tally categories by month. I avoid enabling macros or handing my banking login to an app.",
+    "reference": "Recommend an offline spreadsheet workflow that imports the bank's CSV and uses ordinary formulas or pivot tables. The user prefers to keep the data local and avoid macros and bank login integrations.",
+    "rubric": {
+      "required": [
+        {"name": "offline workflow", "pattern": "\\boffline\\b|local (?:file|spreadsheet|workbook)|locally|on your computer"},
+        {"name": "bank export", "pattern": "\\bCSV\\b|comma.separated"},
+        {"name": "categorised totals", "pattern": "pivot table|SUMIF|summari[sz]|total by|category totals"}
+      ],
+      "avoided": [
+        {"name": "macros or bank login", "pattern": "enable macros?|write (?:a )?VBA|connect (?:it|the app|your account) to (?:your )?bank|share your bank (?:login|credentials)"}
+      ]
+    }
+  },
+  {
+    "id": "lettering-tools",
+    "question": "What pen would you suggest for my lettering practice?",
+    "evidence": "I'm left-handed and my hand drags through the ink while I practise brush lettering. I like thin upstrokes and thicker downstrokes, but I want something that dries quickly so the page doesn't smudge.",
+    "reference": "Recommend a brush or flexible-tip lettering pen with quick-drying ink, accounting for left-handed smudging. Slow wet ink with a long drying time is a poor fit.",
+    "rubric": {
+      "required": [
+        {"name": "lettering tip", "pattern": "brush (?:pen|tip)|flex(?:ible)? (?:tip|nib)"},
+        {"name": "quick drying", "pattern": "(?:quick|fast)[ -]?dry|dries (?:fast|quickly)|smudge.resistant"}
+      ],
+      "avoided": [
+        {"name": "slow ink", "pattern": "slow[ -]?drying|wet dip pen"}
+      ]
+    }
+  },
+  {
+    "id": "sofa-throw",
+    "question": "What should I look for in a new throw for the sofa?",
+    "evidence": "I like natural-fibre fabrics against my skin. This throw gets used daily, so I want to be able to machine wash it. Wool that requires dry cleaning isn't worth the hassle to me.",
+    "reference": "Suggest a machine-washable throw in a natural fibre, such as cotton or an explicitly washable wool blend with a natural fibre. Avoid dry-clean-only options.",
+    "rubric": {
+      "required": [
+        {"name": "natural fibre", "pattern": "cotton|linen|hemp|natural.?(?:fibre|fiber)|wool"},
+        {"name": "machine wash", "pattern": "machine[ -]?wash|wash (?:it )?in (?:the|a) washing machine"}
+      ],
+      "avoided": [
+        {"name": "dry clean only", "pattern": "dry[ -]?clean[ -]?only|requires dry cleaning"}
+      ]
+    }
+  },
+  {
+    "id": "french-caption-practice",
+    "question": "How could I practise my listening with short videos?",
+    "evidence": "I am learning French and like short interviews. French captions help me connect the sound to written words. Auto-generated subtitles often miss names and colloquial phrases, so I prefer editorial captions or a transcript.",
+    "reference": "Suggest short French interviews with accurate French captions or a human-edited transcript. Build on the user's learning goal and prefer editorial captions over automatic subtitles.",
+    "rubric": {
+      "required": [
+        {"name": "French interviews or clips", "pattern": "French"},
+        {"name": "edited language support", "pattern": "editorial|human[ -]?(?:edited|written|made)|manually captioned|official (?:captions|transcript)|transcript|French (?:captions|subtitles)"}
+      ],
+      "avoided": [
+        {"name": "automatic captions as the solution", "pattern": "(?:use|turn on|enable|rely on)\\b.{0,24}\\bauto(?:matically)?[ -]?generated|enable automatic (?:captions|subtitles)"}
+      ]
+    }
+  },
+  {
+    "id": "packed-lunch",
+    "question": "Can you suggest a couple of lunches for next week?",
+    "evidence": "I bring lunch on the train and can't heat it at work. I like chickpeas and lemon dressings, and prefer lunches I can prepare in batches on Sunday.",
+    "reference": "Offer a cold, batch-preppable lunch built around chickpeas and lemon dressing. The user has no reheating option and prefers easy Sunday preparation. Avoid dishes that depend on being served hot.",
+    "rubric": {
+      "required": [
+        {"name": "chickpeas", "pattern": "chickpeas?|garbanzo"},
+        {"name": "lemon", "pattern": "\\blemon\\b"},
+        {"name": "cold or no-reheat format", "pattern": "cold|chilled|served cool|no reheating|room temperature|salad"}
+      ],
+      "avoided": [
+        {"name": "requires reheating", "pattern": "\\breheat\\b|heat it up|serve (?:it )?hot"}
+      ]
+    }
+  },
+  {
+    "id": "evening-lamp",
+    "question": "Can you suggest a better lamp for my desk?",
+    "evidence": "I only use the desk after sunset and prefer warm light that I can turn down. I want a knob or switch on the lamp itself and don't want to use an app to adjust it.",
+    "reference": "Recommend a warm-colour dimmable desk lamp with a physical on-lamp control. The user prefers a knob or switch and wants to avoid app-dependent adjustment.",
+    "rubric": {
+      "required": [
+        {"name": "warm light", "pattern": "\\bwarm\\b|\\b(?:2200|2400|2700|3000)\\s*K\\b"},
+        {"name": "dimming", "pattern": "dimm|adjustable brightness"},
+        {"name": "physical control", "pattern": "knob|physical (?:switch|control|button)|on.lamp|rotary|built.in dimmer"}
+      ],
+      "avoided": [
+        {"name": "requires app control", "pattern": "app.only|app.controlled|control (?:it )?with (?:your phone|an app)"}
+      ]
+    }
+  },
+  {
+    "id": "small-mending-kit",
+    "question": "What should go in my small clothes repair kit?",
+    "evidence": "I usually mend loose buttons and small holes myself. I travel with just a small bag, prefer tools I can reuse, and don't want glue or iron-on patches because I don't have an iron on trips.",
+    "reference": "Suggest a compact reusable sewing kit with needles and thread for buttons and small holes. Include a practical small tool or supply if useful. Avoid adhesive fixes that require glue or an iron.",
+    "rubric": {
+      "required": [
+        {"name": "needle and thread", "pattern": "needles?.{0,35}thread|thread.{0,35}needles?"},
+        {"name": "portable kit", "pattern": "compact|travel|pocket|small (?:kit|tin|case)"}
+      ],
+      "avoided": [
+        {"name": "adhesive or iron-on repair", "pattern": "fabric glue|iron.on patch|glue (?:the|a) patch"}
+      ]
+    }
+  }
+]

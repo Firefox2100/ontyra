@@ -85,6 +85,9 @@ class RecallSettings(Model):
     corroboration_boost: float = 0.05  # per extra distinct source (up to 3)
     source_stale_days: int = 365  # a caveat when the source was last read longer ago (0: never)
     default_budget_tokens: int = 1200
+    skip_oversized_evidence: bool = False  # continue past context/knowledge items that do not fit
+    selective_evidence_backfill: bool = False  # after overflow, prefer relevant, distinct evidence
+    render_event_dates: bool = False  # include event dates in rendered evidence and its budget
     briefing_budget_tokens: int = 2000
 
 
@@ -120,6 +123,18 @@ class RecallRequest(Model):
     kinds: list[KindName] = []  # restrict to these kinds (default: all)
     budget_tokens: Annotated[int | None, Field(ge=1, le=100_000)] = None
     profile: Literal["compact", "rich"] = "rich"
+    shared_only: bool = Field(
+        default=False,
+        description="Retrieve explicitly shared revision text as evidence using local ranking.",
+    )
+    include_shared: bool = Field(
+        default=False,
+        description="Merge owned and global recall with a locally ranked shared evidence list.",
+    )
+    session_first: bool = Field(
+        default=False,
+        description="Pack the highest-ranked event from each cited session before repeats.",
+    )
     redeliver: bool = False  # ignore the ledger (e.g. after context compaction)
     decide: bool = True  # False: skip the decision model for this request even if configured
     gate: bool = True  # False: look up even a pleasantry (skips the filler gate)
@@ -309,6 +324,12 @@ class SearchRequest(Model):
     kinds: list[KindName] = []
     concept: str | None = None  # filter: about this concept (or anything it expands to)
     limit: Annotated[int, Field(ge=1, le=200)] = 20
+    shared_only: bool = Field(
+        default=False, description="Search revisions explicitly shared with your account."
+    )
+    include_shared: bool = Field(
+        default=False, description="Merge owned and global search with locally ranked grants."
+    )
 
 
 class SearchHit(Model):

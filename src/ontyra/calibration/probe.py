@@ -82,7 +82,9 @@ class Probe:
         graph = await self._graph_lane(seeds)
         hydrated = {
             c.rev: c
-            for c in await self.service.hydrate(cands, resolved, only_applicable=False, query=text)
+            for c in await self.service.hydrate(
+                cands, resolved, owners=owners, only_applicable=False, query=text
+            )
         }
         await self.service.rank(list(hydrated.values()), query=text, ranked_by_text=True)
         fused: dict[Any, Any] = {}

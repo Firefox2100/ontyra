@@ -158,7 +158,8 @@ def test_scan_worlds_have_enough_labelled_pairs_per_split(
     scan = {
         w.id: w
         for w in all_worlds.values()
-        if w.split == "holdout" or any(m.update_of or m.agrees_with or m.sibling_of for m in w.memories)
+        if w.split == "holdout"
+        or any(m.update_of or m.agrees_with or m.sibling_of for m in w.memories)
     }
     assert {w.split for w in scan.values()} == {"tune", "holdout"}
     for name, world in scan.items():

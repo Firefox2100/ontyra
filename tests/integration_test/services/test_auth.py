@@ -1,14 +1,22 @@
 """Accounts, credentials, and what each may see and change (multi-user mode)."""
 
+from unittest.mock import AsyncMock
+
 import pytest
 from pydantic import SecretStr
 
 from ontyra.app import Application
 from ontyra.config import AuthSettings
 from ontyra.models import PolicyConfig, RecordId
+from ontyra.models.decision import Judgement
 from ontyra.models.ontology_change import ChangeRequest
 from ontyra.models.proposals import ProposalRequest
+from ontyra.models.recall import RecallRequest, RecallSettings, SearchRequest
+from ontyra.models.search import RecallTrace, SearchDoc
+from ontyra.ports.storage import Hit
 from ontyra.services import Caller, Principal, errors
+from ontyra.services.indexing import doc_id
+from ontyra.services.recall_fusion import FusionRecallService
 
 ADMIN_TOKEN = "admin-token-for-tests-0123456789"
 
@@ -168,6 +176,160 @@ async def test_accounts_cannot_see_each_others_memories(multi: Application) -> N
     assert await multi.memory.list_memories(bob) == []
     with pytest.raises(errors.NotFoundError):
         await multi.memory.get_memory(bob, next(iter(result.created.values())))
+
+
+async def test_session_passage_grant_cannot_bypass_episode_access(multi: Application) -> None:
+    alice = await as_user(multi, "alice", "me")
+    bob = await as_user(multi, "bob", "me")
+    episode = await multi.memory.record_episode(
+        alice, session="alice-session", role="user", content="Private session evidence."
+    )
+    result = await multi.memory.index_session_passages(alice, [episode])
+    assert result.status == "committed"
+    passage = next(iter(result.created.values()))
+
+    with pytest.raises(errors.InvalidRequestError, match="standalone revision"):
+        await multi.memory.sharing.grant(alice, passage, "bob")
+    with pytest.raises(errors.NotFoundError):
+        await multi.memory.sharing.get(bob, passage)
+
+
+@pytest.mark.parametrize("include_shared", [False, True])
+async def test_shared_ranking_rechecks_revocation_before_delivery(
+    multi: Application, monkeypatch: pytest.MonkeyPatch, include_shared: bool
+) -> None:
+    alice = await as_user(multi, "alice", "me")
+    bob = await as_user(multi, "bob", "me")
+    result = await multi.memory.submit(alice, request("use the quasar key"))
+    memory = next(iter(result.created.values()))
+    sharing = multi.recall.sharing
+    await sharing.grant(alice, memory, "bob")
+    read = sharing.get
+
+    async def revoke_after_read(caller: Caller, rid: RecordId):
+        item = await read(caller, rid)
+        await sharing.revoke(alice, rid, "bob")
+        return item
+
+    monkeypatch.setattr(sharing, "get", revoke_after_read)
+    reranker = AsyncMock()
+    monkeypatch.setattr(multi.recall, "reranker", reranker)
+    pack = await multi.recall.recall(
+        bob,
+        RecallRequest(
+            query="quasar", shared_only=not include_shared, include_shared=include_shared
+        ),
+    )
+    assert pack.silent
+    if include_shared:
+        assert pack.trace is not None
+        trace = await multi.recall.store.get(pack.trace)
+        assert isinstance(trace, RecallTrace)
+        assert str(memory) not in trace.model_dump_json() and not trace.items
+    else:
+        assert pack.trace is None
+    reranker.rerank.assert_not_awaited()
+
+
+async def test_combined_retrieval_keeps_grants_out_of_models_and_traces(
+    make_app, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app: Application = await make_app(
+        auth=AuthSettings(multi_user=True, admin_token=SecretStr(ADMIN_TOKEN)),
+        recall=RecallSettings(engine="fusion"),
+    )
+    await app.auth.bootstrap()
+    alice = await as_user(app, "alice", "me")
+    bob = await as_user(app, "bob", "me")
+    recall = app.recall
+    assert isinstance(recall, FusionRecallService)
+    owned_text = "rotate quasar using the owned register"
+    shared_text = "rotate quasar using the approved handover"
+    revoked_text = "rotate quasar using the withdrawn register"
+    owned = next(iter((await app.memory.submit(bob, request(owned_text))).created.values()))
+    shared = next(iter((await app.memory.submit(alice, request(shared_text))).created.values()))
+    revoked = next(iter((await app.memory.submit(alice, request(revoked_text))).created.values()))
+    revoked_view = await app.memory.get_memory(alice, revoked)
+    owned_view = await app.memory.get_memory(bob, owned)
+    owned_doc = await recall.store.get(doc_id(owned_view.revision))
+    assert isinstance(owned_doc, SearchDoc)
+    await recall.sharing.grant(alice, shared, "bob")
+    await recall.sharing.grant(alice, revoked, "bob")
+
+    async def revoke_during_rerank(query: str, texts: list[str]) -> list[float]:
+        assert texts == [owned_doc.text]
+        await recall.sharing.revoke(alice, revoked, "bob")
+        return [1.0]
+
+    reranker = AsyncMock()
+    reranker.rerank.side_effect = revoke_during_rerank
+    judge = AsyncMock()
+    judge.judge.return_value = Judgement(scores=[1.0], none=0.0, model="test")
+    monkeypatch.setattr(recall, "reranker", reranker)
+    monkeypatch.setattr(recall, "decider", judge)
+    query = "rotate quasar"
+    pack = await recall.recall(bob, RecallRequest(query=query, include_shared=True, gate=False))
+    assert [item.memory for item in pack.items()] == [owned, shared]
+    assert [item.memory for item in pack.context] == [shared]
+    reranker.rerank.assert_awaited_once_with(query, [owned_doc.text])
+    judge.judge.assert_awaited_once()
+    assert judge.judge.await_args.args[1] == [owned_doc.text]
+    assert pack.trace is not None
+    trace = await recall.store.get(pack.trace)
+    assert isinstance(trace, RecallTrace)
+    assert [item["memory"] for item in trace.items] == [str(owned)]
+    assert trace.request == {"include_shared": True}
+    for canary in (
+        str(shared),
+        str(revoked),
+        str(revoked_view.revision),
+        shared_text,
+        revoked_text,
+    ):
+        assert canary not in trace.model_dump_json()
+    for canary in (str(revoked), str(revoked_view.revision), revoked_text):
+        assert canary not in pack.model_dump_json()
+
+    found = await app.explore.search(bob, SearchRequest(query=query, include_shared=True))
+    assert [hit.memory for hit in found.hits] == [owned, shared]
+    assert revoked_text not in found.model_dump_json()
+    assert reranker.rerank.await_count == 2
+    assert reranker.rerank.await_args.args[1] == [owned_doc.text]
+
+    await recall.sharing.revoke(alice, shared, "bob")
+    after = await recall.recall(bob, RecallRequest(query=query, include_shared=True, gate=False))
+    assert [item.memory for item in after.items()] == [owned]
+    assert reranker.rerank.await_args.args[1] == [owned_doc.text]
+    assert judge.judge.await_args.args[1] == [owned_doc.text]
+
+
+async def test_a_search_hit_does_not_authorize_a_private_revision(
+    multi: Application, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    alice = await as_user(multi, "alice", "me")
+    bob = await as_user(multi, "bob", "me")
+    result = await multi.memory.submit(alice, request("rotate the private quasar key"))
+    private = await multi.memory.get_memory(alice, next(iter(result.created.values())))
+    monkeypatch.setattr(
+        multi.recall.store,
+        "search_text",
+        AsyncMock(
+            side_effect=lambda *args, **kwargs: (
+                [] if kwargs["reference"] else [Hit(private.revision, 1.0)]
+            )
+        ),
+    )
+    ranker = AsyncMock()
+    ranker.rerank.return_value = [1.0]
+    monkeypatch.setattr(multi.recall, "reranker", ranker)
+    query = RecallRequest(query="rotate quasar key", gate=False, preview=True)
+
+    denied = await multi.recall.recall(bob, query)
+    assert denied.silent and not denied.items()
+    ranker.rerank.assert_not_awaited()
+    allowed = await multi.recall.recall(alice, query)
+    assert [item.memory for item in allowed.items()] == [private.memory]
+    ranker.rerank.assert_awaited_once()
 
 
 async def test_the_global_memory_is_readable_by_all_and_writable_only_with_permission(

@@ -245,6 +245,8 @@ async def test_a_trace_keeps_the_lane_scores_of_the_candidates(
     assert {"cosine", "bm25", "lexical", "dense", "fused", "final", "shown"} <= set(rows[0])
     shown = {r["rev"] for r in rows if r["shown"]}
     assert shown == {str(i.revision) for i in pack.items()} and shown
+    assert {r["memory"] for r in rows if r["shown"]} == {str(i.memory) for i in pack.items()}
+    assert all(r["passed_cut"] for r in rows if r["shown"])
 
 
 async def test_traces_keep_the_cut_off_candidates_and_the_silence(

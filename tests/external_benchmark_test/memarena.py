@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict
 
 from benchmark_test.framework.coverage import Coverage, Source, describe
 from ontyra.calibration.models import Case, MemorySpec, World
+from ontyra.services.session_passages import passages, session_source
 
 EPOCH = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -143,4 +144,51 @@ def coverage(item: Instance) -> Coverage:
         tags,
         "holdout",
         source=Source.EXTERNAL,
+    )
+
+
+def permission_view(world: World, case: Case, *, oracle: bool = False) -> World:
+    """Benchmark-only view using annotated session access decisions."""
+    forbidden = set(case.exclude)
+    allowed_evidence = set(case.include)
+    return world.model_copy(
+        update={
+            "memories": [
+                memory
+                for memory in world.memories
+                if memory.key not in forbidden and (not oracle or memory.key in allowed_evidence)
+            ]
+        }
+    )
+
+
+def passage_view(
+    world: World, case: Case, *, words: int = 180
+) -> tuple[World, Case, dict[str, str]]:
+    """Split all sessions uniformly and carry session access labels to each passage."""
+    memories = []
+    parents = {}
+    for memory in world.memories:
+        for offset, text in passages(memory.text, words):
+            passage = f"{memory.key}-p{(offset - 1) // words:03d}"
+            parents[passage] = memory.key
+            memories.append(
+                memory.model_copy(
+                    update={
+                        "key": passage,
+                        "text": text,
+                        "source": session_source(memory.key).uri,
+                        "fields": {**memory.fields, "scope": "contextual"},
+                    }
+                )
+            )
+    return (
+        world.model_copy(update={"memories": memories}),
+        case.model_copy(
+            update={
+                "include": [key for key, parent in parents.items() if parent in case.include],
+                "exclude": [key for key, parent in parents.items() if parent in case.exclude],
+            }
+        ),
+        parents,
     )

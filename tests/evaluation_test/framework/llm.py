@@ -31,6 +31,8 @@ class ToolCall:
 class Reply:
     text: str = ""
     calls: list[ToolCall] = field(default_factory=list)
+    input_tokens: int | None = None
+    output_tokens: int | None = None
 
 
 class Chat(Protocol):
@@ -87,7 +89,13 @@ class LangChainChat:
             ToolCall(name=c["name"], args=c["args"], id=c.get("id") or "")
             for c in (result.tool_calls or [])
         ]
-        return Reply(text=clean(_text(result.content)), calls=calls)
+        usage = result.usage_metadata or {}
+        return Reply(
+            text=clean(_text(result.content)),
+            calls=calls,
+            input_tokens=usage.get("input_tokens"),
+            output_tokens=usage.get("output_tokens"),
+        )
 
 
 def _thinking_options(thinking: bool) -> dict[str, Any]:

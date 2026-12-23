@@ -1622,6 +1622,11 @@
               "maxItems": 50,
               "type": "array"
             },
+            "include_shared": {
+              "default": false,
+              "description": "Merge owned and global recall with a locally ranked shared evidence list.",
+              "type": "boolean"
+            },
             "kinds": {
               "default": [],
               "items": {
@@ -1672,6 +1677,16 @@
                 "type": "string"
               },
               "type": "array"
+            },
+            "session_first": {
+              "default": false,
+              "description": "Pack the highest-ranked event from each cited session before repeats.",
+              "type": "boolean"
+            },
+            "shared_only": {
+              "default": false,
+              "description": "Retrieve explicitly shared revision text as evidence using local ranking.",
+              "type": "boolean"
             }
           },
           "type": "object"
@@ -2507,6 +2522,22 @@
       "type": "object"
     },
     "name": "get"
+  },
+  {
+    "description": "Read the current revision explicitly shared with your account by memory id.",
+    "input_schema": {
+      "additionalProperties": false,
+      "properties": {
+        "memory": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "memory"
+      ],
+      "type": "object"
+    },
+    "name": "get_shared"
   },
   {
     "description": "List memories by kind and status.",
@@ -4025,6 +4056,11 @@
               "maxItems": 50,
               "type": "array"
             },
+            "include_shared": {
+              "default": false,
+              "description": "Merge owned and global recall with a locally ranked shared evidence list.",
+              "type": "boolean"
+            },
             "kinds": {
               "default": [],
               "items": {
@@ -4075,6 +4111,16 @@
                 "type": "string"
               },
               "type": "array"
+            },
+            "session_first": {
+              "default": false,
+              "description": "Pack the highest-ranked event from each cited session before repeats.",
+              "type": "boolean"
+            },
+            "shared_only": {
+              "default": false,
+              "description": "Retrieve explicitly shared revision text as evidence using local ranking.",
+              "type": "boolean"
             }
           },
           "type": "object"
@@ -5021,6 +5067,11 @@
               },
               "type": "object"
             },
+            "include_shared": {
+              "default": false,
+              "description": "Merge owned and global search with locally ranked grants.",
+              "type": "boolean"
+            },
             "kinds": {
               "default": [],
               "items": {
@@ -5046,6 +5097,11 @@
             "query": {
               "maxLength": 2000,
               "type": "string"
+            },
+            "shared_only": {
+              "default": false,
+              "description": "Search revisions explicitly shared with your account.",
+              "type": "boolean"
             }
           },
           "required": [

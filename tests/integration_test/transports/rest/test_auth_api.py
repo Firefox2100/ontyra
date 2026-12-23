@@ -11,6 +11,7 @@ import httpx
 import pytest
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
+from fastmcp.exceptions import ToolError
 
 from ontyra.app import create_rest_app
 from ontyra.config import Settings
@@ -270,6 +271,55 @@ async def test_mcp_resolves_the_account_from_the_credential(pair: Pair) -> None:
             StreamableHttpTransport("http://test/mcp/", httpx_client_factory=factory)  # type: ignore[arg-type]
         ) as anonymous:
             await anonymous.list_tools()
+
+
+@multi
+async def test_an_open_mcp_session_observes_memory_grant_revocation(pair: Pair) -> None:
+    app, c = pair
+    owner_tokens: dict[str, str] = {}
+    for name in ("alice", "bob"):
+        created = await c.post("/v1/admin/users", json={"name": name}, headers=bearer(ADMIN))
+        assert created.status_code == 201
+        issued = await c.post(
+            f"/v1/admin/users/{name}/credentials",
+            json={"name": "client", "kind": "human" if name == "alice" else "agent"},
+            headers=bearer(ADMIN),
+        )
+        assert issued.status_code == 201
+        owner_tokens[name] = issued.json()["token"]
+    alice = bearer(owner_tokens["alice"])
+    created = await c.post("/v1/proposals", json=PROPOSAL, headers=alice)
+    assert created.status_code == 201
+    memory = next(iter(created.json()["created"].values()))
+    share = f"/v1/memories/{memory}/share"
+
+    def factory(**kwargs: Any) -> httpx.AsyncClient:
+        kwargs["transport"] = httpx.ASGITransport(app=app)
+        return httpx.AsyncClient(**kwargs)
+
+    transport = StreamableHttpTransport(
+        "http://test/mcp/",
+        headers=bearer(owner_tokens["bob"]),
+        httpx_client_factory=factory,  # type: ignore[arg-type]
+    )
+    async with Client(transport) as client:
+        with pytest.raises(ToolError, match="shared memory does not exist"):
+            await client.call_tool("get_shared", {"memory": memory})
+        assert (await c.put(share, json={"recipient": "bob"}, headers=alice)).status_code == 204
+        sample = await client.call_tool("get_shared", {"memory": memory})
+        assert sample.data.memory == memory and sample.data.text == "x"
+        ranked = await client.call_tool("recall", {"request": {"query": "x", "shared_only": True}})
+        assert not ranked.data.silent and ranked.data.trace is None
+        combined = {"request": {"query": "x", "include_shared": True}}
+        ranked = await client.call_tool("recall", combined)
+        assert not ranked.data.silent and ranked.data.trace
+        assert (await c.delete(f"{share}/bob", headers=alice)).status_code == 204
+        ranked = await client.call_tool("recall", {"request": {"query": "x", "shared_only": True}})
+        assert ranked.data.silent
+        ranked = await client.call_tool("recall", combined)
+        assert ranked.data.silent
+        with pytest.raises(ToolError, match="shared memory does not exist"):
+            await client.call_tool("get_shared", {"memory": memory})
 
 
 @multi

@@ -92,6 +92,11 @@ class ResultCheckpoint:
             body = json.loads(self.path.read_text(encoding="utf-8"))
             if body.get("area") != area or body.get("label") != label:
                 raise ValueError(f"checkpoint identity does not match {self.path}")
+            changed = [key for key, value in meta.items() if body.get(key) != value]
+            if changed:
+                raise ValueError(
+                    f"checkpoint configuration changed for {', '.join(changed)}; use a new label"
+                )
             self.rows = list(body.get("rows", []))
             recorded = body.get("completed_case_ids")
             self.completed = (

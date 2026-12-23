@@ -72,7 +72,9 @@ async def test_recall_suite(
                     )
                 )
                 continue
-            outcomes.append((case, await play(app, caller, case, keys, domains, probe, universal, twins)))
+            outcomes.append(
+                (case, await play(app, caller, case, keys, domains, probe, universal, twins))
+            )
 
     path = recorder("recall", outcomes, domains)
     summary = summarise(outcomes)
@@ -89,8 +91,7 @@ async def test_recall_suite(
         abstention = summary["abstention"]["by_expected"]
         if abstention:
             parts = ", ".join(
-                f"{kind} {cell['matched']}/{cell['steps']}"
-                for kind, cell in abstention.items()
+                f"{kind} {cell['matched']}/{cell['steps']}" for kind, cell in abstention.items()
             )
             print(f"  abstention: {parts}")
         if summary["lost_at"]:

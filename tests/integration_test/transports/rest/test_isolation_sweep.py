@@ -8,9 +8,10 @@ import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
+import pytest
 
 from ontyra.app import create_rest_app
 from ontyra.config import Settings
@@ -29,6 +30,9 @@ SWEPT = {
         ("GET", "/memories/{memory_id}"),
         ("GET", "/memories/{memory_id}/history"),
         ("GET", "/memories/{memory_id}/detail"),
+        ("GET", "/memories/{memory_id}/shared"),
+        ("PUT", "/memories/{memory_id}/share"),
+        ("DELETE", "/memories/{memory_id}/share/{recipient}"),
         ("GET", "/neighbors/{table}/{item_id}"),
         ("GET", "/proposals"),
         ("POST", "/proposals"),
@@ -79,11 +83,14 @@ def bearer(token: str) -> dict[str, str]:
 
 
 @asynccontextmanager
-async def daemon(tmp_path: Path) -> AsyncIterator[tuple[Any, httpx.AsyncClient]]:
+async def daemon(
+    tmp_path: Path, engine: Literal["legacy", "fusion"] = "legacy"
+) -> AsyncIterator[tuple[Any, httpx.AsyncClient]]:
     settings = Settings(_env_file=None, auth={"multi_user": True, "admin_token": ADMIN})  # type: ignore[call-arg, arg-type]
     settings.db.url = f"surrealkv://{tmp_path}/sweep"
     settings.db.namespace = settings.db.database = "sweep"
     settings.policy.default = "review"
+    settings.recall.engine = engine
     settings.policy.rules = [PolicyRule(actor_kinds=["human"], decision="auto_commit")]
     settings.mcp.enabled = False
     settings.ui.enabled = True
@@ -226,6 +233,9 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("GET", f"/v1/memories/{bare(memory)}", None),
             ("GET", f"/v1/memories/{bare(memory)}/history", None),
             ("GET", f"/v1/memories/{bare(memory)}/detail?expand=revisions", None),
+            ("GET", f"/v1/memories/{bare(memory)}/shared", None),
+            ("PUT", f"/v1/memories/{bare(memory)}/share", {"recipient": "bob"}),
+            ("DELETE", f"/v1/memories/{bare(memory)}/share/bob", None),
             ("GET", f"/v1/neighbors/memory/{bare(memory)}", None),
             ("GET", f"/v1/proposals/{bare(pending)}", None),
             ("POST", f"/v1/proposals/{bare(pending)}/approve", {}),
@@ -281,3 +291,127 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
         alice_ledger = await c.get("/v1/deliveries", params={"session": "s1"}, headers=alice)
         assert alice_ledger.status_code == 200 and alice_ledger.json()["count"] == 1
         assert ids and re.search(SECRET, still.text)
+
+
+async def test_credential_revocation_blocks_warm_recall_and_direct_reads(tmp_path: Path) -> None:
+    async with daemon(tmp_path) as (_, c):
+        alice, alice_agent = await account(c, "alice")
+        made = await c.post("/v1/proposals", json=directive(f"Always use {SECRET}."), headers=alice)
+        assert made.status_code == 201, made.text
+        memory = made.json()["created"]["m"].split(":", 1)[1]
+        lookup = f"/v1/memories/{memory}"
+        query = {"query": f"what about {SECRET}", "context": {"session": "s1"}, "preview": True}
+        admin = bearer(ADMIN)
+        listed = await c.get("/v1/admin/credentials", params={"user": "alice"}, headers=admin)
+        assert listed.status_code == 200, listed.text
+        credential = next(row for row in listed.json() if row["name"] == "agent")
+        key = credential["id"].split(":", 1)[1]
+
+        for reply in (
+            await c.get(lookup, headers=alice_agent),
+            await c.post("/v1/recall", json=query, headers=alice_agent),
+        ):
+            assert reply.status_code == 200 and SECRET in reply.text
+
+        revoked = await c.post(f"/v1/admin/credentials/{key}/revoke", headers=admin)
+        assert revoked.status_code == 200, revoked.text
+        for reply in (
+            await c.get(lookup, headers=alice_agent),
+            await c.post("/v1/recall", json=query, headers=alice_agent),
+        ):
+            assert reply.status_code == 401 and SECRET not in reply.text
+
+        still = await c.post("/v1/recall", json=query, headers=alice)
+        assert still.status_code == 200 and SECRET in still.text
+
+
+@pytest.mark.parametrize("engine", ["legacy", "fusion"])
+async def test_revision_grant_is_revocable_and_does_not_share_history(
+    tmp_path: Path, engine: Literal["legacy", "fusion"]
+) -> None:
+    async with daemon(tmp_path, engine) as (app, c):
+        alice, alice_agent = await account(c, "alice")
+        bob, bob_agent = await account(c, "bob")
+        outsider, _ = await account(c, "outsider")
+        made = await c.post("/v1/proposals", json=directive(f"Always use {SECRET}."), headers=alice)
+        assert made.status_code == 201, made.text
+        memory = made.json()["created"]["m"]
+        route = f"/v1/memories/{memory.split(':', 1)[1]}"
+        share = {"recipient": "bob"}
+        assert (await c.get(f"{route}/shared", headers=bob)).status_code == 404
+        assert (await c.put(f"{route}/share", json=share, headers=alice_agent)).status_code == 403
+        other = await c.post(
+            "/v1/proposals", json=directive(f"Never record {SECRET} in logs."), headers=alice
+        )
+        assert other.status_code == 201, other.text
+        other_memory = other.json()["created"]["m"]
+        shared_query = {"query": SECRET, "shared_only": True}
+        granted = await c.put(f"{route}/share", json=share, headers=alice)
+        assert granted.status_code == 204, granted.text
+
+        for recipient in (bob, bob_agent):
+            visible = await c.get(f"{route}/shared", headers=recipient)
+            assert visible.status_code == 200 and SECRET in visible.json()["text"]
+            assert visible.headers["Cache-Control"] == "no-store"
+            assert set(visible.json()) == {"memory", "revision", "kind", "text"}
+        assert (await c.get(f"{route}/shared", headers=outsider)).status_code == 404
+        search = await c.post("/v1/search", json=shared_query, headers=bob_agent)
+        assert search.status_code == 200 and search.headers["Cache-Control"] == "no-store"
+        assert [hit["memory"] for hit in search.json()["hits"]] == [memory]
+        shared_pack = await c.post("/v1/recall", json=shared_query, headers=bob_agent)
+        assert shared_pack.status_code == 200
+        assert shared_pack.headers["Cache-Control"] == "no-store"
+        assert [item["memory"] for item in shared_pack.json()["context"]] == [memory]
+        assert shared_pack.json()["trace"] is None and other_memory not in shared_pack.text
+        assert not shared_pack.json()["must_follow"]
+        for path in (route, f"{route}/history", f"{route}/detail?expand=revisions"):
+            assert (await c.get(path, headers=bob)).status_code == 404
+        neighbors = await c.get(f"/v1/neighbors/memory/{memory.split(':', 1)[1]}", headers=bob)
+        assert neighbors.status_code == 404
+        pack = await c.post("/v1/recall", json={"query": SECRET, "gate": False}, headers=bob)
+        assert pack.status_code == 200 and pack.json()["silent"]
+        owner_pack = await c.post(
+            "/v1/recall", json={"query": SECRET, "gate": False}, headers=alice
+        )
+        trace = owner_pack.json()["trace"]
+        assert trace
+        explained = await c.post(
+            "/v1/ask", json={"question": "explain", "trace": trace}, headers=bob
+        )
+        assert explained.status_code == 404
+
+        own = await c.post("/v1/proposals", json=directive(f"Check {SECRET} first."), headers=bob)
+        assert own.status_code == 201, own.text
+        owned = own.json()["created"]["m"]
+        combined_query = {"query": SECRET, "include_shared": True}
+        combined_search = await c.post("/v1/search", json=combined_query, headers=bob_agent)
+        assert combined_search.status_code == 200, combined_search.text
+        assert combined_search.headers["Cache-Control"] == "no-store"
+        assert [hit["memory"] for hit in combined_search.json()["hits"]] == [owned, memory]
+        combined_pack = await c.post("/v1/recall", json=combined_query, headers=bob_agent)
+        assert combined_pack.status_code == 200, combined_pack.text
+        assert combined_pack.headers["Cache-Control"] == "no-store"
+        assert combined_pack.json()["trace"]
+        assert [item["memory"] for item in combined_pack.json()["must_follow"]] == [owned]
+        assert [item["memory"] for item in combined_pack.json()["context"]] == [memory]
+
+        revoked = await c.delete(f"{route}/share/bob", headers=alice)
+        assert revoked.status_code == 204, revoked.text
+        assert (await c.get(f"{route}/shared", headers=bob_agent)).status_code == 404
+        search = await c.post("/v1/search", json=shared_query, headers=bob_agent)
+        assert search.status_code == 200 and not search.json()["hits"]
+        shared_pack = await c.post("/v1/recall", json=shared_query, headers=bob_agent)
+        assert shared_pack.status_code == 200 and shared_pack.json()["silent"]
+        assert memory not in shared_pack.text and SECRET not in shared_pack.text
+        for endpoint in ("search", "recall"):
+            result = await c.post(f"/v1/{endpoint}", json=combined_query, headers=bob_agent)
+            assert result.status_code == 200, result.text
+            assert owned in result.text and memory not in result.text
+        events = await app.state.services.audit.events(action="memory.revoke")
+        assert [(event.by_user, event.target) for event in events] == [("alice", memory)]
+        assert (await c.put(f"{route}/share", json=share, headers=alice)).status_code == 204
+        revised = await c.post(
+            f"{route}/correct", json={"fields": {"text": "new private text"}}, headers=alice
+        )
+        assert revised.status_code == 200, revised.text
+        assert (await c.get(f"{route}/shared", headers=bob)).status_code == 404

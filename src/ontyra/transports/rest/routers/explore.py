@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 
 from ontyra.models import RecordId
 from ontyra.models.recall import (
@@ -28,8 +28,10 @@ router = APIRouter(tags=["explore"])
     "caller narrows by choosing a facet instead of composing a query.",
 )
 async def search(
-    request: SearchRequest, caller: CallerDep, service: ExplorationServiceDep
+    request: SearchRequest, caller: CallerDep, service: ExplorationServiceDep, response: Response
 ) -> SearchResult:
+    if request.shared_only or request.include_shared:
+        response.headers["Cache-Control"] = "no-store"
     return await service.search(caller, request)
 
 

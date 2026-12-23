@@ -33,6 +33,7 @@ from ontyra.ports import Store
 from ontyra.services import errors
 from ontyra.services.context import Caller
 from ontyra.services.memory import MemoryService
+from ontyra.services.memory_sharing import merge_ranked
 from ontyra.services.ontology import OntologyService
 from ontyra.services.quotas import Quotas
 from ontyra.services.recall import Candidate, RecallService, assess
@@ -73,6 +74,20 @@ class ExplorationService:
     # ---- search ------------------------------------------------------------------------
 
     async def search(self, caller: Caller, request: SearchRequest) -> SearchResult:
+        if request.shared_only and request.include_shared:
+            raise errors.InvalidRequestError("choose either shared_only or include_shared")
+        if (request.shared_only or request.include_shared) and request.concept is not None:
+            raise errors.InvalidRequestError("shared search supports text and kind filters")
+        if request.shared_only:
+            shared = await self._shared_hits(caller, request)
+            return SearchResult(
+                query=request.query,
+                hits=shared[: request.limit],
+                facets={},
+                affordances=["get_shared(<memory id>) to read the shared revision"]
+                if shared
+                else [],
+            )
         ctx = await self.recall.resolve_context(request.context)
         cands = await self.recall.query_candidates(
             caller, request.query, ctx, request.kinds, reference=None
@@ -86,7 +101,9 @@ class ExplorationService:
                 for r, c in cands.items()
                 if (d := docs.get(_doc(r))) is not None and allowed & set(getattr(d, "about", []))
             }
-        visible = await self.recall.hydrate(cands, ctx, only_applicable=False, query=request.query)
+        visible = await self.recall.hydrate(
+            cands, ctx, owners=caller.visible_owners(), only_applicable=False, query=request.query
+        )
         ranked = await self.recall.rank(visible, query=request.query, ranked_by_text=True)
         facets: dict[str, Counter[str]] = {
             "kind": Counter(),
@@ -126,11 +143,37 @@ class ExplorationService:
             hits=hits,
             facets={k: dict(v.most_common(10)) for k, v in facets.items() if v},
         )
-        if len(ranked) > len(hits):
-            out.affordances.append(f"{len(ranked) - len(hits)} more matches: narrow by a facet")
+        total = len(ranked)
+        if request.include_shared:
+            shared = await self._shared_hits(caller, request)
+            total += len(shared)
+            merged = merge_ranked(hits, shared)[: request.limit]
+            out.hits = [
+                hit.model_copy(update={"score": round(1 / rank, 4)})
+                for rank, hit in enumerate(merged, start=1)
+            ]
+            if any("shared evidence" in hit.why for hit in merged):
+                out.affordances.append("get_shared(<memory id>) to read the shared revision")
+        if total > len(out.hits):
+            hint = "narrow the query" if request.include_shared else "narrow by a facet"
+            out.affordances.append(f"{total - len(out.hits)} more matches: {hint}")
         if hits:
             out.affordances.append("get(<memory id>, expand=...) for detail")
         return out
+
+    async def _shared_hits(self, caller: Caller, request: SearchRequest) -> list[SearchHit]:
+        ranked = await self.recall.sharing.rank(caller, request.query, request.kinds)
+        return [
+            SearchHit(
+                memory=item.memory,
+                revision=item.revision,
+                kind=item.kind,
+                text=item.text,
+                score=round(score, 4),
+                why=["shared evidence"],
+            )
+            for item, score in ranked
+        ]
 
     # ---- consult -----------------------------------------------------------------------
 
@@ -170,7 +213,9 @@ class ExplorationService:
                 # an empty answer would read as "not in the material"
                 seeds = []
                 notes.append("nothing is filed under that topic; all reference material searched")
-        visible = await self.recall.hydrate(cands, ctx, only_applicable=False, query=request.query)
+        visible = await self.recall.hydrate(
+            cands, ctx, owners=caller.visible_owners(), only_applicable=False, query=request.query
+        )
         ranked = await self.recall.rank(visible, query=request.query, ranked_by_text=True)
         hits: list[ConsultHit] = []
         for c in ranked[: request.limit]:

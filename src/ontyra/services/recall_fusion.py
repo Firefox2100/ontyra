@@ -182,12 +182,13 @@ class FusionRecallService(RecallService):
         def matched_one(r: RecordId) -> bool:
             return bool(raw[r].bm25 or (raw[r].cosine or 0.0) > cfg.vector_floor or raw[r].concept)
 
-        matched = any(matched_one(r) for r in cands)
         inapplicable: list[Candidate] = []
         visible = await self.hydrate(
-            cands, ctx, topics=text, inapplicable=inapplicable
+            cands, ctx, owners=owners, topics=text, inapplicable=inapplicable
         )  # applicability before ranking
+        raw = {c.rev: raw[c.rev] for c in [*visible, *inapplicable]}
         near_miss = any(matched_one(c.rev) for c in inapplicable)
+        matched = near_miss or any(matched_one(c.rev) for c in visible)
         pool = {c.rev: c for c in visible}
         top_bm25 = max((raw[r].bm25 or 0.0 for r in pool), default=0.0)
         cosines: list[float] = [c for r in pool if (c := raw[r].cosine) is not None]
@@ -221,9 +222,7 @@ class FusionRecallService(RecallService):
             ranked.sort(key=lambda c: (-raw[c.rev].final, str(c.rev)))
         if not cut:
             self._describe(ranked, raw)
-            return FusionResult(
-                ranked, raw, order=ranked, matched=matched, inapplicable=near_miss
-            )
+            return FusionResult(ranked, raw, order=ranked, matched=matched, inapplicable=near_miss)
         if cosines and top_cos < cfg.abstain_cosine:
             self._describe(ranked, raw)
             dropped = [
@@ -380,6 +379,8 @@ class FusionRecallService(RecallService):
             raw[c.rev].final = (1 - w) * raw[c.rev].fused
 
     async def recall(self, caller: Caller, request: RecallRequest) -> RecallPack:
+        if request.shared_only:
+            return await self.recall_shared(caller, request)
         ctx = await self.resolve_context(request.context)
         text = " ".join([request.query or "", *request.hints]).strip()
         if not text:
@@ -436,11 +437,14 @@ class FusionRecallService(RecallService):
         if limit <= 0:
             return {}
         rows: list[dict[str, Any]] = []
+        kept = {candidate.rev for candidate in result.ranked}
         for rank, c in enumerate(result.order[:limit], 1):
             s = result.scores[c.rev]
             rows.append(
                 {
                     "rev": str(c.rev),
+                    "memory": str(c.doc.memory) if c.doc else None,
+                    "passed_cut": c.rev in kept,
                     "rank": rank,
                     "cosine": s.cosine,
                     "bm25": s.bm25,
