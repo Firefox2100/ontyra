@@ -11723,6 +11723,22 @@
             }
           },
           {
+            "description": "`client`: you send the passages yourself (PUT .../passages).",
+            "in": "query",
+            "name": "parse",
+            "required": false,
+            "schema": {
+              "default": "server",
+              "description": "`client`: you send the passages yourself (PUT .../passages).",
+              "enum": [
+                "server",
+                "client"
+              ],
+              "title": "Parse",
+              "type": "string"
+            }
+          },
+          {
             "description": "A name for the caller. Only a label: used when no account system is active (single-user mode); ignored when accounts are on.",
             "in": "header",
             "name": "x-ontyra-actor",

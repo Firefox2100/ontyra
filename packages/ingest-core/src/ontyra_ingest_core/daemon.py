@@ -138,12 +138,13 @@ class Daemon:
         )
         _ok(response)
 
-    async def reparse(self, document: str, version: int, *, extract: str) -> None:
-        response = await self._call(
-            "POST",
-            f"/v1/documents/{document}/parse",
-            params={"version": version, "extract": extract},
-        )
+    async def reparse(
+        self, document: str, version: int, *, extract: str, client_parsed: bool = False
+    ) -> None:
+        params: dict[str, Any] = {"version": version, "extract": extract}
+        if client_parsed:
+            params["parse"] = "client"
+        response = await self._call("POST", f"/v1/documents/{document}/parse", params=params)
         _ok(response)
 
     async def submit(self, ops: list[dict[str, Any]], key: str, note: str) -> Outcome:

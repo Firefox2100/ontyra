@@ -34,6 +34,8 @@ when its own code did not change.
 - Deleting a document opens a `review_source` task for each memory that cites it. A memory can
   cite only a document of its own owner, job results carry finding codes without the text of other
   memories, and a disabled account's documents go to no worker.
+- A version whose passages the client read keeps them when facts are asked for again
+  (`parse=client` on `/v1/documents/<id>/parse`).
 - **Memory sharing**: share one revision of a private memory with another account
   (`/v1/memories/{id}/share`, `get_shared`, `include_shared` / `shared_only`). The recipient accepts
   it before it is recalled (`/v1/shares`), and `ONTYRA_LIMITS__MAX_GRANTS` caps how many an account

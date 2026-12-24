@@ -9,11 +9,10 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any, Literal
 
-from ontyra_ingest_core.chunking import chunk as make_chunks
 from ontyra_ingest_core.daemon import ApiError, Daemon
 from ontyra_ingest_core.llm import Llm
 from ontyra_ingest_core.parsers import choose
-from ontyra_ingest_core.pipeline import MEDIUM, Pipeline, Report, from_passages
+from ontyra_ingest_core.pipeline import MEDIUM, Pipeline, Report, from_passages, to_passages
 from ontyra_ingest_core.state import Store, file_hash
 
 from ontyra_ingest.config import Settings
@@ -55,12 +54,7 @@ def _status(detail: dict[str, Any], version: int) -> dict[str, Any]:
 async def _passages_of(path: Path, settings: Settings) -> tuple[str, list[dict[str, Any]]]:
     """Read with your own parser, for a daemon whose worker has a weaker one."""
     parser = choose(settings, path)
-    parsed = await parser.parse(path)
-    passages = [
-        {"text": c.text[:8000], "section": [s[:300] for s in c.section[:12]]}
-        | ({"page": c.page} if c.page else {})
-        for c in make_chunks(parsed.blocks, max_chars=PASSAGE_CHARS, overlap=0)
-    ]
+    passages = to_passages(await parser.parse(path), max_chars=PASSAGE_CHARS)
     return f"{parser.name}:{getattr(parser, 'version', '?')};chars={PASSAGE_CHARS}", passages
 
 
@@ -118,10 +112,16 @@ async def ingest(
         content_hash = file_hash(path)
         store.remember(report.uri, content_hash, str(path))
         status = _status(detail, version)
-        if client_parsed and not status.get("passages"):
-            config, passages = await _passages_of(path, settings)
-            await daemon.put_passages(document, version, config, passages)
-        elif status.get("state") == "failed" or (who == "server" and status["extract"] != who):
+        failed = status.get("state") == "failed"
+        newly_asked = who == "server" and status["extract"] != who
+        if client_parsed:
+            # your passages are sent again, never replaced by what the worker's parser reads
+            if newly_asked and status.get("passages"):
+                await daemon.reparse(document, version, extract=who, client_parsed=True)
+            if newly_asked or failed or not status.get("passages"):
+                config, passages = await _passages_of(path, settings)
+                await daemon.put_passages(document, version, config, passages)
+        elif failed or newly_asked:
             await daemon.reparse(document, version, extract=who)
         if who != "client":
             then = "the worker proposes facts from it" if who == "server" else "searchable only"

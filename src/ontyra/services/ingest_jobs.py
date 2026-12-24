@@ -282,7 +282,9 @@ class IngestJobService:
         owner = (await self.leased(job, lease)).owner
         async with self.documents.lock(owner):
             row = await self.leased(job, lease)
-            log.warning("ingestion job %s failed: %s", job, error)
+            # the worker wrote the message: one line, so it cannot pass for further entries
+            reason = error.replace("\r", " ").replace("\n", " ")
+            log.warning("ingestion job %s failed: %s", row.id, reason)
             if retry and row.attempts < MAX_ATTEMPTS:
                 await self._finish(
                     row,

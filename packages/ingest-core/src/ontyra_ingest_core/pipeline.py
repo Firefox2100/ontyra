@@ -75,6 +75,22 @@ class _Source:
     content_hash: str
 
 
+def to_passages(parsed: ParsedDocument, *, max_chars: int) -> list[dict[str, Any]]:
+    """The passages the daemon keeps for a parsed file, within its limits."""
+    chunks = make_chunks(parsed.blocks, max_chars=max_chars, overlap=0)
+    # a table's chunk holds only its rows: mark it, so extraction reads it as one
+    rows = {b.text for b in parsed.blocks if b.table}
+    return [
+        {
+            "text": c.text[:8000],
+            "page": c.page if c.page and c.page > 0 else None,
+            "section": [s[:300] for s in c.section[:12]],
+            "table": bool(rows) and c.text.split("\n\n", 1)[0] in rows,
+        }
+        for c in chunks
+    ]
+
+
 def from_passages(passages: list[dict[str, Any]], title: str) -> ParsedDocument:
     """A document as the daemon holds it (`text`, `page`, `section`, `table` per passage), in the
     shape a parser gives: a heading wherever the section changes, then the text."""

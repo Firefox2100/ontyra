@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Sequence
+import asyncio
+from collections.abc import Awaitable, Callable, Iterable, Sequence
+from contextlib import AbstractAsyncContextManager, nullcontext
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 from ontyra.models import RecordId, new_id
 from ontyra.models.core import Actor, Proposal, Task
@@ -90,6 +92,8 @@ class MemoryProposals:
         self.on_commit = on_commit
         self.max_attempts = max_attempts
         self.quotas = quotas
+        # held from validating to committing a citation of the library: see DocumentService.delete
+        self.citing = asyncio.Lock()
 
     async def submit(self, caller: Caller, request: ProposalRequest) -> ProposalResult:
         """Validate and decide. Commits atomically when policy allows; otherwise the proposal
@@ -107,12 +111,19 @@ class MemoryProposals:
                 return self._result(prior[0], duplicate=True)
         for _ in range(self.max_attempts):
             try:
-                return await self._submit_once(caller, request)
+                async with self._citing(op.model_dump(mode="json") for op in request.ops):
+                    return await self._submit_once(caller, request)
             except StoreConflictError:
                 continue
         raise errors.ConflictError(
             "memories kept changing while this proposal was being applied; re-submit"
         )
+
+    def _citing(self, ops: Iterable[dict[str, Any]]) -> AbstractAsyncContextManager[object]:
+        evidence = [e for op in ops for e in cast("list[dict[str, Any]]", op.get("evidence") or [])]
+        sources: list[dict[str, Any]] = [e.get("source") or {} for e in evidence]
+        cites = any(str(s.get("uri", "")).strip().lower().startswith("ontyra:") for s in sources)
+        return self.citing if cites else nullcontext()
 
     async def _submit_once(self, caller: Caller, request: ProposalRequest) -> ProposalResult:
         key = request.idempotency_key
@@ -235,6 +246,12 @@ class MemoryProposals:
     ) -> ProposalResult:
         """Commit a waiting proposal (re-validated against the data as it is now): all its ops,
         or the chosen ones plus what they need, in which case the rest are rejected."""
+        async with self._citing((await self._pending(proposal)).ops):
+            return await self._approve(reviewer, proposal, request)
+
+    async def _approve(
+        self, reviewer: Caller, proposal: RecordId, request: ApproveRequest | None
+    ) -> ProposalResult:
         request = request or ApproveRequest()
         p = await self._pending(proposal)
         may_review(reviewer, p)

@@ -15,11 +15,11 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 import httpx
-from ontyra_ingest_core.chunking import chunk
 from ontyra_ingest_core.daemon import ApiError
 from ontyra_ingest_core.llm import Llm
 from ontyra_ingest_core.options import Options
 from ontyra_ingest_core.parsers import Parser, ParserError, choose
+from ontyra_ingest_core.pipeline import to_passages
 
 from ontyra.config import IngestWorkerSettings
 from ontyra.models.documents import JobClaim, PassageIn
@@ -69,22 +69,11 @@ async def read_passages(
             raise Unreadable(str(exc)) from exc
         except Exception as exc:
             raise Unreadable(f"{type(exc).__name__}: {exc}") from exc
-    chunks = chunk(parsed.blocks, max_chars=settings.passage_chars, overlap=0)
-    if len(chunks) > MAX_PASSAGES:
+    passages = to_passages(parsed, max_chars=settings.passage_chars)
+    if len(passages) > MAX_PASSAGES:
         raise Unreadable(f"over {MAX_PASSAGES} passages")
-    # a table's chunk holds only its rows: mark it, so extraction reads it as one
-    rows = {b.text for b in parsed.blocks if b.table}
-    tables = {c.index for c in chunks if rows and c.text.split("\n\n", 1)[0] in rows}
     config = f"{parser.name}:{getattr(parser, 'version', '?')};chars={settings.passage_chars}"
-    return config, [
-        PassageIn(
-            text=c.text[:8000],
-            page=c.page if c.page and c.page > 0 else None,
-            section=[s[:300] for s in c.section[:12]],
-            table=c.index in tables,
-        )
-        for c in chunks
-    ]
+    return config, [PassageIn.model_validate(p) for p in passages]
 
 
 async def _renew(

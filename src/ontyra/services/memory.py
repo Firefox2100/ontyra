@@ -8,6 +8,7 @@ The public surface and the attributes callers already use (`store`, `validator`,
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime
 from typing import Any
@@ -157,6 +158,11 @@ class MemoryService:
             for offset, text in passages(transcript, words)
         ]
         return await self.submit(caller, ProposalRequest(ops=ops, space="own"))
+
+    @property
+    def citing(self) -> asyncio.Lock:
+        """Held while a memory citing a library document commits."""
+        return self._proposals.citing
 
     async def submit(self, caller: Caller, request: ProposalRequest) -> ProposalResult:
         return await self._proposals.submit(caller, request)

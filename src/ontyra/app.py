@@ -246,6 +246,7 @@ class Application:
             max_upload_bytes=settings.blobs.max_upload_bytes,
             prepare_extraction=prepare_extraction,
             flag_citations=sources.missing,
+            citing=memory.citing,
         )
         ingest_jobs = IngestJobService(store, now, documents, on_published=indexer.backfill)
         auth = AuthService(

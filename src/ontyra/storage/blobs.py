@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import hmac
 import os
 import re
 import tempfile
@@ -29,7 +30,13 @@ MAX_BUCKET_BYTES = 120 * 1024 * 1024
 
 _SPACE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _DIGEST = re.compile(r"sha256:([0-9a-f]{64})")
-_CREDENTIALS = re.compile(r"(?<=://)[^/@]*@")
+
+
+def _without_credentials(text: str) -> str:
+    """`text` with the user and password of the URL in it left out."""
+    head, scheme, rest = text.partition("://")
+    authority, slash, path = rest.partition("/")
+    return f"{head}{scheme}{authority.rpartition('@')[2]}{slash}{path}"
 
 
 def digest_of(data: bytes) -> str:
@@ -45,7 +52,7 @@ def _parts(space: str, digest: str) -> tuple[str, str]:
 
 
 def _verified(data: bytes, digest: str) -> bytes:
-    if digest_of(data) != digest:
+    if not hmac.compare_digest(digest_of(data).encode(), digest.encode()):
         raise BlobCorruptError(f"stored bytes do not match {digest}")
     return data
 
@@ -110,10 +117,10 @@ class BucketBlobStore:
         info = cast("dict[str, Any]", (await db.query("INFO FOR DB"))[0])
         definition = str(info.get("buckets", {}).get(BUCKET, ""))
         stored = re.search(r"BACKEND '((?:[^'\\]|\\.)*)'", definition)
-        if stored is None or _CREDENTIALS.sub("", stored[1]) != _CREDENTIALS.sub("", backend):
+        if stored is None or _without_credentials(stored[1]) != _without_credentials(backend):
             raise errors.StorageError(
                 "the database already keeps its files in another place than "
-                f"ONTYRA_BLOBS__BACKEND says: {_CREDENTIALS.sub('', definition)}. "
+                f"ONTYRA_BLOBS__BACKEND says: {_without_credentials(definition)}. "
                 "Restore the old value, or move the files and redefine the bucket."
             )
         return cls(db)

@@ -1,10 +1,12 @@
 """Who can reach a document: a second account tries every way in, the worker is confined to its
 job, and erasing a document flags what was drawn from it."""
 
+import asyncio
 from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 
 from integration_test.transports.rest.test_isolation_sweep import (
     ADMIN,
@@ -233,3 +235,29 @@ async def test_a_disabled_accounts_documents_go_to_no_worker(tmp_path: Path) -> 
         reply = await w.get(f"/v1/jobs/{held['job']}/content", headers=lease)
         assert reply.status_code == 403
         assert (await w.post("/v1/jobs/claim", json=claim)).status_code == 204
+
+
+async def test_a_memory_committed_while_its_document_is_erased_is_still_flagged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with daemon(tmp_path) as (app, c), worker(app) as w:
+        alice, _ = await account(c, "alice")
+        ident = await upload(c, alice, extract="none")
+        assert await work(w, Scripted()) == 1
+        validated = asyncio.Event()
+        real = app.state.services.memory.validator.validate
+
+        async def slow(*args: Any, **kwargs: Any) -> Any:
+            result = await real(*args, **kwargs)
+            validated.set()
+            await asyncio.sleep(0.3)  # the erasing gets every chance to run first
+            return result
+
+        monkeypatch.setattr(app.state.services.memory.validator, "validate", slow)
+        op = cites(f"ontyra:document/{ident}/1")
+        proposing = asyncio.create_task(c.post("/v1/proposals", json={"ops": [op]}, headers=alice))
+        await validated.wait()
+        erased = await c.delete(f"/v1/documents/{ident}", headers=alice)
+        assert erased.status_code == 204 and (await proposing).status_code == 201
+        tasks = (await c.get("/v1/tasks", headers=alice)).json()
+        assert [t["kind"] for t in tasks] == ["review_source"]

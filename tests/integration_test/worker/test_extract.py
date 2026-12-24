@@ -212,4 +212,18 @@ async def test_passages_a_client_read_itself_are_marked(make_app, tmp_path: Path
         assert sent.status_code == 204, sent.text
         assert [h["parsed_by"] for h in await consult(c, "rated flow")] == ["client"]
         assert (await status(c, ident))["state"] == "done"
+        # asking the server's model for facts keeps the client's passages
+        again = await c.post(
+            f"/v1/documents/{ident}/parse", params={"extract": "server", "parse": "client"}
+        )
+        assert again.status_code == 202, again.text
+        assert not await ingest.work_once(w, SETTINGS, Scripted())  # type: ignore[arg-type]
+        sent = await c.put(
+            f"/v1/documents/{ident}/passages",
+            params={"version": 1},
+            json={"config": "mineru", "passages": [{"text": "Rated flow is 40 litres."}]},
+        )
+        assert sent.status_code == 204, sent.text
+        assert await work(w, Scripted()) == 1
+        assert [h["parsed_by"] for h in await consult(c, "rated flow")] == ["client"]
         assert await upload(c, V1)  # an ordinary upload still goes to the worker

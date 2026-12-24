@@ -106,6 +106,7 @@ class DocumentService:
         max_upload_bytes: int = DEFAULT_MAX_UPLOAD,
         prepare_extraction: Callable[[Caller], Awaitable[None]] | None = None,
         flag_citations: Callable[[Caller, list[str], str], Awaitable[list[Write]]] | None = None,
+        citing: asyncio.Lock | None = None,
     ) -> None:
         self.store = store
         self.now = now
@@ -114,6 +115,7 @@ class DocumentService:
         self.max_upload_bytes = max_upload_bytes
         self.prepare_extraction = prepare_extraction  # makes what extraction relies on
         self.flag_citations = flag_citations  # memories that cite what is being erased
+        self.citing = citing or asyncio.Lock()  # held while a memory citing a document commits
         self._locks: defaultdict[RecordId, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     def lock(self, owner: RecordId) -> asyncio.Lock:
@@ -301,9 +303,11 @@ class DocumentService:
         seq: int | None = None,
         *,
         extract: Extract | None = None,
+        client_parsed: bool = False,
     ) -> DocumentDetail:
         """Queue a version for parsing again: after a failure, or with a better parser. Its
-        passages stay until the new ones replace them."""
+        passages stay until the new ones replace them. With `client_parsed` it waits for the
+        caller's own."""
         async with self.lock(caller.owner):
             row = await self._owned(caller, document)
             version = await self.store.get(document_version_id(document, seq or row.latest))
@@ -315,7 +319,7 @@ class DocumentService:
             if extract is None:  # as asked for before
                 extract = previous.extract if isinstance(previous, IngestJob) else "none"
             await self._prepare(caller, extract)
-            job = new_job(version, self.now(), extract=extract)
+            job = new_job(version, self.now(), extract=extract, client_parsed=client_parsed)
             assert job.id is not None
             await self.store.apply(
                 [Upsert.of(job.id, job), self._audit(caller, "document.reparse", document)]
@@ -342,7 +346,7 @@ class DocumentService:
         if caller.actor.kind != "human":
             raise errors.PermissionDeniedError("a human must delete a document")
         self._storage()
-        async with self._locks[caller.owner]:
+        async with self.citing, self._locks[caller.owner]:
             await self._owned(caller, document)
             versions = await self._versions(document)
             jobs = await self._jobs(document)

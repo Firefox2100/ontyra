@@ -196,8 +196,15 @@ async def reparse(
     documents: DocumentServiceDep,
     version: Annotated[int | None, Query(ge=1)] = None,
     extract: Extract | None = None,
+    parse: Parse = "server",
 ) -> DocumentDetail:
-    return await documents.reparse(caller, _document(document_id), version, extract=extract)
+    return await documents.reparse(
+        caller,
+        _document(document_id),
+        version,
+        extract=extract,
+        client_parsed=parse == "client",
+    )
 
 
 @router.delete("/{document_id}", status_code=204, summary="Erase a document and its files")
