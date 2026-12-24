@@ -16,7 +16,14 @@ from ontyra_ingest_core.concepts import Concepts
 from ontyra_ingest_core.daemon import ApiError, Daemon, Outcome
 from ontyra_ingest_core.grounding import find_quote, numbers, unsupported_numbers
 from ontyra_ingest_core.llm import Llm, LlmError
-from ontyra_ingest_core.models import Candidate, Chunk, Grounded, ParsedDocument, Rejected
+from ontyra_ingest_core.models import (
+    Block,
+    Candidate,
+    Chunk,
+    Grounded,
+    ParsedDocument,
+    Rejected,
+)
 from ontyra_ingest_core.options import Options
 from ontyra_ingest_core.parsers import Parser, choose
 from ontyra_ingest_core.profiles import Profile, all_profiles, prompt
@@ -46,13 +53,46 @@ class Report:
     overview: str = ""  # what became of the document's overview: committed, held, …
     changed_tasks: int = 0  # review tasks the daemon opened for them
     errors: list[str] = field(default_factory=list[str])
+    note: str = ""  # said instead of the counts, when nothing was extracted here
 
     def line(self) -> str:
+        if self.note:
+            return f"{self.path}: {self.note}"
         return (
             f"{self.path}: {self.chunks} chunks, {self.grounded}/{self.extracted} grounded, "
             f"{self.committed} committed, {self.held} held, {self.refused} refused, "
             f"{self.failed} failed, {self.skipped} already sent"
         )
+
+
+@dataclass(frozen=True)
+class _Source:
+    """What the evidence of this reading says about where it comes from."""
+
+    cite: str
+    title: str
+    medium: str
+    content_hash: str
+
+
+def from_passages(passages: list[dict[str, Any]], title: str) -> ParsedDocument:
+    """A document as the daemon holds it (`text`, `page`, `section`, `table` per passage), in the
+    shape a parser gives: a heading wherever the section changes, then the text."""
+    blocks: list[Block] = []
+    previous: list[str] = []
+    for passage in passages:
+        named: list[str] = passage.get("section") or []
+        section = list(named)
+        page = passage.get("page")
+        if section != previous and section:
+            same = 0
+            while same < min(len(section), len(previous)) and section[same] == previous[same]:
+                same += 1
+            for level in range(min(same, len(section) - 1), len(section)):
+                blocks.append(Block(text=section[level], level=level + 1, page=page))
+            previous = section
+        blocks.append(Block(text=passage["text"], page=page, table=bool(passage.get("table"))))
+    return ParsedDocument(blocks=blocks, title=title)
 
 
 def _norm(text: str) -> str:
@@ -336,8 +376,32 @@ class Pipeline:
         report.uri = uri or identity.uri_for(finder(parsed), known)
         if not dry_run:
             self.store.remember(report.uri, content_hash, str(path))
+        return await self.read(
+            parsed,
+            report,
+            title=parsed.title or path.stem,
+            medium=MEDIUM.get(path.suffix.lower(), "file"),
+            content_hash=content_hash,
+            cite=report.uri,
+            dry_run=dry_run,
+        )
+
+    async def read(
+        self,
+        parsed: ParsedDocument,
+        report: Report,
+        *,
+        title: str,
+        medium: str,
+        content_hash: str,
+        cite: str,
+        dry_run: bool = False,
+    ) -> Report:
+        """Extract from an already parsed document and propose what is found. `report.uri`
+        names the source across its versions (what was sent is remembered under it); `cite` is
+        the URI the evidence names, which differs when each version has its own."""
+        s = self.settings
         run = self.store.doc(report.uri)
-        title = parsed.title or path.stem
         chunks = make_chunks(parsed.blocks, max_chars=s.chunk_chars, overlap=s.overlap_chars)
         report.chunks = len(chunks)
         skip = [re.compile(p, re.I) for p in s.skip_sections]
@@ -388,8 +452,9 @@ class Pipeline:
             return report
 
         report.reworded = reconcile(run, report.uri, grounded)
-        await self._submit(path, title, content_hash, grounded, run, report, topic, aliases)
-        await self._overview(parsed, title, content_hash, topic, len(grounded), run, report)
+        source = _Source(cite, title, medium, content_hash)
+        await self._submit(source, grounded, run, report, topic, aliases)
+        await self._overview(parsed, source, topic, len(grounded), run, report)
         if not report.errors and report.failed == 0:
             current = {claim_key(report.uri, g) for g in grounded}
             if grounded:
@@ -434,19 +499,19 @@ class Pipeline:
         held = {k: c for k, c in run.claims.items() if k in current}
         superseded = await self._supersede(report, gone, held)
         holding = {c["text"] for c in held.values()}
-        texts = list(
-            dict.fromkeys(
-                c["text"]
-                for k, c in gone.items()
-                if k not in superseded and c["text"] not in holding
-            )
-        )
+        by_source: dict[str, list[str]] = {}
+        for k, c in gone.items():
+            if k not in superseded and c["text"] not in holding:
+                by_source.setdefault(c.get("source", report.uri), []).append(c["text"])
+        texts = list(dict.fromkeys(t for found in by_source.values() for t in found))
         try:
-            for i in range(0, len(texts), 200):
-                report.changed_tasks += await self.daemon.check_source(
-                    report.uri, "changed", content_hash, texts[i : i + 200],
-                    "the source was edited: these statements are no longer found in it",
-                )  # fmt: skip
+            for source, found in by_source.items():
+                unique = list(dict.fromkeys(found))
+                for i in range(0, len(unique), 200):
+                    report.changed_tasks += await self.daemon.check_source(
+                        source, "changed", content_hash, unique[i : i + 200],
+                        "the source was edited: these statements are no longer found in it",
+                    )  # fmt: skip
         except ApiError as exc:
             report.errors.append(f"source check: {exc}")
             return
@@ -511,9 +576,7 @@ class Pipeline:
 
     # ---- proposals -------------------------------------------------------------
 
-    async def _op(
-        self, g: Grounded, uri: str, title: str, medium: str, content_hash: str, fallback: str
-    ) -> dict[str, Any]:
+    async def _op(self, g: Grounded, source: _Source, fallback: str) -> dict[str, Any]:
         assert self.concepts is not None
         cand = g.candidate
         subject = await self.concepts.subject(cand.subject, cand.parents, fallback)
@@ -533,12 +596,12 @@ class Pipeline:
             "evidence": [
                 {
                     "source": {
-                        "uri": uri,
-                        "medium": medium,
+                        "uri": source.cite,
+                        "medium": source.medium,
                         "locator": g.locator or None,
                         "quote": g.quote,
-                        "title": title[:300],
-                        "content_hash": content_hash,
+                        "title": source.title[:300],
+                        "content_hash": source.content_hash,
                         "retrieved_at": datetime.now(UTC).isoformat(),
                     }
                 }
@@ -547,9 +610,7 @@ class Pipeline:
 
     async def _submit(
         self,
-        path: Path,
-        title: str,
-        content_hash: str,
+        source: _Source,
         grounded: list[Grounded],
         run: DocState,
         report: Report,
@@ -557,7 +618,6 @@ class Pipeline:
         aliases: list[str],
     ) -> None:
         assert self.daemon is not None and self.concepts is not None
-        medium = MEDIUM.get(path.suffix.lower(), "file")
         todo = [(claim_key(report.uri, g), g) for g in grounded]
         todo = [(key, g) for key, g in todo if key not in run.claims]
         report.skipped = len(grounded) - len(todo)
@@ -565,10 +625,7 @@ class Pipeline:
             return
         try:
             about = await self.concepts.ensure(topic, [], aliases=aliases)
-            built = [
-                (key, await self._op(g, report.uri, title, medium, content_hash, about))
-                for key, g in todo
-            ]
+            built = [(key, await self._op(g, source, about)) for key, g in todo]
         except ApiError as exc:
             report.errors.append(f"concepts: {exc}")
             report.failed += len(todo)
@@ -581,14 +638,15 @@ class Pipeline:
             for (key, _), outcome in zip(batch, outcomes, strict=True):
                 g = held[key]
                 record = {"text": g.candidate.text, "quote": g.quote, "profile": g.profile}
+                if source.cite != report.uri:
+                    record["source"] = source.cite
                 self._tally(report, run, key, outcome, record)
             run.save()
 
     async def _overview(
         self,
         parsed: ParsedDocument,
-        title: str,
-        content_hash: str,
+        source: _Source,
         topic: str,
         entries: int,
         run: DocState,
@@ -600,11 +658,16 @@ class Pipeline:
         key = overview_key(report.uri)
         if key in run.claims or not parsed.blocks or entries == 0:
             return
-        summary = await self._summary(parsed, title, topic, run, content_hash)
+        title = source.title
+        summary = await self._summary(parsed, title, topic, run, source.content_hash)
         if summary is None:
             report.errors.append("overview: the model gave no summary")
             return
-        quote = " ".join(parsed.blocks[0].text.split())[:200]
+        first = parsed.blocks[0]
+        if source.cite.startswith("ontyra:document/"):
+            # the daemon checks this quote against the passages, which hold no headings
+            first = next((b for b in parsed.blocks if b.level == 0), first)
+        quote = " ".join(first.text.split())[:200]
         text = (
             f'There are notes on {topic} from "{title}": {summary} The detailed '
             f"entries can be looked up with `consult` (topic: {topic})."
@@ -620,12 +683,9 @@ class Pipeline:
             ),
             quote=quote,
             chunk=0,
-            locator=f"p. {parsed.blocks[0].page}" if parsed.blocks[0].page else "",
+            locator=f"p. {first.page}" if first.page else "",
         )
-        op = await self._op(
-            grounded, report.uri, title, MEDIUM.get(Path(report.path).suffix.lower(), "file"),
-            content_hash, concept,
-        )  # fmt: skip
+        op = await self._op(grounded, source, concept)
         op["fields"]["scope"] = "topical"
         outcome = (await self._send([(key, op)], report.uri))[0]
         report.overview = outcome.status
@@ -636,6 +696,8 @@ class Pipeline:
                 "quote": quote,
                 "profile": "overview",
             }
+            if source.cite != report.uri:
+                run.claims[key]["source"] = source.cite
             run.save()
         else:
             report.errors.append(f"overview {outcome.status}: {outcome.detail}")

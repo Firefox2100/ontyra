@@ -112,6 +112,27 @@ objects are JSON. The defaults are what the code uses when nothing is set.
 | `ONTYRA_WORKER__YES_TOKEN` | str | `yes` |
 | `ONTYRA_WORKER__NO_TOKEN` | str | `no` |
 
+## ingest_worker
+
+| Variable | Type | Default |
+|---|---|---|
+| `ONTYRA_INGEST_WORKER__URL` | str | `http://127.0.0.1:8787` |
+| `ONTYRA_INGEST_WORKER__TOKEN` | pydantic.types.SecretStr \| None | unset |
+| `ONTYRA_INGEST_WORKER__NAME` | str | `ingest-worker` |
+| `ONTYRA_INGEST_WORKER__POLL_SECONDS` | float | `5.0` |
+| `ONTYRA_INGEST_WORKER__PASSAGE_CHARS` | int | `1500` |
+| `ONTYRA_INGEST_WORKER__PARSER` | str | `auto` |
+| `ONTYRA_INGEST_WORKER__MINERU_URL` | str \| None | unset |
+| `ONTYRA_INGEST_WORKER__MINERU_TIER` | str \| None | unset |
+| `ONTYRA_INGEST_WORKER__MINERU_TIMEOUT` | float | `900.0` |
+| `ONTYRA_INGEST_WORKER__GROBID_URL` | str \| None | unset |
+| `ONTYRA_INGEST_WORKER__GROBID_TIMEOUT` | float | `300.0` |
+| `ONTYRA_INGEST_WORKER__LLM_URL` | str | `http://127.0.0.1:8081/v1` |
+| `ONTYRA_INGEST_WORKER__LLM_MODEL` | str \| None | unset |
+| `ONTYRA_INGEST_WORKER__LLM_KEY` | pydantic.types.SecretStr \| None | unset |
+| `ONTYRA_INGEST_WORKER__LLM_TIMEOUT` | float | `600.0` |
+| `ONTYRA_INGEST_WORKER__CONCURRENCY` | int | `1` |
+
 ## learning
 
 | Variable | Type | Default |
@@ -265,6 +286,7 @@ objects are JSON. The defaults are what the code uses when nothing is set.
 | `ONTYRA_AUTH__ADMIN_TOKEN` | pydantic.types.SecretStr \| None | unset |
 | `ONTYRA_AUTH__SINGLE_USER_KIND` | `human` \| `agent` | `human` |
 | `ONTYRA_AUTH__AGENT_TOKEN` | pydantic.types.SecretStr \| None | unset |
+| `ONTYRA_AUTH__WORKER_TOKEN` | pydantic.types.SecretStr \| None | unset |
 | `ONTYRA_AUTH__UI_SESSION_HOURS` | int | `12` |
 | `ONTYRA_AUTH__UI_COOKIE_SECURE` | bool \| None | unset |
 | `ONTYRA_AUTH__UI_ALLOWED_ORIGINS` | list | `[]` |

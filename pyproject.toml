@@ -46,6 +46,10 @@ mcp = [
 openai = [
     "langchain-openai>=1.8.0",
 ]
+# The ingestion worker (`ontyra ingest-worker`): document parsers from packages/ingest-core.
+ingest = [
+    "ontyra-ingest-core",
+]
 
 [dependency-groups]
 dev = [
@@ -61,6 +65,7 @@ dev = [
     "numpy>=2.5.4",
     "langchain-openai>=1.8.0",
     "babel>=2.19.0",
+    "ontyra-ingest-core",
 ]
 
 [tool.hatch.version]
@@ -79,6 +84,9 @@ packages = ["src/ontyra"]
 [tool.uv]
 # Always use uv-managed CPython so "latest 3.12" is the same everywhere.
 python-preference = "only-managed"
+
+[tool.uv.sources]
+ontyra-ingest-core = { path = "packages/ingest-core", editable = true }
 
 [tool.ruff]
 line-length = 100

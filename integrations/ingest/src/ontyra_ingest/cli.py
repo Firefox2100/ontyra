@@ -18,6 +18,7 @@ from ontyra_ingest_core.pipeline import Pipeline, Report
 from ontyra_ingest_core.profiles import all_profiles
 from ontyra_ingest_core.state import Store
 
+from ontyra_ingest import library
 from ontyra_ingest.audit import Found, audit
 from ontyra_ingest.config import Settings
 
@@ -90,6 +91,23 @@ def run(
             "ingested as before, see sources.json).",
         ),
     ] = None,
+    upload: Annotated[
+        bool | None,
+        typer.Option(
+            "--upload/--no-upload",
+            help="Upload the file to the daemon's document library (the default). --no-upload "
+            "sends only the facts, citing the local file. A file ingested that way before stays "
+            "so unless --upload.",
+        ),
+    ] = None,
+    extract: Annotated[
+        str,
+        typer.Option(
+            help="Who proposes facts from an uploaded file: auto, client (your model), server "
+            "(the worker's) or none. auto: client when you configured a model, else server "
+            "when the daemon has one."
+        ),
+    ] = "auto",
     dry_run: Annotated[bool, typer.Option(help="Extract and check only; write nothing.")] = False,
     as_json: Annotated[bool, typer.Option("--json", help="One JSON report per document.")] = False,
 ) -> None:
@@ -108,7 +126,13 @@ def run(
     if uri and len(files) != 1:
         typer.echo("--as names one source: give exactly one file", err=True)
         raise typer.Exit(1)
-    reports = asyncio.run(_run(settings, files, dry_run, uri))
+    if extract not in ("auto", "client", "server", "none"):
+        raise typer.BadParameter("--extract is auto, client, server or none")
+    if uri and upload:
+        raise typer.BadParameter("--as names a source read without upload")
+    if dry_run or uri:
+        upload = False
+    reports = asyncio.run(_run(settings, files, dry_run, uri, upload, extract))
     for report in reports:
         typer.echo(json.dumps(asdict(report)) if as_json else report.line())
         for error in dict.fromkeys(report.errors):
@@ -118,7 +142,12 @@ def run(
 
 
 async def _run(
-    settings: Settings, files: list[Path], dry_run: bool, uri: str | None
+    settings: Settings,
+    files: list[Path],
+    dry_run: bool,
+    uri: str | None,
+    upload: bool | None,
+    extract: library.Extract,
 ) -> list[Report]:
     llm = Llm(settings)
     daemon = None if dry_run else Daemon(settings)
@@ -130,7 +159,16 @@ async def _run(
                 typer.echo(f"daemon: {exc}", err=True)
                 raise typer.Exit(2) from exc
         pipeline = Pipeline(settings, llm, daemon)
-        return [await pipeline.ingest(f, dry_run=dry_run, uri=uri) for f in files]
+        reports: list[Report] = []
+        for f in files:
+            uploading = upload
+            if uploading is None:
+                uploading = not library.read_locally_before(pipeline.store, f)
+            if uploading and daemon:
+                reports.append(await library.ingest(f, settings, daemon, llm, extract=extract))
+            else:
+                reports.append(await pipeline.ingest(f, dry_run=dry_run, uri=uri))
+        return reports
     finally:
         await llm.close()
         if daemon:
@@ -186,7 +224,8 @@ def check(
         if f.state == "moved" and f.now:
             known = store.sources()[f.uri]
             store.remember(f.uri, known["hash"], f.now)
-    gone = [f for f in findings if f.state == "missing"]
+    # an uploaded file is kept by the daemon: losing the local copy changes nothing there
+    gone = [f for f in findings if f.state == "missing" and not f.uri.startswith(library.PREFIX)]
     if report and gone:
         tasks = asyncio.run(_report_missing(settings, gone))
         typer.echo(f"reported {len(gone)} missing source(s): {tasks} review task(s) opened")

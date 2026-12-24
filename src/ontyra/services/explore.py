@@ -12,6 +12,7 @@ from typing import Any
 
 from ontyra.models import RecordId
 from ontyra.models.core import Episode, Memory, RevState
+from ontyra.models.documents import PassageHit
 from ontyra.models.kinds import RevisionBase
 from ontyra.models.recall import (
     AskRequest,
@@ -35,6 +36,7 @@ from ontyra.services.context import Caller
 from ontyra.services.memory import MemoryService
 from ontyra.services.memory_sharing import merge_ranked
 from ontyra.services.ontology import OntologyService
+from ontyra.services.passages import PassageSearch
 from ontyra.services.quotas import Quotas
 from ontyra.services.recall import Candidate, RecallService, assess
 from ontyra.services.text import coverage
@@ -56,6 +58,7 @@ VERBS = [
 
 class ExplorationService:
     quotas: Quotas | None = None  # set by the composition root (per-account limits)
+    passages: PassageSearch | None = None  # set by the composition root (the document library)
 
     def __init__(
         self,
@@ -70,6 +73,11 @@ class ExplorationService:
         self.ontology = ontology
         self.recall = recall
         self.now = now
+
+    async def _passages(self, caller: Caller, query: str, limit: int) -> list[PassageHit]:
+        if self.passages is None:
+            return []
+        return await self.passages.search(caller, query, limit)
 
     # ---- search ------------------------------------------------------------------------
 
@@ -154,6 +162,8 @@ class ExplorationService:
             ]
             if any("shared evidence" in hit.why for hit in merged):
                 out.affordances.append("get_shared(<memory id>) to read the shared revision")
+        if not request.kinds and not request.concept:  # filters that only memories answer
+            out.passages = await self._passages(caller, request.query, request.limit)
         if total > len(out.hits):
             hint = "narrow the query" if request.include_shared else "narrow by a facet"
             out.affordances.append(f"{total - len(out.hits)} more matches: {hint}")
@@ -252,7 +262,8 @@ class ExplorationService:
         out.affordances += notes
         if len(ranked) > len(hits):
             out.affordances.append(f"{len(ranked) - len(hits)} more: make the query more specific")
-        if not hits:
+        out.passages = await self._passages(caller, request.query, request.limit)
+        if not hits and not out.passages:
             out.affordances.append("nothing in the reference material matches")
         return out
 

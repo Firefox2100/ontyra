@@ -8,6 +8,7 @@ credential (single-user mode, no token) everything is open, as before.
 
 from __future__ import annotations
 
+import hmac
 import json
 from collections.abc import MutableMapping
 from dataclasses import dataclass
@@ -21,6 +22,7 @@ SCOPE_KEY = "ontyra.principal"
 OPEN_PATHS = {"/health", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"}
 CONSOLE_PREFIX = "/ui"
 PRM_PREFIX = "/.well-known/oauth-protected-resource"  # RFC 9728: public by design
+JOBS_PREFIX = "/v1/jobs/"  # the ingestion worker's routes, with a credential of their own
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,18 @@ class AuthMiddleware:
         # with no credential to ask for, the Host header is what keeps a web page out
         if allowed is not None and is_open and not is_loopback_host(_host(scope), allowed):
             await self._refuse_host(scope, send)
+            return
+        if path.startswith(JOBS_PREFIX):
+            # The worker credential opens these routes and nothing else; no account's does.
+            # An open daemon with no worker token is open here too.
+            expected: str | None = getattr(scope["app"].state, "worker_token", None)
+            given = bearer_token(scope) or ""
+            if (expected is None and is_open) or (
+                expected is not None and hmac.compare_digest(given.encode(), expected.encode())
+            ):
+                await self.app(scope, receive, send)
+            else:
+                await self._deny(scope, send)
             return
         if auth is None or not auth.required or path in OPEN_PATHS or console or well_known:
             await self.app(scope, receive, send)

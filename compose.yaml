@@ -55,6 +55,8 @@ services:
       ONTYRA_DB__PASSWORD: ${ONTYRA_DB_PASSWORD}
       # authentication (docs: Authentication): empty means off; a value requires that bearer token
       ONTYRA_AUTH__TOKEN: ${ONTYRA_AUTH_TOKEN:-}
+      # the ingestion worker's own token; needed once ONTYRA_AUTH_TOKEN is set
+      ONTYRA_AUTH__WORKER_TOKEN: ${ONTYRA_WORKER_TOKEN:-}
       ONTYRA_MCP__PROFILE: lite
       # scheduled exports of the whole database into ./backups (docs: Deployment, Backups)
       ONTYRA_BACKUP__DIR: /backups
@@ -80,3 +82,21 @@ services:
       ONTYRA_DECISION__URL: ${ONTYRA_DECISION_URL:-}
       ONTYRA_DECISION__MODEL: ${ONTYRA_DECISION_MODEL:-}
       ONTYRA_RECALL__ABSTAIN_COSINE: ${ONTYRA_ABSTAIN_COSINE:-0.452}
+
+  # reads uploaded documents into passages, outside the daemon
+  ingest-worker:
+    image: firefox2100/ontyra:${ONTYRA_VERSION:-1.2.0}
+    restart: unless-stopped
+    depends_on:
+      - ontyra
+    network_mode: host
+    command: ingest-worker
+    healthcheck:
+      disable: true  # the image's check is the daemon's
+    environment:
+      ONTYRA_INGEST_WORKER__URL: http://127.0.0.1:${ONTYRA_PORT:-8787}
+      ONTYRA_INGEST_WORKER__TOKEN: ${ONTYRA_WORKER_TOKEN:-}
+      # a chat model to propose facts from uploads; with no model named they are only searchable
+      ONTYRA_INGEST_WORKER__LLM_URL: ${ONTYRA_EXTRACT_URL:-http://127.0.0.1:8081/v1}
+      ONTYRA_INGEST_WORKER__LLM_MODEL: ${ONTYRA_EXTRACT_MODEL:-}
+      ONTYRA_INGEST_WORKER__LLM_KEY: ${ONTYRA_EXTRACT_KEY:-}

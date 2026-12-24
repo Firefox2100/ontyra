@@ -156,7 +156,11 @@ class EmbeddingSpaces:
 
     async def drop_retired_when_complete(self) -> list[str]:
         """Drop retired spaces once the active one has a vector for every live revision."""
-        if self.configured is None or await self.store.unembedded(self.configured, limit=1):
+        if (
+            self.configured is None
+            or await self.store.unembedded(self.configured, limit=1)
+            or await self.store.unembedded_passages(self.configured, limit=1)
+        ):
             return []
         dropped: list[str] = []
         for space in await self._spaces():

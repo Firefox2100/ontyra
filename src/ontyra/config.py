@@ -388,6 +388,8 @@ class AuthSettings(BaseModel):
     admin_token: SecretStr | None = None
     single_user_kind: Literal["human", "agent"] = "human"
     agent_token: SecretStr | None = None
+    # the ingestion worker's: opens the job routes and nothing else (`ontyra ingest-worker`)
+    worker_token: SecretStr | None = None
     ui_session_hours: int = 12
     ui_cookie_secure: bool | None = None
     ui_allowed_origins: list[str] = []
@@ -396,7 +398,7 @@ class AuthSettings(BaseModel):
     audit_retention_days: int = Field(default=365, ge=1)
     docs: bool | None = None  # serve /docs, /redoc, /openapi.json (default: not when public)
 
-    @field_validator("token", "admin_token", "agent_token", mode="before")
+    @field_validator("token", "admin_token", "agent_token", "worker_token", mode="before")
     @classmethod
     def _blank_is_unset(cls, value: object) -> object:
         return None if value == "" else value  # an empty variable in a compose file
@@ -447,9 +449,17 @@ class AuthSettings(BaseModel):
             ("token", self.token),
             ("admin_token", self.admin_token),
             ("agent_token", self.agent_token),
+            ("worker_token", self.worker_token),
         ):
             if secret is not None and len(secret.get_secret_value()) < 32:
                 raise ValueError(f"auth.{name} must be at least 32 characters")
+        if self.worker_token is not None:
+            others = (self.token, self.admin_token, self.agent_token)
+            if any(
+                o is not None and o.get_secret_value() == self.worker_token.get_secret_value()
+                for o in others
+            ):
+                raise ValueError("auth.worker_token must differ from every other token")
         return self
 
 
@@ -465,6 +475,37 @@ class BackupSettings(BaseModel):
     dir: str | None = None
     every_hours: float = Field(default=24.0, ge=0.0, allow_inf_nan=False)  # 0: off
     keep: int = Field(default=14, ge=1)
+
+
+class IngestWorkerSettings(BaseModel):
+    """The ingestion worker (`ONTYRA_INGEST_WORKER__*`), a separate process: `ontyra
+    ingest-worker`. It reads uploaded files into passages and talks to the daemon over its API.
+    Needs the `ingest` extra.
+    """
+
+    url: str = "http://127.0.0.1:8787"  # the daemon
+    token: SecretStr | None = None  # the daemon's ONTYRA_AUTH__WORKER_TOKEN
+    name: str = "ingest-worker"  # recorded on the jobs it takes
+    poll_seconds: float = Field(default=5.0, gt=0.0, allow_inf_nan=False)
+    passage_chars: int = Field(default=1500, ge=200, le=8000)  # the largest passage
+    parser: str = "auto"  # auto | builtin | mineru | grobid | an installed plugin's name
+    mineru_url: str | None = None
+    mineru_tier: str | None = None
+    mineru_timeout: float = 900.0
+    grobid_url: str | None = None
+    grobid_timeout: float = 300.0
+    # Extraction: facts proposed from a document by a chat model (any OpenAI-compatible API).
+    # Off until a model is named; uploads then only become searchable.
+    llm_url: str = "http://127.0.0.1:8081/v1"
+    llm_model: str | None = None
+    llm_key: SecretStr | None = None
+    llm_timeout: float = Field(default=600.0, gt=0.0, allow_inf_nan=False)
+    concurrency: int = Field(default=1, ge=1, le=32)
+
+    @field_validator("token", "llm_key", "llm_model", mode="before")
+    @classmethod
+    def _blank_token(cls, value: object) -> object:
+        return None if value == "" else value
 
 
 class BlobSettings(BaseModel):
@@ -504,6 +545,7 @@ class Settings(BaseSettings):
     embedding: EmbeddingSettings = EmbeddingSettings()
     rerank: RerankSettings = RerankSettings()
     worker: WorkerSettings = WorkerSettings()
+    ingest_worker: IngestWorkerSettings = IngestWorkerSettings()
     learning: LearningSettings = LearningSettings()
     decision: DecisionSettings = DecisionSettings()
     consolidation: ConsolidationSettings = ConsolidationSettings()

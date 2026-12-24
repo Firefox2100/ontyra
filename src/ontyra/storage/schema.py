@@ -290,6 +290,8 @@ def search_ddl() -> list[str]:
         "FILTERS lowercase, ascii, snowball(english)",
         "DEFINE INDEX OVERWRITE search_doc_text_ft ON search_doc FIELDS text "
         "FULLTEXT ANALYZER ontyra_text BM25",
+        "DEFINE INDEX OVERWRITE passage_text_ft ON passage FIELDS search_text "
+        "FULLTEXT ANALYZER ontyra_text BM25",
     ]
 
 
@@ -298,7 +300,7 @@ Snapshot = dict[str, Any]
 #: Tables the schema keeps for itself, never reported as drift.
 INTERNAL_TABLES = frozenset({"schema_migration"})
 #: An embedding space's table (see `services.spaces`): created at run time, not frozen.
-SPACE_TABLE = re.compile(r"vec_[0-9a-f]{12}")
+SPACE_TABLE = re.compile(r"p?vec_[0-9a-f]{12}")
 
 
 def space_ddl(table: str, dimension: int) -> list[str]:
@@ -310,6 +312,19 @@ def space_ddl(table: str, dimension: int) -> list[str]:
         f"DEFINE FIELD IF NOT EXISTS owner ON {table} TYPE record<owner>",
         f"DEFINE FIELD IF NOT EXISTS kind ON {table} TYPE string",
         f"DEFINE FIELD IF NOT EXISTS scope ON {table} TYPE string",
+        f"DEFINE FIELD IF NOT EXISTS vector ON {table} TYPE array<float>",
+        f"DEFINE FIELD IF NOT EXISTS created_at ON {table} TYPE datetime",
+        f"DEFINE INDEX IF NOT EXISTS {table}_hnsw ON {table} FIELDS vector "
+        f"HNSW DIMENSION {int(dimension)} DIST COSINE TYPE F32 EFC 150 M 12",
+    ]
+
+
+def passage_space_ddl(table: str, dimension: int) -> list[str]:
+    """An embedding space's passage vectors (id = the passage's id)."""
+    return [
+        f"DEFINE TABLE IF NOT EXISTS {table} SCHEMAFULL",
+        f"DEFINE FIELD IF NOT EXISTS passage ON {table} TYPE record<passage>",
+        f"DEFINE FIELD IF NOT EXISTS owner ON {table} TYPE record<owner>",
         f"DEFINE FIELD IF NOT EXISTS vector ON {table} TYPE array<float>",
         f"DEFINE FIELD IF NOT EXISTS created_at ON {table} TYPE datetime",
         f"DEFINE INDEX IF NOT EXISTS {table}_hnsw ON {table} FIELDS vector "

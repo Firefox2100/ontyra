@@ -7,11 +7,13 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_PREFERENCE=only-system \
     SETUPTOOLS_SCM_PRETEND_VERSION=${VERSION} UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md LICENSE ./
+# the document parsers the ingestion worker uses
+COPY packages/ingest-core ./packages/ingest-core
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-install-project --no-dev --extra mcp --extra langchain --extra openai
+    uv sync --frozen --no-install-project --no-dev --extra mcp --extra langchain --extra openai --extra ingest
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-editable --extra mcp --extra langchain --extra openai
+    uv sync --frozen --no-dev --no-editable --extra mcp --extra langchain --extra openai --extra ingest
 
 FROM python:3.12-slim-bookworm
 RUN useradd --system --uid 10001 --home-dir /nonexistent ontyra

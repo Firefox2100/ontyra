@@ -23,6 +23,17 @@ when its own code did not change.
 - **Document library** (`/v1/documents`): upload files as versioned documents, private to the
   account. Server databases keep them in a folder or S3 bucket, embedded ones beside the database.
   Migration 0011.
+- **Document parsing and cited search**: `ontyra ingest-worker` (the `ingest` extra; a service in
+  `compose.yaml`) reads uploads into passages, which `consult` and `search` return under
+  `passages` with their document version and locator. Set `ONTYRA_AUTH__WORKER_TOKEN` when
+  authentication is on. Migration 0012.
+- **Facts from documents**: the worker proposes facts from an upload when given a chat model
+  (`ONTYRA_INGEST_WORKER__LLM_*`), and a memory citing `ontyra:document/<id>/<version>` must quote
+  text that occurs in that version. `ontyra-ingest run` now uploads each file (`--no-upload` for the
+  earlier behaviour) and `--extract` chooses whose model reads it. Migration 0013.
+- Deleting a document opens a `review_source` task for each memory that cites it. A memory can
+  cite only a document of its own owner, job results carry finding codes without the text of other
+  memories, and a disabled account's documents go to no worker.
 - **Memory sharing**: share one revision of a private memory with another account
   (`/v1/memories/{id}/share`, `get_shared`, `include_shared` / `shared_only`). The recipient accepts
   it before it is recalled (`/v1/shares`), and `ONTYRA_LIMITS__MAX_GRANTS` caps how many an account

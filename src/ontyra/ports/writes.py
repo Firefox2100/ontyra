@@ -70,6 +70,22 @@ class DropVectors:
 
 
 @dataclass(frozen=True)
+class ErasePassages:
+    """Remove a document's passages and their vectors: all, or those of one version."""
+
+    document: RecordId
+    version: int | None = None
+
+
+@dataclass(frozen=True)
+class PublishPassages:
+    """Make one version's passages the searched ones, retiring the document's others."""
+
+    document: RecordId
+    version: int
+
+
+@dataclass(frozen=True)
 class ExpectCurrent:
     """Optimistic-concurrency guard: abort the whole batch if the memory's current revision
     is no longer `revision`."""
@@ -86,4 +102,15 @@ class ExpectFields:
     expected: dict[str, Any]
 
 
-Write = Create | Update | Upsert | Delete | DropVectors | Relate | ExpectCurrent | ExpectFields
+Write = (
+    Create
+    | Update
+    | Upsert
+    | Delete
+    | DropVectors
+    | ErasePassages
+    | PublishPassages
+    | Relate
+    | ExpectCurrent
+    | ExpectFields
+)

@@ -2521,6 +2521,225 @@
     "REMOVE EVENT IF EXISTS document_version_no_delete ON TABLE document_version"
    ]
   },
+  "passage": {
+   "define": "DEFINE TABLE OVERWRITE passage SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON passage TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "document": {
+     "ddl": "DEFINE FIELD OVERWRITE document ON passage TYPE record<document>",
+     "type": "record<document>",
+     "default": null,
+     "readonly": false
+    },
+    "version": {
+     "ddl": "DEFINE FIELD OVERWRITE version ON passage TYPE int",
+     "type": "int",
+     "default": null,
+     "readonly": false
+    },
+    "ordinal": {
+     "ddl": "DEFINE FIELD OVERWRITE ordinal ON passage TYPE int",
+     "type": "int",
+     "default": null,
+     "readonly": false
+    },
+    "page": {
+     "ddl": "DEFINE FIELD OVERWRITE page ON passage TYPE option<int>",
+     "type": "option<int>",
+     "default": null,
+     "readonly": false
+    },
+    "section": {
+     "ddl": "DEFINE FIELD OVERWRITE section ON passage TYPE array<string> DEFAULT []",
+     "type": "array<string>",
+     "default": "[]",
+     "readonly": false
+    },
+    "table": {
+     "ddl": "DEFINE FIELD OVERWRITE table ON passage TYPE bool DEFAULT false",
+     "type": "bool",
+     "default": "false",
+     "readonly": false
+    },
+    "parsed_by": {
+     "ddl": "DEFINE FIELD OVERWRITE parsed_by ON passage TYPE 'server' | 'client' DEFAULT 'server'",
+     "type": "'server' | 'client'",
+     "default": "'server'",
+     "readonly": false
+    },
+    "text": {
+     "ddl": "DEFINE FIELD OVERWRITE text ON passage TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "search_text": {
+     "ddl": "DEFINE FIELD OVERWRITE search_text ON passage TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    },
+    "current": {
+     "ddl": "DEFINE FIELD OVERWRITE current ON passage TYPE bool DEFAULT false",
+     "type": "bool",
+     "default": "false",
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON passage TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "passage_owner_idx": "DEFINE INDEX OVERWRITE passage_owner_idx ON passage FIELDS owner",
+    "passage_document_idx": "DEFINE INDEX OVERWRITE passage_document_idx ON passage FIELDS document"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "ingest_job": {
+   "define": "DEFINE TABLE OVERWRITE ingest_job SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON ingest_job TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "document": {
+     "ddl": "DEFINE FIELD OVERWRITE document ON ingest_job TYPE record<document>",
+     "type": "record<document>",
+     "default": null,
+     "readonly": false
+    },
+    "version": {
+     "ddl": "DEFINE FIELD OVERWRITE version ON ingest_job TYPE int",
+     "type": "int",
+     "default": null,
+     "readonly": false
+    },
+    "state": {
+     "ddl": "DEFINE FIELD OVERWRITE state ON ingest_job TYPE 'waiting' | 'queued' | 'running' | 'done' | 'failed' DEFAULT 'queued'",
+     "type": "'waiting' | 'queued' | 'running' | 'done' | 'failed'",
+     "default": "'queued'",
+     "readonly": false
+    },
+    "stage": {
+     "ddl": "DEFINE FIELD OVERWRITE stage ON ingest_job TYPE 'parse' | 'extract' DEFAULT 'parse'",
+     "type": "'parse' | 'extract'",
+     "default": "'parse'",
+     "readonly": false
+    },
+    "extract": {
+     "ddl": "DEFINE FIELD OVERWRITE extract ON ingest_job TYPE 'server' | 'client' | 'none' DEFAULT 'none'",
+     "type": "'server' | 'client' | 'none'",
+     "default": "'none'",
+     "readonly": false
+    },
+    "result": {
+     "ddl": "DEFINE FIELD OVERWRITE result ON ingest_job TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "attempts": {
+     "ddl": "DEFINE FIELD OVERWRITE attempts ON ingest_job TYPE int DEFAULT 0",
+     "type": "int",
+     "default": "0",
+     "readonly": false
+    },
+    "available_at": {
+     "ddl": "DEFINE FIELD OVERWRITE available_at ON ingest_job TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "lease": {
+     "ddl": "DEFINE FIELD OVERWRITE lease ON ingest_job TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "worker": {
+     "ddl": "DEFINE FIELD OVERWRITE worker ON ingest_job TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "config": {
+     "ddl": "DEFINE FIELD OVERWRITE config ON ingest_job TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "passages": {
+     "ddl": "DEFINE FIELD OVERWRITE passages ON ingest_job TYPE int DEFAULT 0",
+     "type": "int",
+     "default": "0",
+     "readonly": false
+    },
+    "error": {
+     "ddl": "DEFINE FIELD OVERWRITE error ON ingest_job TYPE option<string>",
+     "type": "option<string>",
+     "default": null,
+     "readonly": false
+    },
+    "created_at": {
+     "ddl": "DEFINE FIELD OVERWRITE created_at ON ingest_job TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    },
+    "updated_at": {
+     "ddl": "DEFINE FIELD OVERWRITE updated_at ON ingest_job TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "ingest_job_owner_idx": "DEFINE INDEX OVERWRITE ingest_job_owner_idx ON ingest_job FIELDS owner",
+    "ingest_job_document_idx": "DEFINE INDEX OVERWRITE ingest_job_document_idx ON ingest_job FIELDS document",
+    "ingest_job_state_idx": "DEFINE INDEX OVERWRITE ingest_job_state_idx ON ingest_job FIELDS state"
+   },
+   "events": {},
+   "cleanup": []
+  },
+  "extraction_state": {
+   "define": "DEFINE TABLE OVERWRITE extraction_state SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON extraction_state TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "data": {
+     "ddl": "DEFINE FIELD OVERWRITE data ON extraction_state TYPE object FLEXIBLE",
+     "type": "object",
+     "default": null,
+     "readonly": false
+    },
+    "updated_at": {
+     "ddl": "DEFINE FIELD OVERWRITE updated_at ON extraction_state TYPE datetime",
+     "type": "datetime",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {
+    "extraction_state_owner_idx": "DEFINE INDEX OVERWRITE extraction_state_owner_idx ON extraction_state FIELDS owner"
+   },
+   "events": {},
+   "cleanup": []
+  },
   "feedback": {
    "define": "DEFINE TABLE OVERWRITE feedback SCHEMAFULL",
    "fields": {
@@ -3418,6 +3637,7 @@
  },
  "search": {
   "analyzer:ontyra_text": "DEFINE ANALYZER OVERWRITE ontyra_text TOKENIZERS class, punct FILTERS lowercase, ascii, snowball(english)",
-  "index:search_doc_text_ft": "DEFINE INDEX OVERWRITE search_doc_text_ft ON search_doc FIELDS text FULLTEXT ANALYZER ontyra_text BM25"
+  "index:search_doc_text_ft": "DEFINE INDEX OVERWRITE search_doc_text_ft ON search_doc FIELDS text FULLTEXT ANALYZER ontyra_text BM25",
+  "index:passage_text_ft": "DEFINE INDEX OVERWRITE passage_text_ft ON passage FIELDS search_text FULLTEXT ANALYZER ontyra_text BM25"
  }
 }

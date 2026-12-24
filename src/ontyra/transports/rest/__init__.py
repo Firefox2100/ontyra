@@ -39,6 +39,7 @@ def create_app(
     ui_allowed_origins: Sequence[str] = (),
     max_body_bytes: int = 0,
     max_upload_bytes: int = 0,
+    worker_token: str | None = None,
     oauth: OAuthResource | None = None,
     ui_oidc_url: str | None = None,
     docs: bool = True,
@@ -78,6 +79,7 @@ def create_app(
     app.state.ui_cookie_secure = ui_cookie_secure
     app.state.ui_allowed_origins = set(ui_allowed_origins)
     app.state.oauth = oauth
+    app.state.worker_token = worker_token
     app.state.allowed_hosts = None if allowed_hosts is None else frozenset(allowed_hosts)
     app.state.ui_oidc_url = ui_oidc_url
     app.add_middleware(AuthMiddleware)

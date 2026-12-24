@@ -13,6 +13,7 @@ from ontyra.transports.rest.routers import (
     explore,
     feedback,
     health,
+    jobs,
     memories,
     oauth,
     ontology_changes,
@@ -46,6 +47,7 @@ VERSIONED: list[APIRouter] = [
     admin.router,
     shares.router,
     documents.router,
+    jobs.router,
     account.router,
 ]
 UNVERSIONED: list[APIRouter] = [health.router, oauth.router]

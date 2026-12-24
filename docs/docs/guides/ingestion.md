@@ -8,8 +8,10 @@ statement against the document's own words, and proposes the survivors to the da
 cite their source. The daemon does not know it exists: it sees an ordinary agent writing sourced
 proposals, so [policy](./knowledge.md), vetting and review apply as usual.
 
-It indexes **knowledge, not documents**: nothing of the source is stored beyond the quote each fact
-cites. Search over the full text remains a job for a document-search system.
+By default it also uploads each file to the daemon's [document library](./documents.md), which
+keeps it and makes its text searchable; the facts then cite that version
+(`ontyra:document/<id>/<version>`), and the daemon checks every quote against it. With `--no-upload`
+nothing of the source is stored beyond the quote each fact cites, and the facts cite the local file.
 
 ## Install and run
 
@@ -29,6 +31,27 @@ Every setting is also an option (`--help`). Runs are safe to repeat: the model's
 and the proposals already accepted are kept in `~/.local/state/ontyra-ingest/`, so an interrupted
 run resumes and a finished one costs nothing (see "A document that changes" below). Statements that fail the quote check are logged in
 `rejected/` there, never sent.
+
+## Who proposes the facts
+
+`--extract` decides, for an uploaded file:
+
+| Value | Facts are proposed by |
+|---|---|
+| `auto` (default) | your model if you set `ONTYRA_INGEST_LLM_URL` or `..._MODEL` (or `--llm-url`, `--model`), else the daemon's worker if it has one, else nobody |
+| `client` | your model, reading the passages the daemon holds. The worker's model never sees the text |
+| `server` | the daemon's worker; the command returns after the upload, and the document's `ingest` list shows the result |
+| `none` | nobody: the document is only searchable |
+
+With `--parser mineru` or `--parser grobid` (or a MinerU URL for a PDF) you read the file and send
+your passages, marked `parsed_by: client` since the daemon cannot check them against the file.
+
+The worker proposes only facts that cite the document it was given. It adds no concepts for an
+account in multi-user mode (the ontology is shared): subjects use existing concepts, or
+`uploaded document`.
+
+A file you ingested with `--no-upload`, or before the library existed, stays that way on later runs
+unless you pass `--upload`; uploading it proposes its facts again under the new citation.
 
 ## Letting an agent run it
 
@@ -71,8 +94,8 @@ paper and is off by default, so nothing leaves the machine.
 ## What happens to a document
 
 1. **Parse** with the chosen parser into blocks with headings and pages.
-2. **Identify**: the source URI is the file, or a DOI or arXiv id found in its first page with
-   `--identity basic`.
+2. **Identify** (with `--no-upload`): the source URI is the file, or a DOI or arXiv id found in its
+   first page with `--identity basic`. An uploaded file is identified by its library version.
 3. **Chunk** along sections (`--chunk-chars`), each chunk keeping its heading chain. A table (its
    caption and rows) is a chunk of its own: next to prose the model skips the rows, alone it makes a
    claim of each row.
@@ -164,5 +187,6 @@ recallable by their text again, which is rarely what you want for documentation.
 | Concepts (`--concepts`) | `existing` (reuse a concept the ontology already has, else the document's own concept) or `create` (define new subjects). Datasets always get a concept of their own, under `dataset`. |
 | Model | `--model`, `--llm-url`: any OpenAI-compatible chat endpoint |
 
-The client needs `global_write` to define concepts. With the default policy an agent's sourced `fact`
-commits at once (`vetting=auto`); anything else waits in the review queue.
+Without `global_write` the client cannot define concepts, and files subjects under
+`uploaded document` or an existing concept. The default policy holds every agent write in the review queue; a rule with `sourced: true` can
+commit sourced facts at once, marked unvetted (see [vetting](./knowledge.md)).

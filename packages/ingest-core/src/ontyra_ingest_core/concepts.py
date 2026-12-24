@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from ontyra_ingest_core.daemon import ApiError, Daemon
 
+# the daemon's concept for material no other concept names (it defines it itself)
+GENERIC = "uploaded document"
+
 
 class Concepts:
     """Resolves the labels the model chose to concept ids, with a per-run cache.
@@ -41,6 +44,10 @@ class Concepts:
         try:
             created = await self._daemon.define_concept(label, is_a, definition, names)
         except ApiError as exc:
+            # not allowed to add to the shared ontology: file it under the generic concept
+            if exc.status == 403 and (generic := await self._lookup(GENERIC)) is not None:
+                self._cache[label.casefold().strip()] = generic
+                return generic
             if exc.status not in (409, 422):
                 raise
             self._cache.pop(label.casefold().strip(), None)

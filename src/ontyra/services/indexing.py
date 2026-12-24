@@ -17,6 +17,7 @@ from pydantic import BaseModel
 
 from ontyra.models import RecordId
 from ontyra.models.core import Memory
+from ontyra.models.documents import Passage
 from ontyra.models.kinds import RevisionBase
 from ontyra.models.search import SearchDoc
 from ontyra.ports import Embedder, Store, Upsert
@@ -143,9 +144,30 @@ class IndexService:
             total += done
             if progress is not None:
                 progress(total)
-        if complete and space is None:
+        passages_complete = False
+        for _ in range(max_batches):
+            passages = await self.store.unembedded_passages(target, limit=batch)
+            if not passages:
+                passages_complete = True
+                break
+            done = await self._embed_passages(target, passages)
+            if done == 0:
+                break
+            total += done
+            if progress is not None:
+                progress(total)
+        if complete and passages_complete and space is None:
             await self.spaces.drop_retired_when_complete()
         return total
+
+    async def _embed_passages(self, space: str, passages: Sequence[Passage]) -> int:
+        if self.embedder is None:
+            return 0
+        vectors = await self.embedder.embed_documents([p.search_text for p in passages])
+        await self.store.put_passage_vectors(
+            space, list(zip(passages, vectors, strict=True)), self.now()
+        )
+        return len(passages)
 
     async def catch_up(self) -> int:
         """At start: activate the configured space and embed whatever it lacks (after a model

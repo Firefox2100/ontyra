@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import quote
 
 from fastapi import APIRouter, Header, Query, Request, Response
 
 from ontyra.models import RecordId
-from ontyra.models.documents import Document
+from ontyra.models.documents import (
+    Capabilities,
+    ClientPassages,
+    Document,
+    Extract,
+    PassageView,
+)
 from ontyra.services import errors
 from ontyra.services.documents import DocumentDetail
-from ontyra.transports.rest.deps import CallerDep, DocumentServiceDep
+from ontyra.transports.rest.deps import CallerDep, DocumentServiceDep, IngestJobServiceDep
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -24,6 +30,17 @@ _BODY = {
 Filename = Annotated[str, Query(min_length=1, max_length=500)]
 Title = Annotated[str | None, Query(max_length=300)]
 MediaType = Annotated[str | None, Query(max_length=120)]
+ExtractBy = Annotated[
+    Extract,
+    Query(
+        description="Who proposes facts from it: `server` (the worker's model), `client` (you; "
+        "the worker's model never sees the text) or `none`."
+    ),
+]
+Parse = Annotated[
+    Literal["server", "client"],
+    Query(description="`client`: you send the passages yourself (PUT .../passages)."),
+]
 
 
 def _document(value: str) -> RecordId:
@@ -47,10 +64,20 @@ async def upload(
     filename: Filename,
     title: Title = None,
     media_type: MediaType = None,
+    extract: ExtractBy = "none",
+    parse: Parse = "server",
     content_type: Annotated[str | None, Header()] = None,
 ) -> DocumentDetail:
     data = await _body(request, content_type)
-    return await documents.upload(caller, data, filename, title=title, media_type=media_type)
+    return await documents.upload(
+        caller,
+        data,
+        filename,
+        title=title,
+        media_type=media_type,
+        extract=extract,
+        client_parsed=parse == "client",
+    )
 
 
 @router.post(
@@ -67,6 +94,8 @@ async def add_version(
     filename: Filename,
     title: Title = None,
     media_type: MediaType = None,
+    extract: ExtractBy = "none",
+    parse: Parse = "server",
     content_type: Annotated[str | None, Header()] = None,
 ) -> DocumentDetail:
     data = await _body(request, content_type)
@@ -77,6 +106,8 @@ async def add_version(
         title=title,
         media_type=media_type,
         document=_document(document_id),
+        extract=extract,
+        client_parsed=parse == "client",
     )
 
 
@@ -87,6 +118,11 @@ async def list_documents(
     limit: Annotated[int, Query(ge=1, le=500)] = 100,
 ) -> list[Document]:
     return await documents.list(caller, limit)
+
+
+@router.get("/capabilities", summary="What this daemon can do with an upload")
+async def capabilities(caller: CallerDep, jobs: IngestJobServiceDep) -> Capabilities:
+    return Capabilities(server_extraction=jobs.server_extraction())
 
 
 @router.get("/{document_id}", summary="One document and its versions")
@@ -120,6 +156,48 @@ async def download(
             "X-Ontyra-Digest": found.digest,
         },
     )
+
+
+@router.get("/{document_id}/passages", summary="The passages a version was parsed into")
+async def passages(
+    document_id: str,
+    caller: CallerDep,
+    documents: DocumentServiceDep,
+    version: Annotated[int | None, Query(ge=1)] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=500)] = 100,
+) -> list[PassageView]:
+    return await documents.passages(
+        caller, _document(document_id), version, offset=offset, limit=limit
+    )
+
+
+@router.put(
+    "/{document_id}/passages",
+    status_code=204,
+    summary="Passages you read with your own parser",
+)
+async def put_passages(
+    document_id: str,
+    request: ClientPassages,
+    caller: CallerDep,
+    jobs: IngestJobServiceDep,
+    version: Annotated[int, Query(ge=1)],
+) -> None:
+    await jobs.submit_client_passages(
+        caller, _document(document_id), version, request.config, request.passages
+    )
+
+
+@router.post("/{document_id}/parse", status_code=202, summary="Parse a version again")
+async def reparse(
+    document_id: str,
+    caller: CallerDep,
+    documents: DocumentServiceDep,
+    version: Annotated[int | None, Query(ge=1)] = None,
+    extract: Extract | None = None,
+) -> DocumentDetail:
+    return await documents.reparse(caller, _document(document_id), version, extract=extract)
 
 
 @router.delete("/{document_id}", status_code=204, summary="Erase a document and its files")

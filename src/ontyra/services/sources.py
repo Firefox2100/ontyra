@@ -23,7 +23,7 @@ from ontyra.models.sources import (
     source_check_id,
 )
 from ontyra.models.uri import canonical_source
-from ontyra.ports import Create, Store, Update
+from ontyra.ports import Create, Store, Update, Write
 from ontyra.services.context import GLOBAL_OWNER, Caller
 from ontyra.services.errors import InvalidRequestError, NotFoundError, PermissionDeniedError
 from ontyra.services.validation import rev_state_id
@@ -53,6 +53,23 @@ class SourceService:
     async def check(self, caller: Caller, request: SourceCheckRequest) -> SourceCheckResult:
         """Record what was found at a source; for `changed` and `missing`, open one review task
         per live memory (visible to the caller) that cites it."""
+        writes, result = await self._check(caller, request, set())
+        await self.store.apply(writes)
+        return result
+
+    async def missing(self, caller: Caller, uris: list[str], note: str) -> list[Write]:
+        """What reporting these sources `missing` writes, for a caller that is removing them and
+        applies it in the same transaction."""
+        writes: list[Write] = []
+        raised: set[str] = set()  # one memory may cite several of them
+        for uri in uris:
+            request = SourceCheckRequest(uri=uri, state="missing", note=note)
+            writes += (await self._check(caller, request, raised))[0]
+        return writes
+
+    async def _check(
+        self, caller: Caller, request: SourceCheckRequest, raised: set[str]
+    ) -> tuple[list[Write], SourceCheckResult]:
         uri = self.canonical(request.uri)
         now = self.now()
         owner = GLOBAL_OWNER if request.space == "global" else caller.owner
@@ -68,7 +85,7 @@ class SourceService:
             content_hash=request.content_hash,
             note=request.note,
         )
-        writes: list[Any] = [
+        writes: list[Write] = [
             Update(check_id, row.model_dump(mode="python", exclude={"id"}))
             if await self.store.get(check_id) is not None
             else Create.of(check_id, row)
@@ -85,8 +102,9 @@ class SourceService:
                 if named is not None and rev.text not in named:
                     continue
                 key = f"source:{d.rev}"
-                if await self.store.select("task", {"dedupe_key": key}, limit=1):
+                if key in raised or await self.store.select("task", {"dedupe_key": key}, limit=1):
                     continue  # raised already for this revision (a `keep` is not reopened)
+                raised.add(key)
                 writes.append(
                     Create.of(
                         RecordId("task", new_id()),
@@ -102,8 +120,8 @@ class SourceService:
                     )
                 )
                 opened += 1
-        await self.store.apply(writes)
-        return SourceCheckResult(uri=uri, state=request.state, memories=len(docs), tasks=opened)
+        result = SourceCheckResult(uri=uri, state=request.state, memories=len(docs), tasks=opened)
+        return writes, result
 
     @staticmethod
     def _card(

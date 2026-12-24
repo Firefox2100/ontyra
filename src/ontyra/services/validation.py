@@ -33,7 +33,7 @@ from ontyra.models.proposals import (
 from ontyra.models.search import Delivery
 from ontyra.models.uri import canonical_source
 from ontyra.ports import Store
-from ontyra.services import errors
+from ontyra.services import citations, errors
 from ontyra.services.anchors import AnchorService
 from ontyra.services.context import GLOBAL_OWNER, Caller
 from ontyra.services.ontology import OntologyService
@@ -320,7 +320,9 @@ class _Ctx:
         assert mem.id is not None and rev.id is not None
         return mem.id, rev.id, False
 
-    async def _check_evidence(self, i: int, evidence: Sequence[Evidence]) -> list[Evidence]:
+    async def _check_evidence(
+        self, i: int, evidence: Sequence[Evidence], cited_by: RecordId | None = None
+    ) -> list[Evidence]:
         """The evidence with every episode resolved (a quote alone is looked up in the log).
         Problems are recorded as errors; the proposal is then rejected anyway."""
         resolved: list[Evidence] = []
@@ -330,12 +332,14 @@ class _Ctx:
             ):  # a cited source: only its form is checked, never its existence
                 try:
                     uri = canonical_source(ev.source.uri, self.o.anchors.machine)
+                    source = ev.source.model_copy(update={"uri": uri})
+                    if uri.lower().startswith(citations.PREFIX):
+                        owner = cited_by or self.v.owner  # whose memory will carry the quote
+                        source = await citations.verify(self.o.store, owner, source)
                 except ValueError as exc:
                     self.error(i, "bad_source", str(exc), uri=ev.source.uri[:200])
                     continue
-                resolved.append(
-                    ev.model_copy(update={"source": ev.source.model_copy(update={"uri": uri})})
-                )
+                resolved.append(ev.model_copy(update={"source": source}))
                 continue
             if ev.episode is not None:
                 ep = await self.o.store.get(ev.episode)
@@ -696,7 +700,7 @@ class _Ctx:
         if "sources" in op.fields:
             self.error(i, "reserved_field", "cite sources as evidence, not in `fields`")
             return
-        evidence = await self._check_evidence(i, op.evidence)
+        evidence = await self._check_evidence(i, op.evidence, cited_by=mem.owner)
         base = old.model_dump(mode="python", exclude={"id"})
         known = {(s.uri, s.locator) for s in old.sources}
         added = [

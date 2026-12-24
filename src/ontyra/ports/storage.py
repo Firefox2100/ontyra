@@ -9,6 +9,7 @@ from typing import Any, Protocol
 
 from ontyra.models import Record, RecordId
 from ontyra.models.core import Episode, Memory
+from ontyra.models.documents import Passage
 from ontyra.models.search import SearchDoc
 from ontyra.ports.writes import Write
 
@@ -89,8 +90,30 @@ class Store(Protocol):
         [-1, 1]), best first. Revisions with no vector in that space are not found."""
         ...
 
+    async def search_passages_text(
+        self, query: str, owner: RecordId, *, limit: int = 50
+    ) -> list[Hit]:
+        """Full-text hits over the owner's searched passages; `Hit.rev` is the passage."""
+        ...
+
+    async def search_passages_vector(
+        self, vector: Sequence[float], owner: RecordId, *, space: str, limit: int = 50
+    ) -> list[Hit]:
+        """The owner's nearest passages in one embedding space; `Hit.rev` is the passage."""
+        ...
+
+    async def unembedded_passages(self, space: str, limit: int = 64) -> list[Passage]:
+        """Searched passages that have no vector in one space."""
+        ...
+
+    async def put_passage_vectors(
+        self, space: str, rows: Sequence[tuple[Passage, Sequence[float]]], now: datetime
+    ) -> None:
+        """Store passages' vectors in one space."""
+        ...
+
     async def define_space(self, space: str, dimension: int) -> None:
-        """Create an embedding space's table and vector index (idempotent)."""
+        """Create an embedding space's tables and vector indexes (idempotent)."""
         ...
 
     async def drop_space(self, space: str) -> None:

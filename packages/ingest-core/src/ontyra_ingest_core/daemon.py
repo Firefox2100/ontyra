@@ -75,6 +75,77 @@ class Daemon:
         _ok(response)
         return str(response.json()["id"])
 
+    async def server_extraction(self) -> bool:
+        """Is a worker with an extraction model at work on this daemon?"""
+        response = await self._call("GET", "/v1/documents/capabilities")
+        _ok(response)
+        return bool(response.json()["server_extraction"])
+
+    async def upload(
+        self,
+        data: bytes,
+        filename: str,
+        *,
+        extract: str,
+        client_parsed: bool = False,
+        document: str | None = None,
+    ) -> dict[str, Any]:
+        """A new document, or with `document` (its id) its next version."""
+        path = f"/v1/documents/{document}/versions" if document else "/v1/documents"
+        response = await self._call(
+            "POST",
+            path,
+            params={
+                "filename": filename,
+                "extract": extract,
+                "parse": "client" if client_parsed else "server",
+            },
+            content=data,
+            headers={"Content-Type": "application/octet-stream"},
+        )
+        _ok(response)
+        return response.json()
+
+    async def document(self, document: str) -> dict[str, Any] | None:
+        response = await self._call("GET", f"/v1/documents/{document}")
+        if response.status_code == 404:
+            return None
+        _ok(response)
+        return response.json()
+
+    async def passages(self, document: str, version: int) -> list[dict[str, Any]]:
+        found: list[dict[str, Any]] = []
+        while True:
+            response = await self._call(
+                "GET",
+                f"/v1/documents/{document}/passages",
+                params={"version": version, "offset": len(found), "limit": 500},
+            )
+            _ok(response)
+            page: list[dict[str, Any]] = response.json()
+            found += page
+            if len(page) < 500:
+                return found
+
+    async def put_passages(
+        self, document: str, version: int, config: str, passages: list[dict[str, Any]]
+    ) -> None:
+        response = await self._call(
+            "PUT",
+            f"/v1/documents/{document}/passages",
+            params={"version": version},
+            json={"config": config, "passages": passages},
+        )
+        _ok(response)
+
+    async def reparse(self, document: str, version: int, *, extract: str) -> None:
+        response = await self._call(
+            "POST",
+            f"/v1/documents/{document}/parse",
+            params={"version": version, "extract": extract},
+        )
+        _ok(response)
+
     async def submit(self, ops: list[dict[str, Any]], key: str, note: str) -> Outcome:
         body = {"ops": ops, "space": self._space, "idempotency_key": key, "note": note}
         response = await self._call("POST", "/v1/proposals", json=body)

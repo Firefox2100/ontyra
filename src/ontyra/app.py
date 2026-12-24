@@ -28,6 +28,7 @@ from ontyra.services import (
     AnchorService,
     AuditService,
     AuthService,
+    Caller,
     ConsolidationService,
     ExplorationService,
     FeedbackReviewService,
@@ -46,8 +47,11 @@ from ontyra.services import (
 )
 from ontyra.services.backups import BackupService
 from ontyra.services.documents import DocumentService
+from ontyra.services.extraction import ExtractionService, ensure_generic_concept
+from ontyra.services.ingest_jobs import IngestJobService
 from ontyra.services.maintenance import Maintenance
 from ontyra.services.ontology_check import OntologyChecker
+from ontyra.services.passages import PassageSearch
 from ontyra.services.quotas import Quotas
 from ontyra.services.recall_fusion import FusionRecallService
 from ontyra.services.scorelayer import ScoreLayer
@@ -87,6 +91,8 @@ class Application:
     feedback_review: FeedbackReviewService
     sources: SourceService
     documents: DocumentService
+    ingest_jobs: IngestJobService
+    extraction: ExtractionService
     consolidation: ConsolidationService
     tasks: TaskService
     maintenance: Maintenance
@@ -222,6 +228,26 @@ class Application:
             _anchors if settings.rerank.provider == "worker" else None,
         )
         explore = ExplorationService(store, memory, ontology, recall, now)
+        explore.passages = PassageSearch(
+            store,
+            embedder,
+            spaces,
+            min_cosine=max(settings.recall.vector_floor, settings.recall.abstain_cosine),
+        )
+
+        async def prepare_extraction(caller: Caller) -> None:
+            await ensure_generic_concept(ontology, caller)
+
+        sources = SourceService(store, now, settings.recall.machine)
+        documents = DocumentService(
+            store,
+            now,
+            quotas=quotas,
+            max_upload_bytes=settings.blobs.max_upload_bytes,
+            prepare_extraction=prepare_extraction,
+            flag_citations=sources.missing,
+        )
+        ingest_jobs = IngestJobService(store, now, documents, on_published=indexer.backfill)
         auth = AuthService(
             store,
             actors,
@@ -283,9 +309,11 @@ class Application:
             explore=explore,
             feedback=feedback,
             feedback_review=FeedbackReviewService(store, feedback, now),
-            sources=SourceService(store, now, settings.recall.machine),
-            documents=DocumentService(
-                store, now, quotas=quotas, max_upload_bytes=settings.blobs.max_upload_bytes
+            sources=sources,
+            documents=documents,
+            ingest_jobs=ingest_jobs,
+            extraction=ExtractionService(
+                store, now, ingest_jobs, actors, memory, ontology, sources
             ),
             consolidation=consolidation,
             tasks=tasks,
@@ -351,6 +379,7 @@ class Application:
 
     async def close(self) -> None:
         self.reranking.close()
+        await self.ingest_jobs.close()
         closer = getattr(self.identity_provider, "close", None)
         if closer is not None:
             await closer()
@@ -505,6 +534,7 @@ def create_rest_app(settings: Settings | None = None) -> FastAPI:
         ui_allowed_origins=cfg.auth.ui_allowed_origins,
         max_body_bytes=cfg.server.max_body_bytes,
         max_upload_bytes=cfg.blobs.max_upload_bytes,
+        worker_token=cfg.auth.worker_token.get_secret_value() if cfg.auth.worker_token else None,
         oauth=oauth,
         ui_oidc_url=oidc_cfg.public_url if oidc_cfg.console else None,
         docs=cfg.serve_docs,

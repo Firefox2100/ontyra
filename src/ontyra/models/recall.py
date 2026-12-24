@@ -9,6 +9,7 @@ from pydantic import Field
 
 from ontyra.models.anchors import Scalar
 from ontyra.models.base import MemoryRef, Model, RecordId, RevRef
+from ontyra.models.documents import PassageHit
 from ontyra.models.kinds import KindName
 from ontyra.models.sources import SourceRef
 
@@ -346,6 +347,7 @@ class SearchResult(Model):
     query: str
     hits: list[SearchHit]
     facets: dict[str, dict[str, int]]  # facet name → value → count
+    passages: list[PassageHit] = []  # matching passages of your documents
     affordances: list[str] = []
 
 
@@ -380,6 +382,7 @@ class ConsultResult(Model):
     query: str
     topics: list[str]  # the concepts the lookup was limited to; empty: all reference material
     hits: list[ConsultHit]
+    passages: list[PassageHit] = []  # matching passages of your documents, whatever the topic
     affordances: list[str] = []
 
 

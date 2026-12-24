@@ -9,14 +9,17 @@ from typing import Any, cast
 
 from ontyra.models import Record, RecordId, registry
 from ontyra.models.core import Episode, Memory
+from ontyra.models.documents import Passage
 from ontyra.models.search import SearchDoc
 from ontyra.ports.storage import Hit
 from ontyra.ports.writes import (
     Create,
     Delete,
     DropVectors,
+    ErasePassages,
     ExpectCurrent,
     ExpectFields,
+    PublishPassages,
     Relate,
     Update,
     Upsert,
@@ -24,7 +27,7 @@ from ontyra.ports.writes import (
 )
 from ontyra.storage.codec import decode
 from ontyra.storage.database import Database
-from ontyra.storage.schema import space_ddl
+from ontyra.storage.schema import passage_space_ddl, space_ddl
 
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
@@ -55,6 +58,21 @@ def _parse(row: dict[str, Any]) -> Record:
     return _model(table).model_validate(row)
 
 
+def _passage_vectors(space: str) -> str:
+    """The table of a space's passage vectors, beside its memory vectors."""
+    return "p" + _space(space)
+
+
+def _drop_passage_vectors(of: str) -> str:
+    """Delete, in every space, the vectors of the passages matching `of`. It goes by the tables
+    that exist: a space made before passages has none for them."""
+    return (
+        "FOR $table IN object::keys((INFO FOR DB).tables) "
+        "{ IF string::starts_with($table, 'pvec_') { DELETE type::table($table) "
+        f"WHERE passage IN (SELECT VALUE id FROM passage WHERE {of}) }} }}"
+    )
+
+
 def compile_writes(writes: Sequence[Write]) -> tuple[list[str], dict[str, Any]]:
     """Translate backend-neutral writes into SurrealQL statements plus parameters."""
     stmts: list[str] = []
@@ -78,6 +96,21 @@ def compile_writes(writes: Sequence[Write]) -> tuple[list[str], dict[str, Any]]:
                 "FOR $space IN (SELECT VALUE record::id(id) FROM embedding_space) "
                 f"{{ DELETE type::record($space, $r{i}) }}"
             )
+        elif isinstance(w, ErasePassages):
+            params[f"d{i}"] = w.document
+            of = f"document = $d{i}"
+            if w.version is not None:
+                params[f"v{i}"] = w.version
+                of += f" AND version = $v{i}"
+            stmts += [_drop_passage_vectors(of), f"DELETE passage WHERE {of}"]
+        elif isinstance(w, PublishPassages):
+            params[f"d{i}"], params[f"v{i}"] = w.document, w.version
+            old = f"document = $d{i} AND current = true AND version != $v{i}"
+            stmts += [
+                _drop_passage_vectors(old),
+                f"UPDATE passage SET current = false WHERE {old}",
+                f"UPDATE passage SET current = true WHERE document = $d{i} AND version = $v{i}",
+            ]
         elif isinstance(w, Relate):
             spec = registry.tables.get(w.edge)
             if spec is None or spec.edge is None:
@@ -259,11 +292,77 @@ class SurrealStore:
         )[0]
         return [Hit(RecordId.parse(r["rev"]), 1.0 - float(r["dist"])) for r in rows]
 
+    async def search_passages_text(
+        self, query: str, owner: RecordId, *, limit: int = 50
+    ) -> list[Hit]:
+        if not query.strip():
+            return []
+        rows = (
+            await self.db.query(
+                "SELECT id, search::score(0) AS score FROM passage "
+                "WHERE search_text @0,OR@ $q AND owner = $owner AND current = true "
+                "ORDER BY score DESC LIMIT $limit",
+                {"q": query, "owner": owner, "limit": limit},
+            )
+        )[0]
+        return [Hit(RecordId.parse(r["id"]), float(r["score"])) for r in rows]
+
+    async def search_passages_vector(
+        self, vector: Sequence[float], owner: RecordId, *, space: str, limit: int = 50
+    ) -> list[Hit]:
+        t = _passage_vectors(space)
+        k, ef = int(limit), max(int(limit) * 3, 100)
+        rows = (
+            await self.db.query(
+                f"SELECT passage, vector::distance::knn() AS dist FROM {t} "
+                f"WHERE vector <|{k},{ef}|> $v AND owner = $owner ORDER BY dist LIMIT $limit",
+                {"v": list(vector), "owner": owner, "limit": k},
+            )
+        )[0]
+        return [Hit(RecordId.parse(r["passage"]), 1.0 - float(r["dist"])) for r in rows]
+
+    async def unembedded_passages(self, space: str, limit: int = 64) -> list[Passage]:
+        t = _passage_vectors(space)
+        rows = (
+            await self.db.query(
+                "SELECT * FROM passage WHERE current = true "
+                f"AND id NOT IN (SELECT VALUE passage FROM {t}) LIMIT $limit",
+                {"limit": limit},
+            )
+        )[0]
+        return [Passage.model_validate(decode(r)) for r in rows]
+
+    async def put_passage_vectors(
+        self, space: str, rows: Sequence[tuple[Passage, Sequence[float]]], now: datetime
+    ) -> None:
+        t = _passage_vectors(space)
+        if not rows:
+            return
+        statements: list[str] = []
+        params: dict[str, Any] = {}
+        for i, (passage, vector) in enumerate(rows):
+            assert passage.id is not None
+            params[f"id{i}"] = RecordId(t, passage.id.id)
+            params[f"c{i}"] = {
+                "passage": passage.id,
+                "owner": passage.owner,
+                "vector": list(vector),
+                "created_at": now,
+            }
+            # only while the passage is still searched: it may have been erased meanwhile
+            params[f"p{i}"] = passage.id
+            statements.append(f"IF $p{i}.current {{ UPSERT $id{i} CONTENT $c{i} }}")
+        await self.db.run_atomic(statements, params)
+
     async def define_space(self, space: str, dimension: int) -> None:
-        await self.db.run_atomic(space_ddl(_space(space), dimension))
+        await self.db.run_atomic(
+            space_ddl(_space(space), dimension)
+            + passage_space_ddl(_passage_vectors(space), dimension)
+        )
 
     async def drop_space(self, space: str) -> None:
         await self.db.query(f"REMOVE TABLE IF EXISTS {_space(space)}")
+        await self.db.query(f"REMOVE TABLE IF EXISTS {_passage_vectors(space)}")
 
     async def put_vectors(
         self, space: str, rows: Sequence[tuple[SearchDoc, Sequence[float]]], now: datetime

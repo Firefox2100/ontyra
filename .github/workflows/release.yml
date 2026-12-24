@@ -126,6 +126,7 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:18080/health || { docker logs smoke; echo "::error::the daemon did not start"; exit 1; }
+          docker run --rm --network host -e ONTYRA_INGEST_WORKER__URL=http://127.0.0.1:18080 ontyra:smoke ingest-worker --once || { docker logs smoke; echo "::error::the ingestion worker did not reach the daemon"; exit 1; }
           docker run --rm --network host -e ONTYRA_DB__URL=ws://127.0.0.1:18000/rpc ontyra:smoke db check || { docker logs smoke; echo "::error::the database is not at the schema head"; exit 1; }
       - name: Work out the tags
         id: meta

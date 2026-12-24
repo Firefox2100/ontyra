@@ -18,6 +18,7 @@ from ontyra.config import Settings
 from ontyra.models.policy import PolicyRule
 
 ADMIN = "admin-token-for-sweep-0123456789abcdef"
+WORKER = "worker-token-for-sweep-0123456789abcdef"
 SECRET = "zephyrquartz-owner-secret"  # a word nobody else could have written
 PENDING = "pending-xylophone-owner-secret"
 
@@ -43,6 +44,10 @@ SWEPT = {
         ("GET", "/documents/{document_id}/content"),
         ("POST", "/documents/{document_id}/versions"),
         ("DELETE", "/documents/{document_id}"),
+        ("GET", "/documents/{document_id}/passages"),
+        ("POST", "/documents/{document_id}/parse"),
+        ("PUT", "/documents/{document_id}/passages"),
+        ("GET", "/documents/capabilities"),
         ("GET", "/neighbors/{table}/{item_id}"),
         ("GET", "/proposals"),
         ("POST", "/proposals"),
@@ -77,6 +82,7 @@ SWEPT = {
 # Global by design (the ontology and resources are shared, written with `global_write`: see
 # test_auth_api), the admin API, and calls that only ever act on the caller's own owner.
 EXEMPT = (
+    "/v1/jobs",  # the ingestion worker's credential only
     "/v1/concepts",
     "/v1/resources",
     "/v1/ontology",
@@ -96,7 +102,8 @@ def bearer(token: str) -> dict[str, str]:
 async def daemon(
     tmp_path: Path, engine: Literal["legacy", "fusion"] = "legacy"
 ) -> AsyncIterator[tuple[Any, httpx.AsyncClient]]:
-    settings = Settings(_env_file=None, auth={"multi_user": True, "admin_token": ADMIN})  # type: ignore[call-arg, arg-type]
+    auth = {"multi_user": True, "admin_token": ADMIN, "worker_token": WORKER}
+    settings = Settings(_env_file=None, auth=auth)  # type: ignore[call-arg, arg-type]
     settings.db.url = f"surrealkv://{tmp_path}/sweep"
     settings.db.namespace = settings.db.database = "sweep"
     settings.policy.default = "review"
@@ -193,6 +200,20 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
         )
         assert uploaded.status_code == 201, uploaded.text
         document = uploaded.json()["document"]["id"]
+        worker = {"Authorization": f"Bearer {WORKER}"}
+        job = (await c.post("/v1/jobs/claim", json={"worker": "w"}, headers=worker)).json()
+        delivered = await c.post(
+            f"/v1/jobs/{job['job']}/passages",
+            json={"lease": job["lease"], "config": "t", "passages": [{"text": SECRET}]},
+            headers=worker,
+        )
+        assert delivered.status_code == 204, delivered.text
+        found = await c.post("/v1/consult", json={"query": SECRET}, headers=alice)
+        assert found.json()["passages"], "the seed must cover passages"
+        # the job routes are the worker's alone
+        for headers in (alice, bob):
+            refused = await c.post("/v1/jobs/claim", json={"worker": "w"}, headers=headers)
+            assert refused.status_code == 401, refused.text
         trace = recalled.json().get("trace")
         assert trace  # the seed must cover traces, or the sweep proves nothing about them
         given = await c.post(
@@ -216,6 +237,7 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("GET", "/v1/shares/outgoing", None),
             ("GET", "/v1/tasks", None),
             ("GET", "/v1/documents", None),
+            ("GET", "/v1/documents/capabilities", None),
             ("GET", "/v1/feedback", None),
             ("GET", "/v1/feedback/summary", None),
             ("GET", "/v1/reranker", None),
@@ -230,6 +252,7 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("POST", "/v1/check", {"intent": f"deploy {SECRET}", **context}),
             ("POST", "/v1/search", {"query": SECRET, **context}),
             ("POST", "/v1/search", {"query": PENDING, **context}),
+            ("POST", "/v1/consult", {"query": SECRET}),
             ("POST", "/v1/overview", context),
             ("POST", "/v1/consolidation/scan", {}),
             ("POST", "/v1/ask", {"question": "absence", "topic": SECRET, **context}),
@@ -244,6 +267,8 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             r = await c.request(method, path, json=body, headers=bob)
             assert r.status_code < 500, (path, r.status_code, r.text)
             assert not leaks(r, body), (method, path, r.text[:300])
+            if path in ("/v1/search", "/v1/consult"):  # a match would echo the query
+                assert r.json()["passages"] == [], (path, r.text[:300])
             if r.status_code == 200 and path in ("/v1/memories", "/v1/proposals", "/v1/tasks"):
                 assert not any(i in r.text for i in mine), (path, r.text[:300])
 
@@ -263,6 +288,13 @@ async def test_a_second_user_sees_nothing_of_the_first(tmp_path: Path) -> None:
             ("GET", f"/v1/documents/{bare(document)}", None),
             ("GET", f"/v1/documents/{bare(document)}/content", None),
             ("DELETE", f"/v1/documents/{bare(document)}", None),
+            ("GET", f"/v1/documents/{bare(document)}/passages", None),
+            ("POST", f"/v1/documents/{bare(document)}/parse", None),
+            (
+                "PUT",
+                f"/v1/documents/{bare(document)}/passages?version=1",
+                {"config": "bob", "passages": [{"text": "bob"}]},
+            ),
             ("GET", f"/v1/proposals/{bare(pending)}", None),
             ("POST", f"/v1/proposals/{bare(pending)}/approve", {}),
             ("POST", f"/v1/proposals/{bare(pending)}/reject", {"reason": "no"}),

@@ -31,6 +31,8 @@ from ontyra.services import (
 )
 from ontyra.services.context import GLOBAL_OWNER
 from ontyra.services.documents import DocumentService
+from ontyra.services.extraction import ExtractionService
+from ontyra.services.ingest_jobs import IngestJobService
 from ontyra.services.ontology_check import OntologyChecker
 from ontyra.transports.auth import resolve_caller
 
@@ -52,6 +54,12 @@ class Services(Protocol):
 
     @property
     def documents(self) -> DocumentService: ...
+
+    @property
+    def ingest_jobs(self) -> IngestJobService: ...
+
+    @property
+    def extraction(self) -> ExtractionService: ...
 
     @property
     def actors(self) -> ActorService: ...
@@ -203,6 +211,20 @@ def get_document_service(services: ServicesDep) -> DocumentService:
 
 
 DocumentServiceDep = Annotated[DocumentService, Depends(get_document_service)]
+
+
+def get_ingest_job_service(services: ServicesDep) -> IngestJobService:
+    return services.ingest_jobs
+
+
+IngestJobServiceDep = Annotated[IngestJobService, Depends(get_ingest_job_service)]
+
+
+def get_extraction_service(services: ServicesDep) -> ExtractionService:
+    return services.extraction
+
+
+ExtractionServiceDep = Annotated[ExtractionService, Depends(get_extraction_service)]
 
 
 def get_reranking_service(services: ServicesDep) -> RerankTrainingService:

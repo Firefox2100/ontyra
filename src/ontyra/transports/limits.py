@@ -19,20 +19,22 @@ class BodyTooLarge(Exception):
     pass
 
 
-_UPLOAD = re.compile(r"/v1/documents(/[^/]+/versions)?")
+_UPLOAD = re.compile(
+    r"/v1/(documents(/[^/]+/versions)?|jobs/[^/]+/(passages|state)|documents/[^/]+/passages)"
+)
 
 
 class BodyLimitMiddleware:
     def __init__(self, app: Any, max_bytes: int, upload_bytes: int = 0) -> None:
         self.app = app
         self.max_bytes = max_bytes
-        self.upload_bytes = upload_bytes  # document uploads carry a whole file
+        self.upload_bytes = upload_bytes  # a whole file, or the text read from one
 
     async def __call__(self, scope: Scope, receive: Any, send: Any) -> None:
         limit = self.max_bytes
         if (
             scope["type"] == "http"
-            and scope.get("method") == "POST"
+            and scope.get("method") in ("POST", "PUT")
             and _UPLOAD.fullmatch(scope.get("path", ""))
         ):
             limit = max(limit, self.upload_bytes) if limit > 0 else limit

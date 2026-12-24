@@ -101,12 +101,12 @@ Each stage is a reviewable change that leaves the tests passing.
 1. **Extract `ingest-core`.** Move code and tests; the client behaves as before.
 2. **Catalogue.** Upload, versions, download, delete, quotas, file backup, migration.
    Uploads get their own size limit (the general request limit is 2 MiB).
-3. **Parse and retrieve.** Jobs, worker, passages, indexing, cited `consult` and `search`.
+3. **Parse and retrieve.** Done. Jobs, worker, passages, indexing, cited `consult` and `search`.
    Retries are idempotent by version and configuration; abandoned uploads are cleaned up.
-4. **Extract.** Server and client runners. `ontyra-ingest` becomes upload plus optional
+4. **Extract.** Done. Server and client runners. `ontyra-ingest` becomes upload plus optional
    extraction. Update the memory skill in all four copies, the DSH plugin, guides (English and
    Chinese), Dockerfile, compose and release checks in the same stage.
-5. **Access checks.** A second account tries every read path: download, passage, search, consult,
+5. **Access checks.** Done. A second account tries every read path: download, passage, search, consult,
    derived memory, job routes. Eligibility applies before text reaches a reranker or model.
    Deleting a document erases its bytes, passages and index entries, and flags memories drawn
    from it as stale.

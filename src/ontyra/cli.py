@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import json
 import os
 import sys
@@ -116,6 +117,20 @@ async def _copy_files(settings: Settings, directory: Path, *, restore: bool) -> 
             print(f"  copied {await blob_backup.copy_out(db, blobs, directory)} new file(s)")
     finally:
         await db.close()
+
+
+def _ingest_worker(settings: Settings, *, once: bool) -> int:
+    import logging
+
+    try:
+        from ontyra.worker import ingest
+    except ImportError as exc:
+        print(f"the ingestion worker needs the `ingest` extra: {exc}", file=sys.stderr)
+        return 2
+    logging.basicConfig(level=settings.log_level.upper(), format="%(levelname)s %(message)s")
+    with contextlib.suppress(KeyboardInterrupt):
+        asyncio.run(ingest.run(settings.ingest_worker, once=once))
+    return 0
 
 
 def _revision_command(message: str | None, *, empty: bool) -> int:
@@ -432,6 +447,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     worker.add_argument("--host", help="bind address (default: ONTYRA_WORKER__HOST)")
     worker.add_argument("--port", type=int, help="port (default: ONTYRA_WORKER__PORT)")
+    ingest = sub.add_parser(
+        "ingest-worker",
+        help="start the ingestion worker (reads uploaded documents into passages)",
+        description="Takes parsing jobs from a running daemon over its API "
+        "(ONTYRA_INGEST_WORKER__*). Needs the `ingest` extra.",
+    )
+    ingest.add_argument("--once", action="store_true", help="stop when nothing is waiting")
     args = parser.parse_args(argv)
 
     settings = load_settings()
@@ -451,6 +473,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         settings = settings.for_worker_bind(host, port)
         uvicorn.run(build(settings), host=host, port=port, log_level=settings.log_level.lower())
         return 0
+    if args.command == "ingest-worker":
+        return _ingest_worker(settings, once=args.once)
     if args.command == "index":
         return asyncio.run(_index_command(settings, args.action, args.space, yes=args.yes))
     if args.command == "calibrate" and args.own:

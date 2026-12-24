@@ -4,6 +4,9 @@ Bulk-ingestion client for Ontyra. Reads documents, extracts statements with a la
 checks each against the document's own words, and proposes the survivors to the daemon as sourced
 facts over REST. It never imports `ontyra`; the only coupling is the API.
 
+`run` also uploads each file to the daemon's document library, so the facts cite a version the
+daemon holds (`--no-upload` sends only the facts); `--extract` chooses whose model reads it.
+
 ```bash
 uv sync
 uv run ontyra-ingest run papers/ --dry-run
