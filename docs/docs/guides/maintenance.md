@@ -46,6 +46,10 @@ rejected is refused.
 ## Kinds
 
 - `consolidate`: a cluster of duplicates.
+- `review_source`: a memory citing a source that was reported `changed` or `missing` (through
+  `check_source`, or by deleting a library document). `retract`, `revise` or `keep`.
+- `review_concept_drift`: a memory still about a concept that was split; say which successor it is
+  about (`revise`), or `keep` it if it holds for all of them.
 - `review_contradiction`: the same statement with a changed value (an update).
 - `review_feedback`: a memory someone reported `outdated` or `wrong`
   (`POST /v1/feedback`, or the MCP `feedback` tool). One task per revision collects every report; the

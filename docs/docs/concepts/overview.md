@@ -83,6 +83,13 @@ for automatic approval. See [The ontology](../guides/ontology.md).
   were later reported as used (`applied` or `helpful`); `GET /v1/recall/sessions/{session}` (and the
   console page it feeds) shows what one session was handed, call by call, with what was reported about it.
 
+## Documents
+
+Files can be kept in a [document library](../guides/documents.md). Their text is split into passages
+that `consult` and `search` return with a citation; recall and briefing never deliver them. A memory
+drawn from a document is an ordinary memory, written as a proposal, that cites the version it came
+from.
+
 ## Optional model services
 
 The daemon calls only these external services, all optional: an **embedding** model, a

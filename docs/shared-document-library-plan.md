@@ -1,7 +1,8 @@
 # Shared document library: implementation plan
 
-Status: draft for review. Implements the first two delivery stages of the
+Status: implemented. It covers the first two delivery stages of the
 [design](shared-document-library-design.md): upload through cited retrieval, then access checks.
+The [document library guide](docs/guides/documents.md) describes how to use what was built.
 
 ## Decisions taken
 
@@ -32,7 +33,7 @@ only the worker does. An architecture test enforces both rules.
 
 The engine reaches the outside through two interfaces: where results go (the daemon API) and where
 incremental state lives (chunk answers and sent claims). The client keeps that state on disk as
-today; the worker keeps it with the job, so any worker can resume it.
+today; the daemon keeps the worker's per document, so any worker can resume it.
 
 ## Who does what
 
@@ -64,7 +65,7 @@ text), `ingest_job` (stage, lease, attempts, processing configuration, state).
 
 A memory drawn from a document cites `ontyra:document/<id>/<version>` with the passage as locator.
 Today a source is a pointer the daemon never reads. For these URIs it verifies that the caller can
-read the version and that the quote occurs in the passage.
+read the version and that the quote occurs in it.
 
 Passages are reference material: `consult` and `search` return them with their citation. Recall
 and briefing never deliver them.
@@ -90,36 +91,25 @@ copies the files beside each export; with S3, back up the object store itself.
 Parsing serves every account, so the worker has its own credential that reaches only the job
 routes. A claimed job grants access to that one document version until the lease ends. Proposals
 made through a job go to the document owner's space, as an agent, under the normal review policy.
-The worker cannot list documents, read memories or act outside a lease.
+The worker cannot list documents, read memories or act outside a lease; the findings on its
+proposals carry codes only.
 
 ## Stages
 
-Each stage is a reviewable change that leaves the tests passing.
+All are done.
 
 0. **Storage spike.** File backend on embedded and server; files of 50 MB and more through the SDK;
-   copy and restore. Done; results above. The storage interface is built.
+   copy and restore.
 1. **Extract `ingest-core`.** Move code and tests; the client behaves as before.
-2. **Catalogue.** Upload, versions, download, delete, quotas, file backup, migration.
-   Uploads get their own size limit (the general request limit is 2 MiB).
-3. **Parse and retrieve.** Done. Jobs, worker, passages, indexing, cited `consult` and `search`.
-   Retries are idempotent by version and configuration; abandoned uploads are cleaned up.
-4. **Extract.** Done. Server and client runners. `ontyra-ingest` becomes upload plus optional
-   extraction. Update the memory skill in all four copies, the DSH plugin, guides (English and
-   Chinese), Dockerfile, compose and release checks in the same stage.
-5. **Access checks.** Done. A second account tries every read path: download, passage, search, consult,
-   derived memory, job routes. Eligibility applies before text reaches a reranker or model.
-   Deleting a document erases its bytes, passages and index entries, and flags memories drawn
-   from it as stale.
-
-## To confirm
-
-1. **Client-parsed passages** are allowed and labelled, as above. The alternative is server
-   parsing only.
-2. **Upload by default.** `ontyra-ingest run` will send the original file to the daemon.
-   `--no-upload` would keep today's behaviour (only sourced facts leave the machine).
-3. **Package location** `packages/ingest-core`.
+2. **Catalogue.** Upload, versions, download, delete, quotas, file backup, migration. Uploads have
+   their own size limit (the general request limit is 2 MiB).
+3. **Parse and retrieve.** Jobs, worker, passages, indexing, cited `consult` and `search`. Retries
+   are idempotent by version and configuration; abandoned uploads are cleaned up.
+4. **Extract.** Server and client runners. `ontyra-ingest` uploads, with optional extraction.
+5. **Access checks.** A second account tries every read path. Eligibility applies before text
+   reaches a model. Deleting a document erases its bytes, passages and index entries, and opens a
+   review of each memory drawn from it.
 
 ## Not in this plan
 
-Project or team sharing, scheduled review and consolidation, S3 bucket backends, and a console
-page beyond listing documents and job state.
+Project or team sharing, scheduled review and consolidation, and a console page for documents.

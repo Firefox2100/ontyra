@@ -61,7 +61,9 @@ curl -OJ "http://127.0.0.1:8787/v1/documents/<id>/content?version=1"
 curl -X DELETE http://127.0.0.1:8787/v1/documents/<id> -H "X-Ontyra-Actor-Kind: human"
 ```
 
-文档的 `ingest` 列表显示每个版本的状态：`queued`、`running`、`done` 或 `failed`（附原因）。检索范围是最新的已读取版本。
+文档的 `ingest` 列表显示每个版本的状态：`waiting`（等待客户端发送段落）、`queued`、`running`、`done` 或 `failed`（附原因），以及所处阶段 `parse` 或 `extract`。检索范围是最新的已读取版本。
+
+若要用自己的解析器读取文件，上传时加 `?parse=client`，再用 `PUT /v1/documents/<id>/passages?version=1` 发送段落。守护进程无法对照文件核对它们，因此段落及其引用会标记为 `parsed_by: client`。`GET /v1/documents/capabilities` 说明最近是否见到过带模型的工作进程。
 
 ```bash
 # 查资料：结果在 "passages" 中，每条都带来源和定位

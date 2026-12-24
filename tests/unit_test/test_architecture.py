@@ -1,4 +1,4 @@
-"""Layering rules from AGENTS.md ("Code architecture"), enforced by scanning imports.
+"""The layering rules of the package, enforced by scanning imports.
 
 Dependencies only point inward. Third-party SDKs are confined to their layer. Environment
 variables are read in `config.py` only.

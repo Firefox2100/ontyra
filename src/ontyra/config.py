@@ -237,7 +237,7 @@ class UiSettings(BaseModel):
 
 
 class OidcSettings(BaseModel):
-    """External identity (`ONTYRA_AUTH__OIDC__*`, plans/37). Needs multi-user mode.
+    """External identity (`ONTYRA_AUTH__OIDC__*`). Needs multi-user mode.
 
     The daemon is an OIDC relying party for the console (`client_id`, `client_secret`,
     `public_url`) and an OAuth resource server for the API and MCP (`audience`; a JWT access token

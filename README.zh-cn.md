@@ -4,7 +4,7 @@
 
 [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=Firefox2100_ontyra&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Firefox2100_ontyra) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Firefox2100_ontyra&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Firefox2100_ontyra) [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=Firefox2100_ontyra&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=Firefox2100_ontyra) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=Firefox2100_ontyra&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=Firefox2100_ontyra)
 
-面向智能体的实验性长期记忆系统：在一个守护进程中提供有类型、分层的记忆，智能体宿主（Claude Code、Codex、DSH 以及任何 MCP 客户端）通过 REST 或 MCP 与之通信。
+面向智能体的实验性长期记忆系统：在一个守护进程中提供有类型、分层的记忆，智能体宿主（Claude Code、Codex、DSH 以及任何 MCP 客户端）通过 REST 或 MCP 与之通信。它还保存一个可供智能体检索和引用的文档库。
 
 状态：实验项目。认证是可选的（单个令牌，或按用户的账户）；没有认证时，请只在回环地址上运行。
 

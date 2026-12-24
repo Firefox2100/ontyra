@@ -38,9 +38,9 @@ def first_rank(case: KnowledgeCase, texts: list[str]) -> int | None:
     return None
 
 
-# ---- where a missing answer was lost (plans/38; ontyra.calibration.failures) -------------------
+# ---- where a missing answer was lost (ontyra.calibration.failures) -------------------
 
-# Evaluations against a live daemon say who they are, so plan 34's natural-usage counts can leave
+# Evaluations against a live daemon say who they are, so natural-usage counts can leave
 # them out (a self-declared label: it works with an open daemon or a single token, not with
 # per-credential accounts, where the credential's own name is the actor).
 EVAL_ACTOR = "bench-eval"

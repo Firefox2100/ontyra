@@ -19,8 +19,8 @@ Authenticate with `Authorization: Bearer <token>` when the daemon requires one (
 Two tool profiles, chosen with `ONTYRA_MCP__PROFILE`:
 
 - `lite` (default): `recall`, `check`, `briefing`, `ask`, `consult`, `get`, `remember`, `correct`,
-  `forget`, `feedback`, `check_source`, `concepts`, `propose_ontology_change`, `pending_proposals`
-  and `amend`.
+  `forget`, `feedback`, `check_source`, `concepts`, `propose_ontology_change`, `pending_proposals`,
+  `amend` and `get_shared`.
 - `full`: adds search and browsing, duplicate detection, maintenance tasks, feedback review,
   ontology history, and the human review tools. Every tool, its description and its arguments are
   in the [MCP tool reference](../reference/mcp-tools.md).

@@ -47,6 +47,7 @@ docker compose run --rm ontyra db history    # 此版本知道的全部迁移
 - MCP 端点（`/mcp/`，lite 工具档）和运维控制台（`/ui/`）。控制台提供英文和简体中文：默认跟随浏览器的语言，页头的语言菜单会把你的选择保存在 cookie 中。只有控制台自身的文字会被翻译；记忆、概念标签和引文都按原样显示。
 - 智能体的写入等待审核；人自己的写入立即提交（[审核与策略](./review.md)）。
 - 使用 `fusion` 记忆调取引擎，并从兼容 OpenAI 接口的服务器获取嵌入向量。
+- [文档库](./documents.md)：上传的文件保存在 `./data/surrealdb/blobs` 下的文件夹 bucket 中，`ingest-worker` 服务负责读取。只有当 `ONTYRA_EXTRACT_MODEL` 指定了聊天模型时才会提出事实。启用认证时请设置 `ONTYRA_WORKER_TOKEN`。
 
 ## 指向你自己的嵌入模型
 
@@ -62,7 +63,7 @@ ontyra db export /srv/backups --keep 14    # 导出到某个目录，保留最�
 ontyra db import backups/ontyra-....surql --yes   # 导入到一个空数据库（否则拒绝）
 ```
 
-导入和导出命令读取与 Ontyra 服务相同的 `ONTYRA_DB__*` 设置，并且需要独立运行的 SurrealDB，不能使用内嵌数据库。启用定时导出时，Ontyra 会在升级数据库结构前自动导出一份；未启用时，请在升级前自行导出。
+导入和导出命令读取与 Ontyra 服务相同的 `ONTYRA_DB__*` 设置，并且需要独立运行的 SurrealDB，不能使用内嵌数据库。上传的文件不在导出文件中：使用文件夹 bucket 时，`db export` 和定时导出会把它们复制到旁边的 `blobs/` 目录，`db import` 会恢复它们（见[文档库](./documents.md)）。启用定时导出时，Ontyra 会在升级数据库结构前自动导出一份；未启用时，请在升级前自行导出。
 
 如需**定时导出**，先运行 `mkdir -p backups` 创建 `./backups`。否则 Docker 可能创建一个属于 root 的目录，导致 Ontyra 无法写入。设置 `ONTYRA_BACKUP__DIR` 后，服务会按 `ONTYRA_BACKUP__EVERY_HOURS` 的间隔导出，默认每 24 小时一次，并保留最近 `ONTYRA_BACKUP__KEEP` 份，默认 14 份。重启后会根据最新备份的时间继续计时，不会立即重复导出。compose 会挂载 `./backups`，并以 `ONTYRA_UID` 和 `ONTYRA_GID` 指定的用户运行服务。请在 `.env` 中将它们设为自己的用户 id 和组 id，确保目录可写且文件归你所有。备份包含全部记忆，应像数据库本身一样妥善保护。也可以先运行 `docker compose stop` 停止服务，再复制 `./data/surrealdb`。
 

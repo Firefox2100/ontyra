@@ -70,7 +70,7 @@ def summarise(outcomes: list[tuple[Case, list[StepScore]]]) -> dict[str, Any]:
         "by_split": {k: v.as_dict() for k, v in sorted(by_split.items())},
         "by_tag": {k: v.as_dict() for k, v in sorted(by_tag.items())},
         "abstention": abstention_summary(outcomes),
-        # where the expected memories that did not arrive were lost (plans/38)
+        # where the expected memories that did not arrive were lost
         "lost_at": tally(
             stage for _, steps in outcomes for s in steps for stage in s.lost.values()
         ),

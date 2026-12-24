@@ -89,10 +89,10 @@ answer is on) and scores whether the returned entries contain what the answer ne
 No model is called. It needs a daemon that has the document ingested:
 `BENCH_KNOWLEDGE_URL=http://127.0.0.1:8787 BENCH_KNOWLEDGE_TOKEN=... uv run pytest tests/evaluation_test/test_knowledge.py -s`.
 Absent-fact questions are for an answering model and are not scored here. First corpus: the
-ESP32-S3-WROOM-1 datasheet (plan 28, A7/A8).
+ESP32-S3-WROOM-1 datasheet.
 
 Each answer group that did not arrive is labelled with the stage it was lost at
-(`ontyra.calibration.failures`, plans/38), read through the API: `absent` (no memory holds it),
+(`ontyra.calibration.failures`), read through the API: `absent` (no memory holds it),
 `ineligible` (only superseded, retracted or expired ones do), `not_retrieved` (`consult` at its
 largest limit, 50, does not return it), `dropped` (returned at 50, cut by the 8-entry budget), and,
 in `test_knowledge_agent.py`, `not_used` (the model saw it and left it out of its answer). A store
@@ -102,7 +102,7 @@ a group no search finds is `unknown`, not `absent`. Rows carry `lost`; the run p
 ## Against a live daemon
 
 Evaluations that call a live daemon send `X-Ontyra-Actor: bench-eval` and `X-Ontyra-Harness: evaluation`
-(`eval_headers`), so plan 34's natural-usage counts can leave them out. `consult`, `search` and the memory
+(`eval_headers`), so natural-usage counts can leave them out. `consult`, `search` and the memory
 listing write no recall trace, so the knowledge suites do not enter those counts at all. Every agent row
 records `sufficient_after`, the first lookup after which each group had been seen: a forced answer with it
 set is a loop that did not stop although it had the evidence. The absent cases (37) are checked against

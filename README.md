@@ -5,7 +5,8 @@ English | [简体中文](README.zh-cn.md)
 [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=Firefox2100_ontyra&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=Firefox2100_ontyra) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Firefox2100_ontyra&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Firefox2100_ontyra) [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=Firefox2100_ontyra&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=Firefox2100_ontyra) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=Firefox2100_ontyra&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=Firefox2100_ontyra)
 
 Experimental long-term memory system for agents: typed, layered memory in a daemon that agent
-harnesses (Claude Code, Codex, DSH, any MCP client) talk to over REST or MCP.
+harnesses (Claude Code, Codex, DSH, any MCP client) talk to over REST or MCP. It also keeps a
+library of documents that agents can search and cite.
 
 Status: experiment. Authentication is optional (a single token, or per-user accounts); with none, run it on loopback only.
 

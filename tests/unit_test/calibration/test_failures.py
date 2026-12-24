@@ -1,4 +1,4 @@
-"""The five-stage failure taxonomy (plans/38): each lost item is labelled with its first failure."""
+"""The five-stage failure taxonomy: each lost item is labelled with its first failure."""
 
 from ontyra.calibration.failures import first_failure, tally
 

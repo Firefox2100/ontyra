@@ -1,7 +1,8 @@
 # Shared document library and scheduled maintenance
 
-Status — proposed follow-on work, to revisit after the current
-[benchmark optimization plan](benchmark-optimization-plan.md).
+Status: partly implemented. The first two delivery stages are built (see the
+[implementation plan](shared-document-library-plan.md)); team and project sharing and the scheduled
+maintenance worker are proposals.
 
 ## Purpose
 

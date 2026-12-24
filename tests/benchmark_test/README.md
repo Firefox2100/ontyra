@@ -1,9 +1,9 @@
 # Benchmark suite
 
 Measures recall quality on labelled scenarios, with the embedder (and later reranker and
-proposing LLM) as a parameter of the run. Modelled on
-the labelled-case approach of `dsh-agentic-roleplay`: planted ground truth, precision and
-recall, per-cell reporting, immutable result files.
+proposing LLM) as a parameter of the run. It uses
+labelled cases: planted ground truth, precision and recall, per-cell reporting, immutable result
+files.
 
 ```
 uv run pytest tests/benchmark_test                      # hash embedder, asserts (regression guard)
@@ -97,7 +97,7 @@ PYTHONPATH=tests uv run python -m benchmark_test.fusion RESULT...            # l
 ```
 
 **Where a missing memory was lost.** Every expected memory that did not arrive is labelled with
-the first stage it failed (`ontyra.calibration.failures`, plans/38): `absent` (never written),
+the first stage it failed (`ontyra.calibration.failures`): `absent` (never written),
 `ineligible` (not live, or does not apply here), `not_retrieved` (no lane found it at the engine's
 own candidate limits: the probe's `retrieved` column), `dropped` (found, then cut by fusion,
 precedence, collapse or packing). A step's `lost` maps key to stage; the summary's `lost_at` counts

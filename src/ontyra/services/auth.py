@@ -360,7 +360,7 @@ class AuthService:
 
     async def retire_user(self, name: str, *, by: Caller | None = None) -> User:
         """Take an account out of use: disabled, every credential revoked. Its memories stay (the
-        history is immutable; see plans/33); `export_account` hands them over first."""
+        history is immutable); `export_account` hands them over first."""
         self._multi()
         if name == ADMIN:
             raise errors.InvalidRequestError("the bootstrap account cannot be retired")

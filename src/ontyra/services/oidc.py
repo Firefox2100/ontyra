@@ -1,4 +1,4 @@
-"""External identity (plans/37): who an OpenID Connect provider's token or sign-in is, as an
+"""External identity: who an OpenID Connect provider's token or sign-in is, as an
 account here.
 
 The provider decides who someone is; this service decides whether they are admitted (`allowed`

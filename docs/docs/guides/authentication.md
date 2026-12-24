@@ -77,6 +77,19 @@ reads its own environment then finds only the agent token. The two must differ; 
 needs the main one and is refused in multi-user mode, where an agent credential does the same job
 per account.
 
+### The ingestion worker's token
+
+The [document library](./documents.md)'s worker has a credential of its own, in every mode that
+requires one:
+
+```bash
+export ONTYRA_AUTH__WORKER_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+```
+
+Give the worker the same value as `ONTYRA_INGEST_WORKER__TOKEN`. It opens the job routes
+(`/v1/jobs/…`) and nothing else, no other token opens them, and it must differ from every other
+token. A claimed job reaches one version of one document.
+
 ## Multi-user mode
 
 Each person has an **account**, which owns a private memory. An account holds any number of
@@ -165,8 +178,10 @@ audit trail.
 memories stay: revisions are immutable, and a hard purge was deliberately not built (see the
 deletion audit in the research notes). Before retiring, hand the person their data:
 `GET /v1/admin/users/{name}/export` (administrator) or `GET /v1/account/export` (the person).
-The export holds the memories with every revision, proposals, episodes, feedback, source checks
-and tasks, plus the account's credentials (without secrets) and linked identities.
+The export holds the memories with every revision, proposals, episodes, feedback, source checks,
+tasks and document records, plus the account's credentials (without secrets) and linked identities.
+It does not hold the uploaded files: download those from the
+[document library](./documents.md).
 
 ### The audit trail
 
@@ -189,6 +204,8 @@ off locally and default to the values below on a public deployment; `0` means un
 | `MAX_EPISODES` | 50000 | an episode is refused |
 | `MAX_PENDING_PROPOSALS` | 500 | a proposal that would wait for review is refused |
 | `MAX_CREDENTIALS` | 20 | issuing a credential is refused |
+| `MAX_GRANTS` | 1000 | sharing another memory is refused |
+| `MAX_DOCUMENT_BYTES` | 1 GiB | an upload is refused |
 | `SCAN_COOLDOWN_SECONDS` | 30 | a duplicate scan, task detection or overview run again within that time is refused (429 with `Retry-After`) |
 
 The scheduler is never held back, and the shared global memory is for administrators, so it has

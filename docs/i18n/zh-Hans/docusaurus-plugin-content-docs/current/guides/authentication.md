@@ -42,6 +42,16 @@ export ONTYRA_AUTH__AGENT_TOKEN="$(python3 -c 'import secrets; print(secrets.tok
 
 携带 `ONTYRA_AUTH__AGENT_TOKEN` 的请求一律是 `agent`，无论其请求头声称什么：它的写入走智能体策略（除非有规则另行规定，否则等待审核），它的反馈按智能体计算，而且它不能登录控制台。把这个值作为 `ONTYRA_TOKEN` 交给各插件和 `ontyra-ingest`，`ONTYRA_AUTH__TOKEN` 则留给你自己和控制台。这样，读取自身环境变量的智能体只能找到智能体令牌。两个令牌必须不同；智能体令牌需要主令牌同时存在，并且在多用户模式下会被拒绝——那里由每个账户的智能体凭据承担同样的作用。
 
+### 导入工作进程的令牌
+
+[文档库](./documents.md)的工作进程有自己的凭据，适用于所有需要认证的模式：
+
+```bash
+export ONTYRA_AUTH__WORKER_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+```
+
+把同一个值作为 `ONTYRA_INGEST_WORKER__TOKEN` 交给工作进程。它只能打开任务路由（`/v1/jobs/…`），其他令牌打不开这些路由，它也必须与所有其他令牌不同。认领到的任务只能访问一个文档的一个版本。
+
 ## 多用户模式
 
 每位用户都有一个**账户**和一份私有记忆。账户可以创建多个**凭据**，分别供控制台、Codex、Claude Code、DSH 配置档或脚本使用。每个凭据都有独立的令牌、名称和类型：
@@ -102,7 +112,7 @@ curl -s -X POST localhost:8787/v1/admin/users/alice/credentials -H "$A" \
 
 ### 注销账户，以及它保留什么
 
-`POST /v1/admin/users/{name}/retire` 会停用账户并吊销其所有凭据。它的记忆会保留：修订是不可变的，我们有意没有实现硬清除（见研究笔记中的删除审计）。注销之前请先把数据交给本人：`GET /v1/admin/users/{name}/export`（管理员）或 `GET /v1/account/export`（本人）。导出内容包括带有每个修订的记忆、提案、情节、反馈、来源检查和任务，以及账户的凭据（不含机密）和已关联的身份。
+`POST /v1/admin/users/{name}/retire` 会停用账户并吊销其所有凭据。它的记忆会保留：修订是不可变的，我们有意没有实现硬清除（见研究笔记中的删除审计）。注销之前请先把数据交给本人：`GET /v1/admin/users/{name}/export`（管理员）或 `GET /v1/account/export`（本人）。导出内容包括带有每个修订的记忆、提案、情节、反馈、来源检查、任务和文档记录，以及账户的凭据（不含机密）和已关联的身份。它不包含上传的文件：请从[文档库](./documents.md)下载。
 
 ### 审计记录
 
@@ -118,6 +128,8 @@ curl -s -X POST localhost:8787/v1/admin/users/alice/credentials -H "$A" \
 | `MAX_EPISODES` | 50000 | 情节被拒绝 |
 | `MAX_PENDING_PROPOSALS` | 500 | 会进入等待审核的提案被拒绝 |
 | `MAX_CREDENTIALS` | 20 | 签发凭据被拒绝 |
+| `MAX_GRANTS` | 1000 | 再共享记忆会被拒绝 |
+| `MAX_DOCUMENT_BYTES` | 1 GiB | 上传被拒绝 |
 | `SCAN_COOLDOWN_SECONDS` | 30 | 在此时间内再次运行重复扫描、任务检测或概览会被拒绝（429，附带 `Retry-After`） |
 
 调度器从不受限；共享的全局记忆由管理员维护，因此没有记忆数量限制。

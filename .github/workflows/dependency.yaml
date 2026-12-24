@@ -56,7 +56,7 @@ jobs:
       # Export the locked runtime dependency set (no dev group) and convert it to CycloneDX.
       - name: Generate SBOM
         run: |
-          pip install uv==0.13.8 cyclonedx-bom==8.0.1
+          pip install uv==0.14.0 cyclonedx-bom==9.0.2
           uv export --locked --no-dev --no-emit-project --no-hashes \
             --format requirements-txt \
             --extra embedded -o requirements.lock

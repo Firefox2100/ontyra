@@ -524,7 +524,7 @@ class _Ctx:
         self, i: int, kind: str, model: Record, evidence: Sequence[Evidence]
     ) -> None:
         """An agent's event or fact that says work succeeded, backed only by the agent's own reply.
-        Agents overstate success in their reports (plans/31), so the claim needs something that
+        Agents overstate success in their reports, so the claim needs something that
         can be checked: a source (a tool output, a commit, a test log) or something a person said.
         Advice only; the wording is a plain word list, not a judgement."""
         if (

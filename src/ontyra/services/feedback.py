@@ -382,7 +382,7 @@ class FeedbackService:
 Anchors = Callable[[], tuple[list[RerankExample], list[GateRequest]]]
 
 
-RESAMPLES = 2000  # bootstrap resamples for the interval of a change in MRR (plans/30, plans/38)
+RESAMPLES = 2000  # bootstrap resamples for the interval of a change in MRR
 
 
 def paired_interval(
@@ -397,7 +397,7 @@ def paired_interval(
     same requests, with a percentile bootstrap interval. The pairs are resampled together, and
     whole groups at a time when `groups` names them (requests of one scenario or session are not
     independent). Seeded, so the same scorings give the same interval. This replaces reading a
-    fixed three-seed spread as a threshold (plans/38): it is a property of these requests."""
+    fixed three-seed spread as a threshold: it is a property of these requests."""
     deltas = [y - x for x, y in zip(before, after, strict=True)]
     if not deltas:
         return 0.0, 0.0, 0.0

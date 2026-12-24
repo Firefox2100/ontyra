@@ -1,7 +1,7 @@
 # The Ontyra daemon: REST + MCP on one port. SurrealDB runs as its own container (compose.yaml).
 # Released as firefox2100/ontyra by .github/workflows/release.yml; to build one yourself:
 #   docker build --build-arg VERSION=1.0.0 -t ontyra:local .
-FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS build
+FROM ghcr.io/astral-sh/uv:python3.12-trixie-slim AS build
 ARG VERSION=0.0.0
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_PREFERENCE=only-system \
     SETUPTOOLS_SCM_PRETEND_VERSION=${VERSION} UV_PYTHON_DOWNLOADS=never
@@ -15,7 +15,7 @@ COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable --extra mcp --extra langchain --extra openai --extra ingest
 
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-trixie
 RUN useradd --system --uid 10001 --home-dir /nonexistent ontyra
 COPY --from=build /app/.venv /app/.venv
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 \

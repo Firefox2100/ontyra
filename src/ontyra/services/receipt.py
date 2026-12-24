@@ -5,7 +5,7 @@ with the conversation before it ("yes, do it") when nothing that came back rests
 and a question that reference material (a datasheet, a paper) probably answers. Both are decided
 from the literal message and cheap lookups, with no model: the agent has the conversation, so the
 receipt sends it to the tool that uses it (`recall` with a standalone query, `consult`) instead of
-the daemon guessing a query from older turns (measured: that loses, plans/18).
+the daemon guessing a query from older turns (measured: that loses).
 """
 
 from __future__ import annotations

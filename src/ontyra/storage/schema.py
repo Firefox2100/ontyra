@@ -1,7 +1,4 @@
-"""Generate SurrealQL DDL from the model registry; apply it; detect and fix drift.
-
-Reference implementation: spikes/schema_gen.
-"""
+"""Generate SurrealQL DDL from the model registry; apply it; detect and fix drift."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Where a memory that should have reached the reader was lost (plans/38, recommendation 1).
+"""Where a memory that should have reached the reader was lost.
 
 A single recall or answer score mixes failures that need different fixes: a retriever cannot find
 what was never written, and better ranking does not help what a scope filter hides. Following the

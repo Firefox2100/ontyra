@@ -11,6 +11,8 @@ when its own code did not change.
 
 ### Changed
 
+- Dependencies updated to their latest compatible releases (`orjson` is replaced by `meteorjson`
+  through `langsmith`). The image is built on Debian trixie, and CI uses Node.js 26 and uv 0.14.
 - `compose.yaml` configures a folder for uploaded files (`ONTYRA_BLOBS__BACKEND`).
 
 - The ingestion engine moved to `packages/ingest-core`, which `ontyra-ingest` now depends on.
@@ -40,7 +42,7 @@ when its own code did not change.
   (`/v1/memories/{id}/share`, `get_shared`, `include_shared` / `shared_only`). The recipient accepts
   it before it is recalled (`/v1/shares`), and `ONTYRA_LIMITS__MAX_GRANTS` caps how many an account
   shares out. Migrations 0008 to 0010.
-- **Single sign-on (OIDC) and MCP OAuth** (`ONTYRA_AUTH__OIDC__*`, plan 37). The console signs in
+- **Single sign-on (OIDC) and MCP OAuth** (`ONTYRA_AUTH__OIDC__*`). The console signs in
   through your identity provider (authorization code with PKCE); the API and MCP accept the
   provider's JWT access tokens (asymmetric signatures only, issuer, audience and expiry checked,
   JWKS cached, fail closed when the provider is unreachable); protected-resource metadata

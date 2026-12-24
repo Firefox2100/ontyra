@@ -1,6 +1,6 @@
 """Everything an account owns, as one JSON-ready document: what a person may take with them.
 
-Revisions are immutable and the history is kept (plans/33), so retiring an account does not erase
+Revisions are immutable and the history is kept, so retiring an account does not erase
 its memories; this export is the portable copy. Token hashes are never included. Large accounts
 are cut at `LIMIT` records per table and say so under `truncated`.
 """

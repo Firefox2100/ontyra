@@ -1,6 +1,6 @@
 """Connection abstraction over the SurrealDB Python SDK.
 
-The SDK's capabilities differ by connection mode (see AGENTS.md): this module exposes those
+The SDK's capabilities differ by connection mode: this module exposes those
 differences as `Capabilities` and offers only operations that behave the same everywhere
 (`query`, `run_atomic`, introspection). Nothing outside `ontyra.storage` imports the SDK.
 """
@@ -27,7 +27,7 @@ _SERVER_SCHEMES = {"ws", "wss", "http", "https"}
 
 @dataclass(frozen=True)
 class Capabilities:
-    """What this connection mode can do (verified by spikes/surrealdb_probe.py)."""
+    """What this connection mode can do."""
 
     mode: str  # "ws" | "http" | "embedded"
     live_queries: bool

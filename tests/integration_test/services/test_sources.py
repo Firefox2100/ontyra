@@ -282,7 +282,7 @@ async def test_tiers_and_corroboration_lift_a_memory_and_an_old_reading_is_flagg
 async def test_a_source_survives_a_revision_a_supersession_and_recall(
     app: Application, agent: Caller
 ) -> None:
-    """Provenance is never silently dropped (plan 32): a revision that says nothing about sources
+    """Provenance is never silently dropped: a revision that says nothing about sources
     keeps them, and the superseded revision keeps its own while the new one shows its source."""
     from ontyra.models.proposals import SupersedeMemory
 

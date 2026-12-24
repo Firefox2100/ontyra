@@ -27,6 +27,8 @@ title: 维护任务
 ## 种类
 
 - `consolidate`：一簇重复项。
+- `review_source`：记忆引用的来源被报告为 `changed` 或 `missing`（通过 `check_source`，或删除文档库中的文档）。可 `retract`、`revise` 或 `keep`。
+- `review_concept_drift`：记忆仍然关于一个已被拆分的概念；请指明它关于哪个后继概念（`revise`），若对全部后继都成立则 `keep`。
 - `review_contradiction`：同一个陈述但值变了（更新）。
 - `review_feedback`：有人报告为 `outdated` 或 `wrong` 的记忆（`POST /v1/feedback`，或 MCP `feedback` 工具）。每个修订一个任务，汇集所有报告；报告本身从不改变记忆，由人或智能体决定（`retract`、`revise` 或 `keep`）。
 - `expire_check`：`expires_at` 已过、或落在 `ONTYRA_TASKS__EXPIRY_WARN_DAYS`（14）天之内的现存记忆，由 `detect` 找出。召回本来就会忽略已过期的记忆；任务询问是延长它（`revise`）、撤回它，还是任其失效（`keep`）。

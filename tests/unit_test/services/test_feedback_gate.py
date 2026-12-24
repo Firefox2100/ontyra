@@ -1,4 +1,4 @@
-"""The reranker promotion gate says what changed, request by request (plans/30, plans/38)."""
+"""The reranker promotion gate says what changed, request by request."""
 
 from ontyra.services.feedback import metric_gate, paired_interval, request_changes
 

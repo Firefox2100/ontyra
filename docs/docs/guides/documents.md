@@ -68,8 +68,14 @@ curl -OJ "http://127.0.0.1:8787/v1/documents/<id>/content?version=1"
 curl -X DELETE http://127.0.0.1:8787/v1/documents/<id> -H "X-Ontyra-Actor-Kind: human"
 ```
 
-A document's `ingest` list shows each version's state: `queued`, `running`, `done` or `failed`
-(with the reason). Search covers the newest version that has been read.
+A document's `ingest` list shows each version's state: `waiting` (for passages from your client),
+`queued`, `running`, `done` or `failed` (with the reason), and its stage, `parse` or `extract`.
+Search covers the newest version that has been read.
+
+To read a file with your own parser, upload it with `?parse=client` and send the passages with
+`PUT /v1/documents/<id>/passages?version=1`. The daemon cannot check them against the file, so they
+and their citations are marked `parsed_by: client`. `GET /v1/documents/capabilities` says whether a
+worker with a model has been seen lately.
 
 ```bash
 # look something up: hits are under "passages", each with its source and locator

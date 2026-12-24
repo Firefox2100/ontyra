@@ -76,6 +76,9 @@ first migration: fields an older daemon had not defined yet are added, and nothi
 - Agents' writes wait for review; a human's own writes commit at once
   ([Review and policy](./review.md)).
 - The `fusion` recall engine, with embeddings from an OpenAI-compatible server.
+- The [document library](./documents.md): uploaded files in a folder bucket under
+  `./data/surrealdb/blobs`, and an `ingest-worker` service that reads them. It proposes facts only
+  when `ONTYRA_EXTRACT_MODEL` names a chat model. With authentication on, set `ONTYRA_WORKER_TOKEN`.
 
 ## Pointing it at your embedding model
 
@@ -100,7 +103,9 @@ ontyra db import backups/ontyra-....surql --yes   # into an EMPTY database (refu
 ```
 
 It reads the same `ONTYRA_DB__*` settings as the daemon and needs a SurrealDB server (not an
-embedded database). The daemon takes one by itself before a schema upgrade when scheduled
+embedded database). Uploaded files are not inside the export: with a folder bucket, `db export`
+and the scheduled exports copy them into `blobs/` beside it, and `db import` restores them (see
+[Document library](./documents.md#backup)). The daemon takes one by itself before a schema upgrade when scheduled
 exports are on; without them, take one yourself before upgrading.
 
 **Scheduled exports** (create `./backups` first with `mkdir -p backups`, otherwise Docker creates it

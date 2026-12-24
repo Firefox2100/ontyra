@@ -4,7 +4,8 @@ title: Knowledge from sources
 
 Memories are mostly what you tell the agent: instructions, preferences, decisions. Knowledge is what
 a *source* says: a paper, a manual, a web page, a data file. Ontyra stores the conclusion and a
-**reference** to where it came from. It does not store, read or require the source.
+**reference** to where it came from. It does not store, read or require the source, except for files
+you upload to its [document library](./documents.md).
 
 ```json
 {"op": "add", "kind": "fact",
@@ -22,7 +23,10 @@ were said (an episode quote) or a source, not both; a memory can have several.
 ## What recall does with it
 
 Recall returns the conclusion, with a pointer: `(source: file:///papers/gene-x.pdf section 3, p. 4)`.
-To verify, an agent reads the source itself. Nothing in the daemon ever fetches it.
+To verify, an agent reads the source itself. The daemon never fetches it.
+
+A citation of the library, `ontyra:document/<id>/<version>`, is the one kind the daemon checks: the
+version must belong to the memory's owner and the quote must occur in it.
 
 ## Checking a source
 
@@ -31,7 +35,8 @@ When an agent or a tool re-reads a source it reports what it found (`POST /v1/so
 live memory that cites it (retract, revise, keep, defer; the task shows the quote that was
 cited) and recall adds a caveat (`its source was reported changed`) until it is settled. The
 daemon never polls, so a stale link costs nothing until someone looks. `GET /v1/sources?uri=` lists
-the memories that cite a source and its last report.
+the memories that cite a source and its last report. Deleting a library document reports its
+versions `missing` in the same way.
 
 ## Vetting: auto-committed is not the same as reviewed
 
@@ -72,6 +77,6 @@ default still holds all agent writes for review.
 
 ## Bulk ingestion
 
-Reading thousands of papers is a job for a separate client that writes facts through the same
-proposal API as any actor. The daemon has no ingestion pipeline; it stores what is proposed, with
-its sources. The monorepo ships one: [`ontyra-ingest`](./ingestion.md).
+Reading thousands of papers is a job for a process outside the daemon that writes facts through the
+same proposal API as any actor: the [`ontyra-ingest`](./ingestion.md) client, or the daemon's
+ingestion worker for [uploaded documents](./documents.md).
