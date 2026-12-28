@@ -209,3 +209,36 @@ def test_subject_alternatives_are_not_decided_by_fact_coverage() -> None:
             assert result.subject is None and not result.available_predicates
         else:
             assert isinstance(result, tuple) and result[0].predicates == ["height"]
+
+
+def test_name_modifiers_keep_word_boundaries() -> None:
+    from ontyra.services.fact_lookup import possible_name_extension
+
+    ontology = build([], aliases={"gold_house": []})
+    for query, ambiguous in [
+        ("Show Gold House", False),
+        ("Show,Gold House", False),
+        ("Show,North-West\t Gold House", True),
+        ("Show Étage_2\u2003Gold House", True),
+        ("What is the owner of\nGold House plaza?", True),
+        ("A" * 19_000 + ", Gold House", False),
+    ]:
+        (mention,) = ontology.mentions(query)
+        assert possible_name_extension(query, mention, {"owner"}) is ambiguous
+
+
+def test_named_object_depends_on_the_current_clause() -> None:
+    from ontyra.services.fact_lookup import contextual_name
+
+    ontology = build([], aliases={"gold_house": []})
+    for prefix, contextual in [
+        ("Did she buy ", True),
+        ("What did THEY\tbuild near ", True),
+        ("Did he ", False),
+        ("The site ", False),
+        ("she saw " * 2_000 + "it. Show ", False),
+        *((f"Did she buy it{mark} Show ", False) for mark in ".!?;"),
+    ]:
+        query = prefix + "Gold House"
+        (mention,) = ontology.mentions(query)
+        assert contextual_name(query, mention) is contextual

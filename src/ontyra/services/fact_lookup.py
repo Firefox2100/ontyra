@@ -34,32 +34,44 @@ _CLAUSE_LINKS = {"and", "or", "plus", "with", "as", "is", "has", "does", "was"}
 _ADJUNCTS = {"please", "now", "today", "currently", "again", "yesterday", "tomorrow"}
 
 
+def _preceding_word(query: str, start: int) -> tuple[str, int]:
+    """Read the whitespace-separated modifier immediately before a name."""
+    end = start
+    while end and query[end - 1].isspace():
+        end -= 1
+    if end == start:
+        return "", start
+    pos = end
+    while pos and (query[pos - 1].isalnum() or query[pos - 1] in "_-"):
+        pos -= 1
+    return query[pos:end], pos
+
+
 def possible_name_extension(query: str, mention: Mention, fields: set[str]) -> bool:
     """Be conservative with unknown modifiers in a name, including lower-case tails."""
-    before = re.search(r"(?<![\w-])([\w-]+)\s+\Z", query[: mention.start])
-    lead = before[1].casefold() if before else ""
+    before, start = _preceding_word(query, mention.start)
     tail = query[mention.end :]
     after = None if query[mention.end - 1] == "." else re.match(r"\s+([\w-]+)", tail)
-    for match in (before, after):
-        if not match:
+    for is_after, token in ((False, before), (True, after[1] if after else "")):
+        if not token:
             continue
-        word = match[1].casefold()
+        word = token.casefold()
         if word in _SUBJECT_LINKS | _CLAUSE_LINKS | _ADJUNCTS:
             continue
-        if match is before and match.start() == 0 and word in _OPENERS:
+        if not is_after and start == 0 and word in _OPENERS:
             continue
         if any(word == f.casefold() for f in fields):
             continue
-        if match is after and any(
+        if is_after and any(
             tail.strip(" ?.!").casefold() == f.replace("_", " ").casefold() for f in fields
         ):
             continue
-        if match[1][0].isupper() or match[1][0].isdigit():
+        if token[0].isupper() or token[0].isdigit():
             return True
         # In "field of <name> ...?" an unknown trailing noun may complete the name.
         if (
-            match is after
-            and lead in _SUBJECT_LINKS
+            is_after
+            and before.casefold() in _SUBJECT_LINKS
             and re.fullmatch(r"\s+[\w-]+(?:\s+[\w-]+)*[?.!]*\s*", tail)
         ):
             return True
@@ -88,7 +100,8 @@ def contextual_name(query: str, mention: Mention) -> bool:
     """The only name may be the object of an action or a contextual qualifier."""
     prefix = query[: mention.start].casefold()
     # A third-person subject followed by a verb can introduce a named object.
-    if re.search(r"\b(?:he|she|it|they)\s+\w+[^.!?;]*$", prefix):
+    clause_start = 1 + max(prefix.rfind(mark) for mark in ".!?;")
+    if re.search(r"\b(?:he|she|it|they)\s+\w", prefix[clause_start:]):
         return True
     if not re.search(
         r"\b(?:by|with|of|for|from|to|about|on|in|at|against|near|under|after|before)\s+$", prefix

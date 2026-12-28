@@ -24,10 +24,8 @@ FOLDER = "blobs"
 log = logging.getLogger(__name__)
 _NAMED = re.compile(r"sha256:([0-9a-f]{64})")
 
-_VERSION_DATA = re.compile(
-    r"^-- TABLE DATA: document_version\r?\n(.*?)(?=^-- TABLE(?: DATA)?:|\Z)",
-    re.MULTILINE | re.DOTALL,
-)
+_VERSION_DATA = re.compile(r"^-- TABLE DATA: document_version\r?\n", re.MULTILINE)
+_TABLE_HEADER = re.compile(r"^-- TABLE(?: DATA)?:", re.MULTILINE)
 # A document version has scalar fields only. Match quoted values as a unit so
 # filenames containing commas, braces or other field names cannot change parsing.
 _SCALAR = r"""(?:d?'(?:\\.|[^'\\])*'|d?"(?:\\.|[^"\\])*"|[^\s,{}'"]+)"""
@@ -43,7 +41,9 @@ async def verify_export(text: str, directory: Path) -> None:
         if re.search(r"^DEFINE TABLE (?:OVERWRITE )?document_version\b", text, re.MULTILINE):
             raise errors.StorageError("export is missing the document version data section")
         return
-    body = re.sub(r"^--[^\n]*", "", section[1], flags=re.MULTILINE).strip()
+    following = _TABLE_HEADER.search(text, section.end())
+    data = text[section.end() : following.start() if following else len(text)]
+    body = re.sub(r"^--[^\n]*", "", data, flags=re.MULTILINE).strip()
     addresses: set[tuple[str, str]] = set()
     # Export writes one INSERT per record with current SurrealDB versions.
     # Parse scalar rows first, so a closing bracket inside a filename stays data.
