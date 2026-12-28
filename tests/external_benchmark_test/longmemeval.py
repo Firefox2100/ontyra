@@ -15,6 +15,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from benchmark_test.framework.coverage import Coverage, Source, describe
+from external_benchmark_test.agent_score import abstained, answer_match
 from ontyra.calibration.models import Case, MemorySpec, World
 
 
@@ -88,9 +89,20 @@ def build(item: Item, *, split: Literal["tune", "holdout"] = "holdout") -> tuple
     return world, case
 
 
-def oracle_evidence(world: World, expected: set[str]) -> str:
-    """Render only the upstream-labelled evidence, bypassing retrieval and packing."""
-    return "\n".join(memory.text for memory in world.memories if memory.key in expected)
+def longmemeval_pass(question_id: str, expected: str, actual: str) -> bool:
+    """Credit explicit abstention on the corpus's designated abstention questions."""
+    return abstained(actual) if question_id.endswith("_abs") else answer_match(expected, actual)
+
+
+def oracle_evidence(world: World, expected: set[str], *, dated: bool = False) -> str:
+    """Render the upstream-labelled evidence and optional recorded dates."""
+    messages = []
+    for memory in world.memories:
+        if memory.key in expected:
+            recorded = memory.fields.get("occurred_at")
+            prefix = f"[Recorded {recorded}] " if dated and recorded else ""
+            messages.append(prefix + memory.text)
+    return "\n".join(messages)
 
 
 def coverage(item: Item) -> Coverage:

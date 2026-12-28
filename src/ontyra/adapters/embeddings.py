@@ -68,7 +68,13 @@ class LangChainEmbedder:
         dimension: int,
         query_prefix: str = "",
         document_prefix: str = "",
+        max_context_tokens: int = 4096,
     ) -> None:
+        self._limit = max_context_tokens - 32
+        if any(
+            len(prefix.encode()) + 4 > self._limit for prefix in (query_prefix, document_prefix)
+        ):
+            raise ValueError("embedding context too small for prefix and one Unicode character")
         self._emb = embeddings
         self._name = name
         self._dim = dimension
@@ -83,14 +89,58 @@ class LangChainEmbedder:
     def dimension(self) -> int:
         return self._dim
 
+    def _parts(self, text: str, prefix: str) -> list[str]:
+        """Bound byte-level tokenizers conservatively, leaving room for model framing."""
+        limit = self._limit - len(prefix.encode())
+        raw = text.encode()
+        start = 0
+        parts: list[str] = []
+        while len(raw) - start > limit:
+            part = raw[start : start + limit].decode(errors="ignore")
+            boundary = max(part.rfind(sep) for sep in ("\n", ". ", "! ", "? "))
+            if boundary < len(part) // 2:
+                boundary = part.rfind(" ")
+            if boundary >= len(part) // 2:
+                part = part[: boundary + 1]
+            parts.append(part)
+            start += len(part.encode())
+        parts.append(raw[start:].decode())
+        return parts
+
+    def _pool(self, parts: list[str], vectors: list[list[float]]) -> list[float]:
+        if len(parts) == 1:
+            return vectors[0]
+        weights = [len(part.encode()) for part in parts]
+        pooled = [
+            sum(w * x for w, x in zip(weights, column, strict=True))
+            for column in zip(*vectors, strict=True)
+        ]
+        norm = math.hypot(*pooled)
+        if not norm:
+            raise ValueError("embedding windows cancelled to zero")
+        return [x / norm for x in pooled]
+
     async def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
-        vectors: list[list[float]] = await self._emb.aembed_documents(
-            [self._document_prefix + t for t in texts]
-        )
-        return self._checked(vectors)
+        groups = [self._parts(t, self._document_prefix) for t in texts]
+        inputs = [self._document_prefix + part for group in groups for part in group]
+        vectors: list[list[float]] = []
+        for start in range(0, len(inputs), 16):
+            batch = inputs[start : start + 16]
+            result = self._checked(await self._emb.aembed_documents(batch))
+            if len(result) != len(batch):
+                raise ValueError("embedding response count mismatch")
+            vectors.extend(result)
+        offset = 0
+        output: list[list[float]] = []
+        for group in groups:
+            output.append(self._pool(group, vectors[offset : offset + len(group)]))
+            offset += len(group)
+        return output
 
     async def embed_query(self, text: str) -> list[float]:
-        return self._checked([await self._emb.aembed_query(self._query_prefix + text)])[0]
+        parts = self._parts(text, self._query_prefix)
+        vectors = [await self._emb.aembed_query(self._query_prefix + part) for part in parts]
+        return self._pool(parts, self._checked(vectors))
 
     def _checked(self, vectors: list[list[float]]) -> list[list[float]]:
         for v in vectors:

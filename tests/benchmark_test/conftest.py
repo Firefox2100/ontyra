@@ -60,7 +60,9 @@ def bench() -> BenchSettings:
 
 
 @pytest.fixture
-async def world_app(profile: Profile) -> AsyncIterator[Callable[[World], Any]]:
+async def world_app(
+    profile: Profile, bench: BenchSettings
+) -> AsyncIterator[Callable[[World], Any]]:
     """`await world_app(world)` → (application, caller, memory-id → key map), fresh each time."""
     opened: list[Database] = []
 
@@ -82,7 +84,19 @@ async def world_app(profile: Profile) -> AsyncIterator[Callable[[World], Any]]:
         await app.actors.ensure_owner()
         human = await app.actors.caller(kind="human", name="owner")
         agent = await app.actors.caller(kind="agent", name="claude", harness="bench")
-        keys = await populate(app, human, agent, world)
+        if bench.batch_seed and app.indexer.embedder is not None:
+            embedder = app.indexer.embedder
+            app.indexer.embedder = None
+            try:
+                keys = await populate(app, human, agent, world)
+            finally:
+                app.indexer.embedder = embedder
+            await app.indexer.backfill(batch=16, max_batches=len(world.memories) // 16 + 2)
+            space = await app.spaces.active()
+            assert space is not None
+            assert not await app.indexer.store.unembedded(space, limit=1)
+        else:
+            keys = await populate(app, human, agent, world)
         return app, agent, keys
 
     yield build

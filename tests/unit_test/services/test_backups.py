@@ -120,3 +120,22 @@ async def test_something_that_is_not_an_export_is_refused_and_a_leftover_temp_is
     (tmp_path / "ontyra-20260101-000000.surql.tmp").write_text("half")
     svc._sweep_temporaries()
     assert everything(tmp_path) == []
+
+
+async def test_a_backup_is_not_published_until_blob_verification_succeeds(tmp_path: Path) -> None:
+    text = "DEFINE TABLE document_version;"
+
+    async def export() -> str:
+        return text
+
+    async def fail_verification(snapshot: str) -> None:
+        assert snapshot == text
+        raise FileNotFoundError("missing blob")
+
+    svc = service(tmp_path, export)
+    svc.verify_files = fail_verification
+    with pytest.raises(FileNotFoundError, match="missing blob"):
+        await svc.run_once()
+    with pytest.raises(FileNotFoundError, match="missing blob"):
+        await svc.export_named("before-upgrade.surql")
+    assert everything(tmp_path) == []

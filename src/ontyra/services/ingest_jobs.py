@@ -39,7 +39,6 @@ log = logging.getLogger(__name__)
 
 MAX_ATTEMPTS = 3
 RETRY_AFTER = timedelta(minutes=1)  # times the attempts made
-_BATCH = 500
 EXTRACTOR_SEEN = timedelta(minutes=5)  # how long a worker with a model counts as present
 
 
@@ -221,11 +220,15 @@ class IngestJobService:
         if not isinstance(document, Document):
             raise errors.NotFoundError("the document is gone")
         now = self.now()
-        creates: list[Write] = []
+        newer = await self._newer_is_searched(row.document, row.version)
+        writes: list[Write] = [ErasePassages(row.document, row.version)]
+        if not newer:
+            # Retire older versions before inserting, so new passages are indexed only once.
+            writes.append(PublishPassages(row.document, row.version))
         for n, passage in enumerate(passages):
             heading = " > ".join(passage.section)
             ident = passage_id(row.document, row.version, n)
-            creates.append(
+            writes.append(
                 Create.of(
                     ident,
                     Passage(
@@ -238,6 +241,7 @@ class IngestJobService:
                         section=passage.section,
                         table=passage.table,
                         parsed_by=parsed_by,
+                        current=not newer,
                         text=passage.text,
                         search_text="\n".join(
                             p for p in (document.title, heading, passage.text) if p
@@ -246,17 +250,12 @@ class IngestJobService:
                     ),
                 )
             )
-        await self.store.apply([ErasePassages(row.document, row.version)])
-        for start in range(0, len(creates), _BATCH):
-            await self.store.apply(creates[start : start + _BATCH])
-        newer = await self._newer_is_searched(row.document, row.version)
-        also = [] if newer else [PublishPassages(row.document, row.version)]
         changes: dict[str, object] = {"config": config, "passages": len(passages)}
         if row.extract == "server":
             changes |= {"state": "queued", "stage": "extract", "attempts": 0, "available_at": now}
         else:
             changes |= {"state": "done"}
-        await self._finish(row, *also, **changes)
+        await self._finish(row, *writes, **changes)
 
     def _published(self) -> None:
         if self.on_published is not None:

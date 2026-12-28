@@ -11,6 +11,7 @@ from time import perf_counter
 import pytest
 
 from evaluation_test.framework.results import ResultCheckpoint
+from external_benchmark_test.agent_evidence import SYSTEM
 from external_benchmark_test.preference_score import (
     PROMPT_VERSION,
     SCORER_VERSION,
@@ -19,7 +20,6 @@ from external_benchmark_test.preference_score import (
     preference_prompt,
     score_preference,
 )
-from external_benchmark_test.test_external_agents import SYSTEM
 from external_benchmark_test.test_preference_validation import (
     Case,
     frozen_preference_inputs,  # noqa: F401 - fixture

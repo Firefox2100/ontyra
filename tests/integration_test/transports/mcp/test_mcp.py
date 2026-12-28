@@ -183,3 +183,13 @@ async def test_every_tool_declares_what_it_may_do(app: Application) -> None:
         "amend_ontology_change", "withdraw_ontology_change", "amend", "withdraw", "request_changes",
     ):  # fmt: skip
         assert tools[name].annotations.destructive_hint is False, name  # type: ignore[union-attr]
+
+
+async def test_silent_clarification(app: Application) -> None:
+    async with server(app) as client:
+        result = await client.call_tool(
+            "recall", {"request": {"query": "What is the Zorion code?", "infer_facts": "full"}}
+        )
+    assert result.data.silent
+    assert result.data.fact_resolution.action == "clarify_subject"
+    assert result.data.fact_resolution.question

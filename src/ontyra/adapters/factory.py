@@ -33,7 +33,8 @@ def embedder_name(settings: EmbeddingSettings) -> str | None:
         return None
     if settings.provider == "hash":
         return f"hash-{settings.dimension}"
-    return settings.name or str(settings.kwargs.get("model") or settings.class_path)
+    model = settings.name or str(settings.kwargs.get("model") or settings.class_path)
+    return f"{model}:utf8-mean-v1:{settings.max_context_tokens}"
 
 
 def build_embedder(settings: EmbeddingSettings) -> Embedder | None:
@@ -49,6 +50,7 @@ def build_embedder(settings: EmbeddingSettings) -> Embedder | None:
         dimension=settings.dimension,
         query_prefix=settings.query_prefix,
         document_prefix=settings.document_prefix,
+        max_context_tokens=settings.max_context_tokens,
     )
 
 

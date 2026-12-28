@@ -29,7 +29,7 @@ async def _backup_command(
     """`db export` (a SurrealQL file of the whole database) and `db import` (into an empty one)."""
     from datetime import UTC, datetime
 
-    from ontyra.storage import backup
+    from ontyra.storage import backup, blob_backup
 
     cfg = settings.db
     creds = {
@@ -45,8 +45,11 @@ async def _backup_command(
             file = file / backup.default_name(datetime.now(UTC))
         await _copy_files(settings, file.parent, restore=False)
         text = await backup.export_sql(cfg.url, timeout=600, **creds)
-        await asyncio.to_thread(backup.write_private, file, text)
         await _copy_files(settings, file.parent, restore=False)
+        backend = settings.blobs.backend
+        if backend is not None and backend.get_secret_value().startswith("file:"):
+            await blob_backup.verify_export(text, file.parent)
+        await asyncio.to_thread(backup.write_private, file, text)
         print(f"exported {target} to {file} ({len(text) // 1024} KiB)")
         if keep is not None:
             for old in await asyncio.to_thread(backup.prune, file.parent, keep):

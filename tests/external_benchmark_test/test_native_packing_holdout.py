@@ -12,11 +12,11 @@ import pytest
 from benchmark_test.conftest import Clock
 from evaluation_test.framework.results import ResultCheckpoint
 from evaluation_test.framework.score import extract_json
+from external_benchmark_test.agent_evidence import SYSTEM
 from external_benchmark_test.agent_score import abstained, answer_match, token_f1
 from external_benchmark_test.diagnostic import partition
 from external_benchmark_test.longmemeval import build, load
 from external_benchmark_test.session_diversity import session_first
-from external_benchmark_test.test_external_agents import SYSTEM
 from ontyra.app import Application
 from ontyra.models.recall import RecallRequest
 from ontyra.services import recall as recall_service

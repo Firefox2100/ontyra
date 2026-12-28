@@ -18,3 +18,10 @@ uv run ontyra serve        # http://127.0.0.1:8787  （控制台在 /ui/，API �
 ```
 
 然后连接一个智能体：`integrations/claude-code`（Claude Code 插件）、`integrations/codex`（Codex 插件）或 `integrations/dsh`（DeepSeek Harness 插件）。若要把文档作为带来源的知识导入，请使用 `integrations/ingest` 中的导入客户端。完整指南有英文和中文两个版本，位于 `docs/`（`cd docs && pnpm install && pnpm start`）。
+
+## 选择调取方式
+
+开放式问题使用普通调取。查询具体事实时，使用 [`fact_lookup` 或 `infer_facts`](docs/i18n/zh-Hans/docusaurus-plugin-content-docs/current/guides/knowledge.md)。
+智能体可在同一会话中跨轮次沿用主体。即使响应静默，也应检查 `fact_resolution`。
+
+升级至 1.3 时，请先阅读[嵌入上限与索引准备](docs/i18n/zh-Hans/docusaurus-plugin-content-docs/current/guides/embeddings.md)和[文档备份](docs/i18n/zh-Hans/docusaurus-plugin-content-docs/current/guides/documents.md)。

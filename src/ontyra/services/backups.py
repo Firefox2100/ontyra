@@ -42,6 +42,7 @@ class BackupService:
         self._sleep = sleep
         # uploaded files, which an export does not hold; wired when there are some to copy
         self.copy_files: Callable[[], Awaitable[None]] | None = None
+        self.verify_files: Callable[[str], Awaitable[None]] | None = None
         self.prune_files: Callable[[], Awaitable[None]] | None = None
 
     async def _files(self) -> None:
@@ -54,6 +55,9 @@ class BackupService:
         text = await self.export()
         if not text.strip() or not any(m in text for m in MARKERS):
             raise ValueError("the database returned something that is not an export")
+        await self._files()
+        if self.verify_files is not None:
+            await self.verify_files(text)
         return text
 
     def newest(self) -> Path | None:
@@ -77,7 +81,6 @@ class BackupService:
         stamp = self.now().strftime("%Y%m%d-%H%M%S")
         path = self.directory / f"{PREFIX}{stamp}{SUFFIX}"
         await asyncio.to_thread(self._write, path, text)
-        await self._files()
         await asyncio.to_thread(self._prune)
         if self.prune_files is not None:
             await self.prune_files()
@@ -89,7 +92,6 @@ class BackupService:
         text = await self._checked_export()
         path = self.directory / name
         await asyncio.to_thread(self._write, path, text)
-        await self._files()
         return path
 
     def _write(self, path: Path, text: str) -> None:

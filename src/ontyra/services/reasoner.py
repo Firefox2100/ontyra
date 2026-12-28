@@ -30,6 +30,8 @@ W_REPLACED = 0.9
 class Mention:
     concept: RecordId
     phrase: str
+    start: int
+    end: int
 
 
 def _singular(word: str) -> str:
@@ -40,10 +42,13 @@ def _singular(word: str) -> str:
     return word
 
 
+_WORD = re.compile(r"[\w.+#-]+")
+
+
 def _norm(text: str) -> str:
     """Words as written (`c++`, `24.04`, `c#`), without the sentence punctuation around them,
     plurals folded."""
-    words = (w.strip(".-") for w in re.findall(r"[\w.+#-]+", text.casefold()))
+    words = (w.strip(".-") for w in _WORD.findall(text.casefold()))
     return " ".join(_singular(w) for w in words if w)
 
 
@@ -220,7 +225,8 @@ class Ontology:
 
     def mentions(self, text: str) -> list[Mention]:
         """Concepts mentioned in free text by label/alias (longest phrase first, no overlap)."""
-        words = _norm(text).split()
+        tokens = [m for m in _WORD.finditer(text) if m.group().strip(".-")]
+        words = [_singular(m.group().strip(".-").casefold()) for m in tokens]
         taken = [False] * len(words)
         found: list[Mention] = []
         for n in range(min(self._max_words, len(words)), 0, -1):
@@ -233,7 +239,7 @@ class Ontology:
                     continue
                 live = [c for c in ids if self.concepts[c].status != "deprecated"]
                 for cid in sorted(live or ids, key=str):
-                    found.append(Mention(cid, phrase))
+                    found.append(Mention(cid, phrase, tokens[i].start(), tokens[i + n - 1].end()))
                 for j in range(i, i + n):
                     taken[j] = True
         return found

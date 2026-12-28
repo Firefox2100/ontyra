@@ -8,10 +8,12 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+import pytest
 
 from ontyra.app import Application
 from ontyra.config import IngestWorkerSettings
 from ontyra.storage.blobs import open_blob_store
+from ontyra.storage.errors import StorageError
 from ontyra.transports.rest import create_app
 from ontyra.worker import ingest
 
@@ -186,3 +188,36 @@ async def test_a_space_from_before_passages_does_not_stop_an_erase(
         )
         assert space is not None
         assert (await c.delete(f"/v1/documents/{ident}", headers=HUMAN)).status_code == 204
+
+
+async def test_failed_reparse_keeps_published_passages(make_app, tmp_path, monkeypatch) -> None:
+    app = await make_app()
+    async with daemon(app, tmp_path) as (person, worker):
+        ident = await upload(person, V1)
+        settings = IngestWorkerSettings()
+        assert await ingest.work_once(worker, settings)
+        path = f"/v1/documents/{ident}"
+        old = (await person.get(f"{path}/passages")).json()
+        assert (await person.post(f"{path}/parse")).status_code == 202
+
+        atomic = app.db.run_atomic
+
+        async def fail_publish(statements, params=None):
+            if any(statement.startswith("DELETE passage WHERE") for statement in statements):
+                # Appending a failing statement forces the actual database transaction to roll back.
+                return await atomic([*statements, "THROW 'publish failed'"], params)
+            return await atomic(statements, params)
+
+        read_passages = ingest.read_passages
+
+        async def changed_parse(data, filename, config):
+            name, passages = await read_passages(data.replace(b"6 bar", b"8 bar"), filename, config)
+            return name, passages * 251  # cross a batch boundary before the forced rollback
+
+        with monkeypatch.context() as patch:
+            patch.setattr(app.db, "run_atomic", fail_publish)
+            patch.setattr(ingest, "read_passages", changed_parse)
+            with pytest.raises(StorageError):
+                await ingest.work_once(worker, settings)
+        assert (await person.get(f"{path}/passages")).json() == old
+        assert "6 bar" in (await consult(person, "inlet pressure"))[0]["text"]

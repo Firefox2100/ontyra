@@ -10,7 +10,7 @@ from typing import Any, cast
 from ontyra.models import Record, RecordId, registry
 from ontyra.models.core import Episode, Memory
 from ontyra.models.documents import Passage
-from ontyra.models.search import SearchDoc
+from ontyra.models.search import RecallTrace, SearchDoc
 from ontyra.ports.storage import Hit
 from ontyra.ports.writes import (
     Create,
@@ -63,13 +63,12 @@ def _passage_vectors(space: str) -> str:
     return "p" + _space(space)
 
 
-def _drop_passage_vectors(of: str) -> str:
-    """Delete, in every space, the vectors of the passages matching `of`. It goes by the tables
-    that exist: a space made before passages has none for them."""
+def _drop_passage_vectors(condition: str) -> str:
+    """Filter on the linked passage before deleting it. A nested ID query runs per vector."""
     return (
         "FOR $table IN object::keys((INFO FOR DB).tables) "
         "{ IF string::starts_with($table, 'pvec_') { DELETE type::table($table) "
-        f"WHERE passage IN (SELECT VALUE id FROM passage WHERE {of}) }} }}"
+        f"WHERE {condition} }} }}"
     )
 
 
@@ -77,7 +76,17 @@ def compile_writes(writes: Sequence[Write]) -> tuple[list[str], dict[str, Any]]:
     """Translate backend-neutral writes into SurrealQL statements plus parameters."""
     stmts: list[str] = []
     params: dict[str, Any] = {}
+    # Keep publication atomic without a statement and two bindings per passage.
+    batch: list[dict[str, Any]] = []
     for i, w in enumerate(writes):
+        if isinstance(w, Create) and w.id.table == "passage":
+            if not batch or len(batch) == 500:
+                batch = []
+                params[f"p{i}"] = batch
+                stmts.append(f"INSERT INTO passage $p{i} RETURN NONE")
+            batch.append({**w.content, "id": w.id})
+            continue
+        batch = []
         if isinstance(w, Create):
             params[f"i{i}"], params[f"c{i}"] = w.id, w.content
             stmts.append(f"CREATE $i{i} CONTENT $c{i}")
@@ -99,17 +108,23 @@ def compile_writes(writes: Sequence[Write]) -> tuple[list[str], dict[str, Any]]:
         elif isinstance(w, ErasePassages):
             params[f"d{i}"] = w.document
             of = f"document = $d{i}"
+            vectors = f"passage.document = $d{i}"
             if w.version is not None:
                 params[f"v{i}"] = w.version
                 of += f" AND version = $v{i}"
-            stmts += [_drop_passage_vectors(of), f"DELETE passage WHERE {of}"]
+                vectors += f" AND passage.version = $v{i}"
+            stmts += [_drop_passage_vectors(vectors), f"DELETE passage WHERE {of} RETURN NONE"]
         elif isinstance(w, PublishPassages):
             params[f"d{i}"], params[f"v{i}"] = w.document, w.version
             old = f"document = $d{i} AND current = true AND version != $v{i}"
             stmts += [
-                _drop_passage_vectors(old),
-                f"UPDATE passage SET current = false WHERE {old}",
-                f"UPDATE passage SET current = true WHERE document = $d{i} AND version = $v{i}",
+                _drop_passage_vectors(
+                    f"passage.document = $d{i} AND passage.current = true "
+                    f"AND passage.version != $v{i}"
+                ),
+                f"UPDATE passage SET current = false WHERE {old} RETURN NONE",
+                f"UPDATE passage SET current = true WHERE document = $d{i} "
+                f"AND version = $v{i} RETURN NONE",
             ]
         elif isinstance(w, Relate):
             spec = registry.tables.get(w.edge)
@@ -349,9 +364,12 @@ class SurrealStore:
                 "vector": list(vector),
                 "created_at": now,
             }
-            # only while the passage is still searched: it may have been erased meanwhile
-            params[f"p{i}"] = passage.id
-            statements.append(f"IF $p{i}.current {{ UPSERT $id{i} CONTENT $c{i} }}")
+            # A reparse can reuse this ID while an embedding request is in flight.
+            params[f"p{i}"], params[f"text{i}"] = passage.id, passage.search_text
+            statements.append(
+                f"IF $p{i}.current AND $p{i}.search_text = $text{i} "
+                f"{{ UPSERT $id{i} CONTENT $c{i} }}"
+            )
         await self.db.run_atomic(statements, params)
 
     async def define_space(self, space: str, dimension: int) -> None:
@@ -409,6 +427,8 @@ class SurrealStore:
         self,
         owners: Sequence[RecordId],
         *,
+        fact_subject: RecordId | None = None,
+        fact_predicates: Sequence[str] = (),
         kinds: Sequence[str] = (),
         anchors: Sequence[str] | None = None,
         unanchored: bool = False,
@@ -437,6 +457,12 @@ class SurrealStore:
             sql += " AND kind IN $kinds"
             params["kinds"] = list(kinds)
         sql += _reference_clause(reference)
+        if fact_subject is not None:
+            sql += " AND kind = 'fact' AND rev.subject = $subject"
+            params["subject"] = fact_subject
+            if fact_predicates:
+                sql += " AND rev.predicate IN $predicates"
+                params["predicates"] = list(fact_predicates)
         if expires_before is not None:
             sql += " AND expires_at != NONE AND expires_at < $expires_before"
             params["expires_before"] = expires_before
@@ -543,6 +569,20 @@ class SurrealStore:
             )
         )[0]
         return [decode(r)["id"] for r in rows]
+
+    async def recent_turns(
+        self, owner: RecordId, actor: RecordId, session: str
+    ) -> list[RecallTrace]:
+        """Last two actual recalls, so tied timestamps can be detected."""
+        rows = (
+            await self.db.query(
+                "SELECT * FROM recall_trace WHERE owner = $owner AND actor = $actor "
+                "AND session = $sid AND path = 'recall' AND request.preview != true "
+                "ORDER BY created_at DESC LIMIT 2",
+                {"owner": owner, "actor": actor, "sid": session},
+            )
+        )[0]
+        return [RecallTrace.model_validate(decode(row)) for row in rows]
 
     async def uncited_traces(self, before: datetime, limit: int) -> list[RecordId]:
         rows = (

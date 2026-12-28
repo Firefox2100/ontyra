@@ -254,3 +254,30 @@ test('only the proposals tool carries a presentation hint, and it never invents 
   assert.deepEqual(meta.proposals, [{ id: 'proposal:01a', status: 'pending', note: 'why', ops: 2, version: 3 }])
   assert.deepEqual(tool.meta(undefined), { card: 'ontyra-proposals', proposals: [] })
 })
+test('fact lookup exposes resolution on silent packs without duplicating the entire response', () => {
+  const tool = TOOLS.find(t => t.name === 'ontyra_recall')
+  const fact_resolution = { action: 'clarify_subject', question: 'Which site?' }
+  assert.deepEqual(JSON.parse(tool.render({ silent: true, rendered: '', fact_resolution, trace: 'x' })),
+    { rendered: '', fact_resolution })
+  assert.equal(tool.request({ infer_facts: 'excerpt' }, {}).body.infer_facts, 'excerpt')
+  const tracked = tool.request({ infer_facts: 'full', subject_tracking: 'continue' }, { session: 'site-chat' }).body
+  assert.equal(tracked.subject_tracking, 'continue')
+  assert.equal(tracked.context.session, 'site-chat')
+  const fact_lookup = { subject: 'concept:site', predicates: ['code'], single_value: true }
+  assert.deepEqual(tool.request({ fact_lookup }, {}).body.fact_lookup, fact_lookup)
+  assert.equal(tool.render({ rendered: 'plain' }), 'plain')
+})
+
+test('fact values are scoped to indexed delivered evidence and keep their revision', () => {
+  const tool = TOOLS.find(t => t.name === 'ontyra_recall')
+  const fact_resolution = { action: 'resolve_conflict', evidence: { owner: ['r1'] }, conflicts: ['limit'] }
+  const item = { kind: 'fact', revision: 'r1', text: 'owner: Lee', detail: { predicate: 'owner', object: 'Lee' } }
+  const result = JSON.parse(tool.render({
+    rendered: 'owner: Lee (unvetted)', fact_resolution,
+    context: [item, { ...item, revision: 'r2' },
+      { ...item, detail: { predicate: 'owner', object: 'absent' } },
+      { ...item, detail: { predicate: 'limit', object: 'Lee' } }],
+  }))
+  assert.deepEqual(result.fact_values, [{ predicate: 'owner', value: 'Lee', revision: 'r1' }])
+  assert.equal(result.rendered, 'owner: Lee (unvetted)')
+})

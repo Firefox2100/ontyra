@@ -30,6 +30,8 @@ Ontyra. Read them as supporting evidence, not as a measurement of Ontyra.
 | [Trust comes from provenance](./trust-from-provenance.md) | Who wrote it and what it cites decide trust, never how confidently it is phrased. |
 | [Lifecycle metadata on every memory](./lifecycle-metadata.md) | Validity, expiry and supersession are first-class fields. |
 | [Hybrid retrieval](./hybrid-retrieval.md) | Lexical and dense signals are fused; neither alone. |
+| [When to retrieve a fact by name](./fact-retrieval.md) | Why exact lookups, source excerpts and per-field conflict handling are opt-in. |
+| [When to ask for clarification](./conversational-context.md) | A reliable field match can still refer to the wrong subject. |
 | [Recall is small and may stay silent](./lean-recall.md) | A budgeted slice beats the full history; below threshold, say nothing. |
 | [Duplicates are reported, not merged](./duplicates-reported-not-merged.md) | The daemon never merges memories by similarity. |
 | [Measuring a change](./measuring-changes.md) | Find the stage where memory was lost; report changes with an interval, not one number. |

@@ -23,3 +23,13 @@ Then connect an agent: `integrations/claude-code` (Claude Code plugin), `integra
 (Codex plugin) or `integrations/dsh` (DeepSeek Harness plugin). To load documents as sourced
 knowledge, use the ingestion client in `integrations/ingest`. Full guides, in English and Chinese,
 are in `docs/` (`cd docs && pnpm install && pnpm start`).
+
+## Choosing a recall request
+
+Use ordinary recall for open questions. For a specific fact, use
+[`fact_lookup` or `infer_facts`](docs/docs/guides/knowledge.md#looking-up-specific-facts).
+Agents can [follow a subject across turns](docs/docs/guides/knowledge.md#following-a-subject-across-turns)
+within a session. Check `fact_resolution` even on a silent response.
+
+When upgrading to 1.3, review [embedding limits and index preparation](docs/docs/guides/embeddings.md#limiting-embedding-inputs)
+and [document backups](docs/docs/guides/documents.md#backup).

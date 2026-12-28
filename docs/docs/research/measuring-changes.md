@@ -88,3 +88,5 @@ of a later one.
   must-follow cases.
 - **Traces can say why.** If recall traces come to record why each candidate was dropped, the
   benchmark should read that rather than infer the stage.
+
+[Reproduce the conversational recall test](../guides/canard.md) to compare paired gains, losses and unsupported lookups.

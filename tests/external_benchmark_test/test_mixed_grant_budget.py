@@ -13,8 +13,13 @@ from benchmark_test.conftest import Clock
 from evaluation_test.framework.llm import Reply
 from evaluation_test.framework.results import ResultCheckpoint
 from evaluation_test.framework.score import extract_json
-from external_benchmark_test.test_external_agents import SYSTEM
-from external_benchmark_test.test_grant_holdout import account, fixed_evidence, probe_recall
+from external_benchmark_test.agent_evidence import SYSTEM
+from external_benchmark_test.test_grant_holdout import (
+    account,
+    account_caller,
+    fixed_evidence,
+    probe_recall,
+)
 from ontyra.app import Application
 from ontyra.calibration.models import MemorySpec, World
 from ontyra.calibration.world import populate
@@ -227,6 +232,7 @@ async def test_mixed_grant_budget(world_app, profile, bench, external_chat, monk
         app = Application.from_database(base.db, settings, now=Clock())
         await app.auth.bootstrap()
         reader = await account(app, "reader", "agent")
+        accepter = await account_caller(app, "reader", "human", "bench-accept")
         partner = await account(app, "partner", "human")
         owned_ids = {
             key: RecordId.parse(rid)
@@ -261,7 +267,7 @@ async def test_mixed_grant_budget(world_app, profile, bench, external_chat, monk
                 if phase == "active":
                     await app.memory.sharing.grant(partner, rid, "reader")
                     offered = await app.memory.sharing.get(reader, rid)
-                    await app.memory.sharing.accept(reader, rid, offered.revision)
+                    await app.memory.sharing.accept(accepter, rid, offered.revision)
                 else:
                     await app.memory.sharing.revoke(partner, rid, "reader")
             denied = {never} if phase == "active" else set(donor_ids.values())

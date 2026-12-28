@@ -84,7 +84,8 @@ variables. Verified on server `v4.1.5` with a folder backend and with S3 (Seawee
 write is limited to 120 MiB, and to 4 MiB if the daemon connects over `http://`.
 
 **The database export does not include file contents.** With a folder bucket the scheduled backup
-copies the files beside each export; with S3, back up the object store itself.
+copies the files beside each export and checks that the copy contains every owner and digest
+pair in the exported catalogue before publishing it. With S3, back up the object store itself.
 
 ## Worker authority
 
@@ -104,7 +105,9 @@ All are done.
 2. **Catalogue.** Upload, versions, download, delete, quotas, file backup, migration. Uploads have
    their own size limit (the general request limit is 2 MiB).
 3. **Parse and retrieve.** Jobs, worker, passages, indexing, cited `consult` and `search`. Retries
-   are idempotent by version and configuration; abandoned uploads are cleaned up.
+   are idempotent by version and configuration. Reparsing replaces passages and moves the job
+   forward in one database transaction. The daemon journals unreferenced uploads and deletions
+   and retries cleanup after a backend failure or restart.
 4. **Extract.** Server and client runners. `ontyra-ingest` uploads, with optional extraction.
 5. **Access checks.** A second account tries every read path. Eligibility applies before text
    reaches a model. Deleting a document erases its bytes, passages and index entries, and opens a

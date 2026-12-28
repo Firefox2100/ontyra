@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from evaluation_test.framework.score import extract_json
 
 RUBRIC_PATH = Path(__file__).with_name("longmemeval_preference_rubrics.json")
+PREFERENCE_EXTENSION = RUBRIC_PATH.with_name("longmemeval_preference_extension.json")
 PROMPT_VERSION = "structured-preference-v2"
 SCORER_VERSION = "preference-attributes-v2"
 _ACTION_BOUNDARY = re.compile(

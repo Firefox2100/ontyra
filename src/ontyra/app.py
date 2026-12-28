@@ -364,6 +364,16 @@ class Application:
                 ", ".join(m.revision for m in ran),
             )
 
+    async def open_files(self) -> None:
+        backend = self.settings.blobs.backend
+        self.documents.blobs = await open_blob_store(
+            self.db,
+            backend=backend.get_secret_value() if backend else None,
+            directory=self.settings.blobs.dir,
+        )
+        if self.backups is not None:
+            _back_up_files(self.backups, self.db, self.settings, self.documents.blobs)
+
     async def _export_before_upgrade(self, status: Status) -> None:
         if self.backups is None:
             log.warning(
@@ -373,6 +383,13 @@ class Application:
                 status.head,
             )
             return
+        backend = self.settings.blobs.backend
+        if (
+            backend
+            and backend.get_secret_value().startswith("file:")
+            and "document_version" in (await self.db.info_db()).get("tables", {})
+        ):
+            await self.open_files()
         stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         name = f"upgrade-{status.current or 'unversioned'}-to-{status.head}-{stamp}.surql"
         path = await self.backups.export_named(name)
@@ -444,7 +461,12 @@ def _back_up_files(
     async def prune() -> None:
         await asyncio.to_thread(blob_backup.prune, directory)
 
-    backups.copy_files, backups.prune_files = copy, prune
+    async def verify(text: str) -> None:
+        await blob_backup.verify_export(text, directory)
+
+    backups.copy_files = copy
+    backups.verify_files = verify
+    backups.prune_files = prune
 
 
 async def create_application(
@@ -460,25 +482,34 @@ async def create_application(
         timeout=settings.db.timeout,
     )
     app = Application.from_database(db, settings, now=now)
-    if apply_schema:
-        await app.migrate(settings.db.migrate)
-    backend = settings.blobs.backend
-    app.documents.blobs = await open_blob_store(
-        db,
-        backend=backend.get_secret_value() if backend else None,
-        directory=settings.blobs.dir,
-    )
-    if app.backups is not None:
-        _back_up_files(app.backups, db, settings, app.documents.blobs)
-    await app.actors.ensure_owner()
-    await app.auth.bootstrap()
+    try:
+        if apply_schema:
+            await app.migrate(settings.db.migrate)
+        if app.documents.blobs is None:
+            await app.open_files()
+        await app.actors.ensure_owner()
+        await app.auth.bootstrap()
+    except BaseException:
+        await app.close()
+        raise
     return app
+
+
+async def _retry_document_cleanup(documents: DocumentService) -> None:
+    while True:
+        try:
+            await documents.retry_blob_cleanup()
+        except Exception:
+            log.warning("document cleanup scan failed", exc_info=True)
+        await asyncio.sleep(300)
 
 
 @asynccontextmanager
 async def open_application(settings: Settings) -> AsyncGenerator[Application]:
     application = await create_application(settings)
     scheduled: list[asyncio.Task[Any]] = []
+    if application.documents.blobs is not None:
+        scheduled.append(asyncio.create_task(_retry_document_cleanup(application.documents)))
     if application.embedder is not None:  # a new embedding space fills while serving
         scheduled.append(asyncio.create_task(application.indexer.catch_up()))
     if settings.tasks.detect_every_hours > 0:

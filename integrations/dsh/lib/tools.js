@@ -93,6 +93,27 @@ function renderedText(value) {
   return JSON.stringify(value, null, 2)
 }
 
+/**
+ * Keep copied values tied to the same delivered revision as their caveats in rendered text.
+ * Skip long or implicit values. The full record remains available through get.
+ * @param {any} pack
+ */
+function factValues(pack) {
+  const evidence = pack.fact_resolution?.evidence
+  if (!evidence) return undefined
+  const values = []
+  for (const section of ['must_follow', 'applicable', 'context', 'knowledge', 'how_to', 'open_tasks']) {
+    for (const item of pack[section] ?? []) {
+      const { predicate, object } = item.detail ?? {}
+      if (item.kind !== 'fact' || typeof predicate !== 'string' || typeof object !== 'string'
+        || !object || object.length > 200 || !item.text?.includes(object)
+        || !Object.hasOwn(evidence, predicate) || !evidence[predicate].includes(item.revision)) continue
+      values.push({ predicate, value: object, revision: item.revision })
+    }
+  }
+  return values.length ? values : undefined
+}
+
 /** Default renderer: the JSON reply, which for these tools is already the answer. */
 function jsonText(value) {
   return JSON.stringify(value, null, 2)
@@ -107,11 +128,17 @@ export const TOOLS = [
     name: 'ontyra_recall',
     title: 'Recall memories',
     description:
-      'Memories relevant to a message in a context. Empty (`silent`) when nothing clears the '
+      'Check fact_resolution even on silent packs. Ask its question on ambiguity, '
+      + 'keep supported values, clarify unmatched phrases and withhold disputed fields. '
+      + 'Memories relevant to a message in a context. Empty (`silent`) when nothing clears the '
       + 'relevance bar. `rendered` is ready to read. Call before starting a task unless relevant '
-      + 'memory is already in your context. When the message depends on earlier turns, make `query` '
-      + 'standalone: name the subject instead of "it" or "that".',
+      + 'memory is already in your context. Prefer a standalone query. For fact follow-ups set '
+      + 'context.session and subject_tracking=continue on each turn. Use reset on a topic change '
+      + 'and check fact_resolution.subject_source.',
     parameters: {
+      subject_tracking: { type: 'string', description: 'For fact requests with a session, continue or reset the subject. Check subject_source before using the result.' },
+      infer_facts: { type: 'string', description: 'full or excerpt for named, single-valued facts. Check fact_resolution even when silent. Ask its question on ambiguity and withhold disputed fields.' },
+      fact_lookup: { type: 'json', description: 'Exact subject and predicates for a retry. Use single_value true for one value per field. Omit infer_facts when set.' },
       query: { type: 'string', description: 'The message, question or task to recall for' },
       context: { type: 'json', description: 'Where the agent is working; omit to use the observed environment' },
       budget_tokens: { type: 'integer', description: 'Token budget for the rendered pack' },
@@ -123,12 +150,20 @@ export const TOOLS = [
       body: {
         context: withContext(args, context),
         query: args.query ?? null,
+        ...(args.subject_tracking ? { subject_tracking: args.subject_tracking } : {}),
+        ...(args.infer_facts ? { infer_facts: args.infer_facts } : {}),
+        ...(args.fact_lookup ? { fact_lookup: args.fact_lookup } : {}),
         redeliver: args.redeliver ?? false,
         budget_tokens: args.budget_tokens ?? null,
         profile: 'compact',
       },
     }),
-    render: renderedText,
+    render(value) {
+      const pack = /** @type {{ fact_resolution?: unknown, rendered?: string }} */ (value)
+      return pack?.fact_resolution
+        ? jsonText({ fact_resolution: pack.fact_resolution, fact_values: factValues(pack), rendered: pack.rendered })
+        : renderedText(value)
+    },
   },
   {
     name: 'ontyra_check',

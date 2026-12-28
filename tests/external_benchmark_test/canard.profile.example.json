@@ -1,0 +1,23 @@
+[
+  {
+    "name": "localai-qwen3-8b-bge-kev",
+    "url": "http://127.0.0.1:8081/v1",
+    "model": "qwen3-embedding-8b",
+    "dim": 4096,
+    "query_prefix": "Instruct: Given a task or message from a developer, retrieve the stored notes that apply\nQuery:",
+    "reranker": {
+      "provider": "http",
+      "url": "http://127.0.0.1:8081/v1",
+      "model": "bge-reranker-v2-m3",
+      "timeout": 120.0,
+      "top_n": 30
+    },
+    "decision": {
+      "provider": "systemone",
+      "url": "http://127.0.0.1:8081/v1",
+      "model": "kev-9b",
+      "timeout": 120.0
+    },
+    "recall": {"engine": "fusion"}
+  }
+]

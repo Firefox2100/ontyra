@@ -53,9 +53,11 @@ Everything that applies at this location, without a question: use at session sta
 | `budget_tokens` | integer |  |  |
 | `context` | object |  | Where and in what circumstances the agent is working. All parts are optional. |
 | `decide` | boolean |  |  |
+| `fact_lookup` | object |  | Retrieve only these owned or global facts without model ranking. Incompatible with shared retrieval and briefing. |
 | `gate` | boolean |  |  |
 | `hints` | list of string |  |  |
 | `include_shared` | boolean |  | Merge owned and global recall with a locally ranked shared evidence list. |
+| `infer_facts` | `full` \| `excerpt` |  | Resolve a named concept and single-valued predicates from a question. |
 | `kinds` | list of `fact` \| `directive` \| `decision` \| `event` \| `procedure` \| `task` \| `lesson` |  |  |
 | `preview` | boolean |  |  |
 | `profile` | `compact` \| `rich` |  |  |
@@ -64,6 +66,7 @@ Everything that applies at this location, without a question: use at session sta
 | `seen` | list of string |  |  |
 | `session_first` | boolean |  | Pack the highest-ranked event from each cited session before repeats. |
 | `shared_only` | boolean |  | Retrieve explicitly shared revision text as evidence using local ranking. |
+| `subject_tracking` | `continue` \| `reset` |  | On fact recall with context.session, continue or reset the subject. |
 
 ### `check`
 
@@ -203,16 +206,18 @@ Propose an ontology change: `define` a concept, `relate` two, `add_alias`, `merg
 
 Profiles: lite, full
 
-Memories relevant to a message in a context. Empty (`silent`) when nothing clears the relevance bar. `rendered` is ready to read. Call before starting a task unless relevant memory is already in your context. When the message depends on earlier turns, make `query` standalone: name the subject instead of "it" or "that".
+Check fact_resolution even on silent packs. Ask its question on ambiguity, keep supported values, clarify unmatched phrases and withhold disputed fields. Memories relevant to a message in a context. Empty (`silent`) when nothing clears the relevance bar. `rendered` is ready to read. Call before starting a task unless relevant memory is already in your context. Prefer a standalone query. For fact follow-ups set context.session and subject_tracking=continue on each turn. Use reset on a topic change and check fact_resolution.subject_source.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `budget_tokens` | integer |  |  |
 | `context` | object |  | Where and in what circumstances the agent is working. All parts are optional. |
 | `decide` | boolean |  |  |
+| `fact_lookup` | object |  | Retrieve only these owned or global facts without model ranking. Incompatible with shared retrieval and briefing. |
 | `gate` | boolean |  |  |
 | `hints` | list of string |  |  |
 | `include_shared` | boolean |  | Merge owned and global recall with a locally ranked shared evidence list. |
+| `infer_facts` | `full` \| `excerpt` |  | Resolve a named concept and single-valued predicates from a question. |
 | `kinds` | list of `fact` \| `directive` \| `decision` \| `event` \| `procedure` \| `task` \| `lesson` |  |  |
 | `preview` | boolean |  |  |
 | `profile` | `compact` \| `rich` |  |  |
@@ -221,6 +226,7 @@ Memories relevant to a message in a context. Empty (`silent`) when nothing clear
 | `seen` | list of string |  |  |
 | `session_first` | boolean |  | Pack the highest-ranked event from each cited session before repeats. |
 | `shared_only` | boolean |  | Retrieve explicitly shared revision text as evidence using local ranking. |
+| `subject_tracking` | `continue` \| `reset` |  | On fact recall with context.session, continue or reset the subject. |
 
 ### `remember`
 

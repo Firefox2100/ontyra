@@ -77,6 +77,14 @@ class EmbeddingSettings(BaseModel):
     # documents. Applied by the `langchain` provider; the stored text is not changed.
     query_prefix: str = ""
     document_prefix: str = ""
+    max_context_tokens: int = Field(
+        default=4096,
+        ge=36,
+        description=(
+            "Embedding input limit including prefixes and 32 reserved tokens. "
+            "UTF-8 bytes bound text tokens."
+        ),
+    )
 
 
 class RerankSettings(BaseModel):

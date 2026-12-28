@@ -13,12 +13,12 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from evaluation_test.framework.llm import Chat
 from evaluation_test.framework.results import ResultCheckpoint
 from evaluation_test.framework.score import extract_json
+from external_benchmark_test.agent_evidence import SYSTEM
 from external_benchmark_test.preference_score import (
     SCORER_VERSION,
     parse_recommendation,
     score_preference,
 )
-from external_benchmark_test.test_external_agents import SYSTEM
 from external_benchmark_test.test_preference_prompt_arms import (
     ARMS,
     CITATION,

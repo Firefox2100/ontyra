@@ -195,3 +195,408 @@ async def test_a_receipt_points_to_the_next_step_only_when_it_changes_it(
     # a briefing carries none
     briefing = await world.recall.briefing(human, RecallRequest(context=ctx))
     assert briefing.receipt is None
+
+
+async def test_exact_fact_lookup(world: Application, human: Caller) -> None:
+    from ontyra.services.errors import InvalidRequestError
+
+    text = "Long log\nFrob has a value\nArchived notes"
+    target = await add(world, human, text, scope="contextual")
+    await add(world, human, "Other has a value", concept="other_module", scope="contextual")
+    await add(world, human, "Manual has a value", scope="reference")
+    req = RecallRequest.model_validate(
+        {
+            "fact_lookup": {
+                "subject": "concept:frob_module",
+                "predicates": ["has"],
+                "excerpt": True,
+            },
+            "preview": True,
+        }
+    )
+    pack = await world.recall.recall(human, req)
+    assert [item.memory for item in pack.items()] == [target]
+    item = pack.items()[0]
+    assert item.text == "Frob has a value"
+    assert text[item.detail["excerpt_start"] : item.detail["excerpt_end"]] == item.text
+    assert item.sources[0].uri in pack.rendered and str(item.revision) in pack.rendered
+    assert req.fact_lookup is not None
+    req.fact_lookup.excerpt = False
+    assert (await world.recall.recall(human, req)).items()[0].text == text
+    req.preview = False
+    req.seen = [str(item.revision)]
+    seen = await world.recall.recall(human, req)
+    assert not seen.items()
+    assert seen.fact_resolution and seen.fact_resolution.omitted == ["has"]
+    assert seen.fact_resolution.action == "retry"
+    assert not seen.fact_resolution.evidence
+    with pytest.raises(InvalidRequestError):
+        await world.recall.recall(human, req.model_copy(update={"include_shared": True}))
+    with pytest.raises(InvalidRequestError):
+        await world.recall.briefing(human, req)
+
+
+async def test_lookup_keeps_ambiguous_lines_and_respects_predicates(
+    world: Application, human: Caller
+) -> None:
+    text = "The unit has a value.\nThe previous unit has a different rating."
+    await add(world, human, text, scope="contextual")
+    request = RecallRequest.model_validate(
+        {
+            "fact_lookup": {
+                "subject": "concept:frob_module",
+                "predicates": ["other"],
+                "excerpt": True,
+            },
+            "preview": True,
+        }
+    )
+    assert not (await world.recall.recall(human, request)).items()
+    assert request.fact_lookup
+    request.fact_lookup.predicates = ["has", "has"]
+    pack = await world.recall.recall(human, request)
+    assert len(pack.items()) == 1
+    assert pack.items()[0].text == text
+    assert "excerpt" not in pack.items()[0].flags
+
+
+async def test_inferred_fact_lookup(world: Application, human: Caller) -> None:
+    await add(
+        world,
+        human,
+        "Frob has a value\n" + ("Inspection.\n" * 30) + "Review what it has",
+        scope="contextual",
+    )
+    await add(world, human, "Other has a value", concept="other_module", scope="contextual")
+    req = RecallRequest(infer_facts="excerpt", query="What has FROB-1?", preview=True)
+    pack = await world.recall.recall(human, req)
+    assert len(pack.items()) == 1
+    item = pack.items()[0]
+    assert item.text == "Frob has a value\n[…]\nReview what it has"
+    assert len(item.detail["excerpt_spans"]) == 2
+    assert pack.fact_resolution and pack.fact_resolution.action == "use_evidence"
+    assert pack.fact_resolution.predicates == ["has"]
+    assert pack.fact_resolution.evidence == {"has": [item.revision]}
+    for q, action in [
+        ("What has FROB-1 and Other module?", "clarify_subject"),
+        ("FROB-1 speed?", "clarify_fields"),
+        ("What has nobody?", "clarify_subject"),
+        ("What has FROB-1 Pro?", "clarify_subject"),
+        ("What has Frob module 42?", "clarify_subject"),
+        ("What has Northern Frob module?", "clarify_subject"),
+    ]:
+        empty = await world.recall.recall(human, req.model_copy(update={"query": q}))
+        assert empty.silent and not empty.items()
+        info = empty.fact_resolution
+        assert info and info.action == action and info.question
+        if action == "clarify_subject":
+            assert info.subject is None and not info.available_predicates
+        else:
+            assert str(info.subject) == "concept:frob_module"
+            assert info.available_predicates == ["has"]
+
+
+async def test_conflict_precedes_seen_and_budget(world: Application, human: Caller) -> None:
+    await add(world, human, "Frob has a value", scope="contextual")
+    req = RecallRequest(infer_facts="full", query="What has FROB-1?", preview=True)
+    first = (await world.recall.recall(human, req)).items()[0]
+    result = await world.memory.submit(
+        human,
+        ProposalRequest(
+            ops=[
+                AddMemory(
+                    kind="fact",
+                    ref="new",
+                    fields={
+                        "text": "Frob has another value",
+                        "subject": "concept:frob_module",
+                        "predicate": "has",
+                        "object": "another value",
+                        "scope": "contextual",
+                    },
+                )
+            ]
+        ),
+    )
+    assert result.status == "committed"
+    req.preview = False
+    req.seen = [str(first.revision)]
+    req.budget_tokens = 30
+    pack = await world.recall.recall(human, req)
+    assert not pack.items()
+    assert pack.fact_resolution and pack.fact_resolution.action == "resolve_conflict"
+    assert pack.fact_resolution.conflicts == ["has"] and pack.fact_resolution.question
+    assert not pack.fact_resolution.evidence
+    assert "another value" not in pack.fact_resolution.model_dump_json()
+    assert "Conflicting values" in pack.rendered
+    assert "another value" not in pack.rendered
+    multiple = RecallRequest.model_validate(
+        {"fact_lookup": {"subject": "concept:frob_module", "predicates": ["has"]}, "preview": True}
+    )
+    multi = await world.recall.recall(human, multiple)
+    assert len(multi.items()) == 2
+    assert multi.fact_resolution and multi.fact_resolution.evidence == {"has": multi.delivered}
+
+
+async def test_partial_fact_followup_preserves_ledger(world: Application, human: Caller) -> None:
+    await add(world, human, "Frob has a value", scope="contextual")
+    result = await world.memory.submit(
+        human,
+        ProposalRequest(
+            ops=[
+                AddMemory(
+                    kind="fact",
+                    ref="second",
+                    fields={
+                        "text": "Frob colour is green",
+                        "subject": "concept:frob_module",
+                        "predicate": "colour",
+                        "object": "green",
+                        "scope": "contextual",
+                    },
+                )
+            ]
+        ),
+    )
+    assert result.status == "committed"
+    first = await world.recall.recall(
+        human, RecallRequest(infer_facts="full", query="What has FROB-1 and what shade is it?")
+    )
+    assert first.fact_resolution and list(first.fact_resolution.evidence) == ["has"]
+    assert first.fact_resolution.action == "clarify_fields"
+    assert first.fact_resolution.unmatched == ["what shade is it"]
+    assert first.fact_resolution.available_predicates == ["colour"]
+    assert first.fact_resolution.question and "green" not in first.fact_resolution.model_dump_json()
+    # The user clarified the second field. Recheck exact values with the first revision seen.
+    followup = RecallRequest.model_validate(
+        {
+            "fact_lookup": {
+                "subject": first.fact_resolution.subject,
+                "predicates": ["has", "colour"],
+                "single_value": True,
+            },
+            "seen": [str(revision) for revision in first.delivered],
+        }
+    )
+    second = await world.recall.recall(human, followup)
+    assert second.fact_resolution and second.fact_resolution.omitted == ["has"]
+    assert second.fact_resolution.evidence == {"colour": second.delivered}
+    assert [i.detail["object"] for i in second.items()] == ["green"]
+
+
+async def test_tracking_switch_clear_preview_and_ledger(
+    world: Application, human: Caller, agent: Caller, clock
+) -> None:
+    from datetime import timedelta
+
+    from ontyra.services.errors import InvalidRequestError
+
+    a = await add(world, human, "Frob has a value", scope="contextual")
+    b = await add(world, human, "Other has a value", concept="other_module", scope="contextual")
+
+    async def turn(
+        q: str,
+        *,
+        session: str | None = "s",
+        workspace: str = "w",
+        caller: Caller = human,
+        **opts: Any,
+    ):
+        return await world.recall.recall(
+            caller,
+            RecallRequest(
+                query=q,
+                context=RecallContext(session=session, workspace=workspace),
+                infer_facts="excerpt",
+                subject_tracking=opts.pop("mode", "continue"),
+                **opts,
+            ),
+        )
+
+    with pytest.raises(InvalidRequestError):
+        await turn("What has FROB-1?", session=None)
+    first = await turn("What has FROB-1?")
+    assert first.fact_resolution and first.fact_resolution.subject_source == "explicit"
+    assert [i.memory for i in first.items()] == [a]
+
+    def resolution(pack):
+        assert pack.fact_resolution is not None
+        return pack.fact_resolution
+
+    for isolated in (
+        await turn("What has it?", session="elsewhere"),
+        await turn("What has it?", caller=agent),
+        await turn("What has it?", workspace="another", preview=True),
+    ):
+        assert isolated.silent and resolution(isolated).subject is None
+    preview = await turn("What has Other module?", preview=True)
+    assert resolution(preview).subject_source == "switched"
+    paraphrase = await turn("When did it open after it moved?")
+    assert resolution(paraphrase).subject_source == "continued"
+    assert resolution(paraphrase).action == "clarify_fields" and not paraphrase.items()
+    seen = await turn("What has it?")
+    assert resolution(seen).subject_source == "continued"
+    assert resolution(seen).omitted == ["has"]
+    assert [i.memory for i in (await turn("And what has it?", redeliver=True)).items()] == [a]
+    switched = await turn("What has Other module?")
+    assert resolution(switched).subject_source == "switched"
+    assert [i.memory for i in switched.items()] == [b]
+    assert [i.memory for i in (await turn("What has it?", redeliver=True)).items()] == [b]
+    back = await turn("Back to FROB-1, what has it?", redeliver=True)
+    assert resolution(back).subject_source == "switched"
+    assert [i.memory for i in back.items()] == [a]
+    plural = await turn("When did they start?", redeliver=True)
+    assert resolution(plural).subject_source == "continued"
+    for question in (
+        "What has FROB-1 and Other module?",
+        "What has Unknown Tower?",
+        "New topic, what has it?",
+        "What has it in Berlin?",
+        "What has he and she?",
+        "What did she do when he left?",
+        "What has it in common with Other module?",
+        "Was it replaced by Other module?",
+        "What has she received from Other module?",
+        "What has it replaced Other module with?",
+        "Did they build Other module?",
+        "How did they meet?",
+        "When did their partnership start?",
+    ):
+        await turn("What has FROB-1?")
+        cleared = await turn(question, redeliver=True)
+        assert resolution(cleared).subject_source == "cleared" and not cleared.items()
+        assert resolution(await turn("What has it?", redeliver=True)).action == "clarify_subject"
+    await turn("What has FROB-1?")
+    assert resolution(await turn("What has it?", mode="reset")).subject is None
+    await turn("What has FROB-1?")
+    clock.advance(timedelta(hours=1))
+    assert resolution(await turn("What has it?")).subject is None
+
+
+async def test_tracking_rechecks_live_facts(world: Application, human: Caller) -> None:
+    from ontyra.models.proposals import RetractMemory
+
+    mid = await add(world, human, "Frob has a value", scope="contextual")
+    req = RecallRequest(
+        context=RecallContext(session="change"),
+        query="What has FROB-1?",
+        infer_facts="full",
+        subject_tracking="continue",
+    )
+    await world.recall.recall(human, req)
+    await world.memory.submit(
+        human, ProposalRequest(ops=[RetractMemory(memory=mid, reason="withdrawn")])
+    )
+    follow = await world.recall.recall(
+        human, req.model_copy(update={"query": "What has it?", "redeliver": True})
+    )
+    assert not follow.items() and follow.notices
+    assert follow.fact_resolution and follow.fact_resolution.subject is None
+    assert not follow.fact_resolution.available_predicates
+
+
+async def test_joint_followup_needs_a_named_subject_even_with_a_matching_field(
+    world: Application, human: Caller
+) -> None:
+    result = await world.memory.submit(
+        human,
+        ProposalRequest(
+            ops=[
+                AddMemory(
+                    kind="fact",
+                    ref="joint",
+                    fields=dict(
+                        text="Frob partnership is active",
+                        subject="concept:frob_module",
+                        predicate="partnership",
+                        object="active",
+                        scope="contextual",
+                    ),
+                )
+            ]
+        ),
+    )
+    assert result.status == "committed"
+    request = RecallRequest(
+        context=RecallContext(session="partners"),
+        infer_facts="full",
+        subject_tracking="continue",
+        query="What is the partnership for FROB-1?",
+        redeliver=True,
+    )
+    named = await world.recall.recall(human, request)
+    assert [i.memory for i in named.items()] == [result.created["joint"]]
+    follow = await world.recall.recall(
+        human, request.model_copy(update={"query": "What is their partnership?"})
+    )
+    assert follow.fact_resolution and follow.fact_resolution.action == "clarify_subject"
+    assert not follow.items() and not follow.fact_resolution.available_predicates
+    assert follow.fact_resolution.subject is None
+    assert (await world.recall.recall(human, request)).items()
+
+
+async def test_competing_subject_without_visible_facts(world: Application, human: Caller) -> None:
+    await add(world, human, "Frob has a value", scope="contextual")
+    await world.ontology.define(human, ConceptDefinition(label="has", aliases=["contains"]))
+
+    async def ask(query: str):
+        return await world.recall.recall(
+            human,
+            RecallRequest(
+                query=query,
+                context=RecallContext(session="names"),
+                redeliver=True,
+                infer_facts="full",
+                subject_tracking="continue",
+            ),
+        )
+
+    for query in (
+        "What has FROB-1 or Other module?",
+        "What has FROB-1 and Other module?",
+        "What contains FROB-1 or Unknown Tower?",
+        "What contains Unknown Tower and FROB-1?",
+    ):
+        assert (await ask("What contains FROB-1?")).items()
+        for q in (query, "What has it?"):
+            pack = await ask(q)
+            info = pack.fact_resolution
+            assert info and info.action == "clarify_subject"
+            assert not pack.items() and info.subject is None and not info.available_predicates
+
+
+@pytest.mark.parametrize("mode", ["include_shared", "shared_only"])
+async def test_shared_turns_interrupt_focus_only_on_real_calls(
+    world: Application, human: Caller, mode: str
+) -> None:
+    await add(world, human, "Frob has a value", scope="contextual")
+    ctx = RecallContext(session=mode)
+
+    async def ask(query: str):
+        return await world.recall.recall(
+            human,
+            RecallRequest(
+                query=query,
+                context=ctx,
+                redeliver=True,
+                infer_facts="full",
+                subject_tracking="continue",
+            ),
+        )
+
+    assert (await ask("What has FROB-1?")).items()
+    req = RecallRequest(
+        query="Other module",
+        context=ctx,
+        shared_only=mode == "shared_only",
+        include_shared=mode == "include_shared",
+    )
+    for _ in range(9):
+        await world.recall.recall(human, req.model_copy(update={"preview": True}))
+    assert (await ask("What has it?")).items()
+    result = await world.recall.recall(human, req)
+    last = (await world.recall.store.recent_turns(human.owner, human.actor_id, mode))[0]
+    assert last.request == {mode: True} and "Other module" not in last.model_dump_json()
+    if req.shared_only:
+        assert result.trace is None and not last.items and not last.scoring
+    assert not (await ask("What has it?")).items()

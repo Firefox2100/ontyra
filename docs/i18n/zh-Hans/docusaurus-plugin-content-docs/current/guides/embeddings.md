@@ -16,6 +16,10 @@ export ONTYRA_EMBEDDING__DIMENSION=4096        # 模型的输出维度
 
 有些模型希望在查询前面加一段指令。`ONTYRA_EMBEDDING__QUERY_PREFIX` 用来设置它（对 Qwen3-Embedding：`Instruct: Given a task or message from a developer, retrieve the stored notes that apply\nQuery:`）。
 
+### 限制嵌入输入 {/* #limiting-embedding-inputs */}
+
+`ONTYRA_EMBEDDING__MAX_CONTEXT_TOKENS` 控制每条输入的上下文上限，默认值为 4096。对字节级分词器，适配器按 UTF-8 字节保守估算，计入前缀并预留 32 个词元。过长的输入分窗嵌入，按原文字节数加权求和并归一化。原文和出处偏移量保持不变。向量维度、证据预算和嵌入输入上限相互独立。首次升级到该策略或修改上限会改变嵌入空间，切换前应准备好新索引。
+
 ### 更换嵌入模型 {/* #changing-the-embedding-model */}
 
 不同模型生成的向量无法相互比较，因此每个模型（按名称、维度和文档前缀区分）都有自己的*嵌入空间*。记忆调取只检索当前配置模型的空间。更换模型不需要清空数据，有两种切换方式：

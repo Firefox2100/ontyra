@@ -19,7 +19,10 @@ class CheckRequest(Model):
 @router.post(
     "/recall",
     summary="Input-driven recall (path B)",
-    description="What is relevant to this message in this context. Returns an empty pack "
+    description="Check fact_resolution even on silent packs. Ask its question on ambiguity, "
+    "keep supported values, clarify unmatched phrases and withhold disputed fields. "
+    "For fact follow-ups set context.session and subject_tracking=continue on each turn. "
+    "Use reset on a topic change and check fact_resolution.subject_source. Returns an empty pack "
     "(`silent: true`) when nothing clears the relevance threshold; `rendered` is ready to inject.",
 )
 async def recall(

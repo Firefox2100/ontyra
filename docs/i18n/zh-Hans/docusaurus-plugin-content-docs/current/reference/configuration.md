@@ -56,6 +56,7 @@ title: 配置参考
 | `ONTYRA_EMBEDDING__KWARGS` | dict | `{}` |
 | `ONTYRA_EMBEDDING__QUERY_PREFIX` | str | empty |
 | `ONTYRA_EMBEDDING__DOCUMENT_PREFIX` | str | empty |
+| `ONTYRA_EMBEDDING__MAX_CONTEXT_TOKENS` | int | `4096` |
 
 ## rerank
 
@@ -226,6 +227,7 @@ title: 配置参考
 | `ONTYRA_RECALL__DECISION_MARGIN` | float | `0.15` |
 | `ONTYRA_RECALL__TRACE_CANDIDATES` | int | `30` |
 | `ONTYRA_RECALL__TRACE_RETENTION_DAYS` | int | `180` |
+| `ONTYRA_RECALL__SUBJECT_WINDOW_SECONDS` | int | `1800` |
 | `ONTYRA_RECALL__WORKSPACE_WINDOW` | int | `1800` |
 | `ONTYRA_RECALL__FILLER_GATE` | bool | `False` |
 | `ONTYRA_RECALL__FILLER_THRESHOLD` | float | `0.7` |

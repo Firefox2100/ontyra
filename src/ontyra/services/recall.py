@@ -17,10 +17,11 @@ from typing import Any, Literal
 
 from ontyra.models import RecordId, new_id
 from ontyra.models.core import Memory, RevState, Usage
-from ontyra.models.kinds import DirectiveRev, EventRev, ProcedureRev, RevisionBase, TaskRev
+from ontyra.models.kinds import DirectiveRev, EventRev, FactRev, ProcedureRev, RevisionBase, TaskRev
 from ontyra.models.recall import (
     Caution,
     CheckResult,
+    FactResolution,
     Notice,
     RecallContext,
     RecallItem,
@@ -35,6 +36,7 @@ from ontyra.ports import Create, Delete, Embedder, Hit, Reranker, Store, Update,
 from ontyra.services.anchors import AnchorService, Chain
 from ontyra.services.context import Caller
 from ontyra.services.errors import InvalidRequestError
+from ontyra.services.fact_lookup import excerpt_fact, resolve_fact_question
 from ontyra.services.indexing import doc_id
 from ontyra.services.knowledge import corroboration, read_age_days, source_factor
 from ontyra.services.memory_sharing import MemorySharing, merge_ranked
@@ -726,7 +728,11 @@ class RecallService:
                     session=request.context.session,
                     via=caller.via or None,
                     abstain=pack.abstain,
-                    request={"include_shared": True}
+                    request=(
+                        {"include_shared": True, "preview": True}
+                        if request.preview
+                        else {"include_shared": True}
+                    )
                     if request.include_shared
                     else request.model_dump(mode="json"),
                     items=[i.model_dump(mode="json", exclude={"detail"}) for i in items],
@@ -741,7 +747,7 @@ class RecallService:
             # A preview is a question: counting it as a use, or writing it into the session's
             # delivery ledger, would make the next real recall stay silent about what the person
             # was only looking at.
-            if request.preview:
+            if request.preview or request.include_shared:
                 continue
             uid = RecordId("usage", i.memory.id)
             prev = usages.get(uid)
@@ -840,11 +846,158 @@ class RecallService:
             out.append("get(<memory id>, expand=...) shows evidence, links and history")
         return out
 
+    async def _previous_subject(self, caller: Caller, request: RecallRequest) -> RecordId | None:
+        """Use only the latest actual turn. Never search past an intervening topic."""
+        if request.subject_tracking != "continue" or not self.cfg.subject_window_seconds:
+            return None
+        assert request.context.session
+        recent = await self.store.recent_turns(
+            caller.owner, caller.actor_id, request.context.session
+        )
+        if not recent:
+            return None
+        last = recent[0]
+        if (
+            (len(recent) > 1 and recent[1].created_at == last.created_at)
+            or not timedelta(0)
+            <= self.now() - last.created_at
+            <= timedelta(seconds=self.cfg.subject_window_seconds)
+            or last.request.get("context", {}).get("workspace") != request.context.workspace
+        ):
+            return None
+        subject = (last.scoring or {}).get("fact_subject")
+        if not isinstance(subject, str) or not subject.startswith("concept:"):
+            return None
+        return RecordId.parse(subject)
+
+    async def _lookup_facts(self, caller: Caller, request: RecallRequest) -> RecallPack:
+        lookup = request.fact_lookup
+        if request.subject_tracking and (
+            not (request.context.session or "").strip() or not (lookup or request.infer_facts)
+        ):
+            raise InvalidRequestError("subject_tracking requires a session and a fact request")
+        if lookup and request.infer_facts:
+            raise InvalidRequestError("choose fact_lookup or infer_facts")
+        if (
+            request.shared_only
+            or request.include_shared
+            or (request.kinds and set(request.kinds) != {"fact"})
+        ):
+            raise InvalidRequestError("fact_lookup requires owned or global facts only")
+        ctx = await self.resolve_context(request.context)
+        owners = caller.visible_owners()
+        previous = await self._previous_subject(caller, request)
+        continued = False
+        partial: FactResolution | None = None
+        if lookup is None:
+            query = request.query or ""
+            mentions = ctx.ontology.mentions(query)
+            if len({m.concept for m in mentions}) > 20:
+                raise InvalidRequestError("too many concepts for fact lookup")
+            subjects: dict[RecordId, set[str]] = {}
+            named = list(dict.fromkeys(m.concept for m in mentions))
+            candidates_to_check = named.copy()
+            if previous and previous not in named:
+                concept = ctx.ontology.concepts.get(previous)
+                if concept and concept.status == "active":
+                    candidates_to_check.append(previous)
+            for subject in candidates_to_check:
+                if subject not in named:
+                    if subjects:
+                        break
+                    continued = True
+                docs = await self.store.docs(
+                    owners, fact_subject=subject, reference=False, limit=self.cfg.overfetch + 1
+                )
+                if continued and len(docs) > self.cfg.overfetch:
+                    break
+                if len(docs) > self.cfg.overfetch:
+                    raise InvalidRequestError("too many facts for inference, specify fact_lookup")
+                candidates = await self.hydrate(
+                    {d.rev: Candidate(d.rev, doc=d) for d in docs}, ctx, owners=owners, topics=query
+                )
+                fields = {
+                    c.revision.predicate
+                    for c in candidates
+                    if isinstance(c.revision, FactRev) and c.revision.subject == subject
+                }
+                if fields:
+                    subjects[subject] = fields
+            resolved = resolve_fact_question(
+                query,
+                ctx.ontology,
+                mentions,
+                subjects,
+                continued=continued,
+                excerpt=request.infer_facts == "excerpt",
+            )
+            if isinstance(resolved, FactResolution):
+                return await self._finish(
+                    caller,
+                    request,
+                    "recall",
+                    [],
+                    [Caution(message=resolved.question or "Clarify this lookup.")],
+                    ctx,
+                    [],
+                    guidance=resolved,
+                    previous_subject=previous,
+                    continued=continued,
+                )
+            lookup, partial = resolved
+            request = request.model_copy(update={"fact_lookup": lookup, "infer_facts": None})
+        predicates = list(dict.fromkeys(lookup.predicates))
+        docs = await self.store.docs(
+            owners,
+            fact_subject=lookup.subject,
+            fact_predicates=predicates,
+            reference=False,
+            limit=self.cfg.overfetch + 1,
+        )
+        if len(docs) > self.cfg.overfetch:
+            raise InvalidRequestError("too many facts for this lookup, narrow the predicates")
+        visible = await self.hydrate(
+            {d.rev: Candidate(d.rev, doc=d) for d in docs},
+            ctx,
+            owners=owners,
+            topics=request.query or "",
+        )
+        groups: dict[str, list[Candidate]] = {p: [] for p in predicates}
+        for candidate in visible:
+            rev = candidate.revision
+            if (
+                isinstance(rev, FactRev)
+                and rev.subject == lookup.subject
+                and rev.predicate in groups
+            ):
+                candidate.why.append("exact subject and predicate")
+                candidate.relevance = candidate.score = 1.0
+                groups[rev.predicate].append(candidate)
+        # Give each requested field a turn before filling with alternate records.
+        ordered = [
+            group[i] for i in range(len(visible)) for group in groups.values() if i < len(group)
+        ]
+        return await self._finish(
+            caller,
+            request,
+            "recall",
+            ordered,
+            [],
+            ctx,
+            [],
+            saw_candidates=bool(docs),
+            guidance=partial,
+            previous_subject=previous,
+            continued=continued,
+        )
+
     # ---- public operations -----------------------------------------------------------------
 
     async def recall(self, caller: Caller, request: RecallRequest) -> RecallPack:
         """Path B: what is relevant to this message, in this context. Silent when nothing
         clears the relevance threshold."""
+        if request.fact_lookup is not None or request.infer_facts or request.subject_tracking:
+            return await self._lookup_facts(caller, request)
         if request.shared_only:
             return await self.recall_shared(caller, request)
         ctx = await self.resolve_context(request.context)
@@ -924,6 +1077,21 @@ class RecallService:
     async def recall_shared(self, caller: Caller, request: RecallRequest) -> RecallPack:
         if request.include_shared:
             raise InvalidRequestError("choose either shared_only or include_shared")
+        session = request.context.session
+        if session and not request.preview and self.cfg.subject_window_seconds:
+            recent = await self.store.recent_turns(caller.owner, caller.actor_id, session)
+            if recent and (recent[0].scoring or {}).get("fact_subject"):
+                # End an active conversation without logging the query or any grant data.
+                marker = RecallTrace(
+                    owner=caller.owner,
+                    actor=caller.actor_id,
+                    session=session,
+                    path="recall",
+                    request={"shared_only": True},
+                    items=[],
+                    created_at=self.now(),
+                )
+                await self.store.apply([Create.of(RecordId("recall_trace", new_id()), marker)])
         items, matched = await self._shared_items(caller, request)
         pack = build_pack(
             "recall",
@@ -1003,6 +1171,8 @@ class RecallService:
     ) -> RecallPack:
         """Path C: what applies here, with no question. Complete for directives that are in
         scope: unanchored ones that are about something else are left out."""
+        if request.fact_lookup is not None or request.infer_facts or request.subject_tracking:
+            raise InvalidRequestError("fact_lookup is only supported on recall")
         if request.shared_only or request.include_shared:
             raise InvalidRequestError("shared retrieval is supported on recall and search")
         ctx, keep = await self.briefing_candidates(caller, request, topics)
@@ -1066,9 +1236,40 @@ class RecallService:
         *,
         saw_candidates: bool = False,
         inapplicable: bool = False,
+        guidance: FactResolution | None = None,
+        previous_subject: RecordId | None = None,
+        continued: bool = False,
     ) -> RecallPack:
         kept, cautions, d1 = await self.precedence(ranked)
-        kept, d2 = self.collapse(kept)
+        conflicts: set[str] = set()
+        available: set[str] = (
+            {c.revision.predicate for c in kept if isinstance(c.revision, FactRev)}
+            if request.fact_lookup
+            else set()
+        )
+        d2: list[dict[str, Any]] = []
+        if request.fact_lookup is None:
+            kept, d2 = self.collapse(kept)
+        elif request.fact_lookup.single_value:
+            values: dict[str, set[str | RecordId]] = {}
+            for candidate in kept:
+                if isinstance(candidate.revision, FactRev):
+                    fact = candidate.revision
+                    values.setdefault(fact.predicate, set()).add(fact.object)
+            conflicts = {field for field, objects in values.items() if len(objects) > 1}
+            if conflicts:
+                kept = [
+                    c
+                    for c in kept
+                    if isinstance(c.revision, FactRev) and c.revision.predicate not in conflicts
+                ]
+                for predicate in sorted(conflicts):
+                    extra_cautions.append(
+                        Caution(
+                            message=f"Conflicting values for {predicate}. "
+                            "Leave this field unresolved."
+                        )
+                    )
         kept, notices, d3 = await self._ledger(
             caller,
             request.context.session,
@@ -1087,6 +1288,9 @@ class RecallService:
             else self.cfg.default_budget_tokens
         )
         items = [self._item(c, with_lane_why=path != "briefing") for c in kept]
+        if request.fact_lookup and request.fact_lookup.excerpt:
+            for item in items:
+                excerpt_fact(item)
         shown = {i.memory for i in items}
         cautions = [c for c in cautions if c.memory in shown or c.memory is None]
         cautions += extra_cautions
@@ -1106,7 +1310,9 @@ class RecallService:
                 budget_tokens=budget,
                 profile=request.profile,
                 cautions=cautions,
-                knowledge_budget_tokens=self.cfg.knowledge_budget_tokens,
+                knowledge_budget_tokens=0
+                if request.fact_lookup
+                else self.cfg.knowledge_budget_tokens,
                 skip_oversized_evidence=self.cfg.skip_oversized_evidence,
                 selective_evidence_backfill=self.cfg.selective_evidence_backfill,
                 event_dates=self.cfg.render_event_dates,
@@ -1120,6 +1326,51 @@ class RecallService:
             return result
 
         pack = assemble(items)
+        pack.fact_resolution = guidance
+        if lookup := request.fact_lookup:
+            predicates = list(dict.fromkeys(lookup.predicates))
+            shown_fields: dict[str, list[RecordId]] = {}
+            for item in pack.items():
+                field = item.detail.get("predicate")
+                if isinstance(field, str) and field in predicates:
+                    shown_fields.setdefault(field, []).append(item.revision)
+            resolution = FactResolution(
+                action="clarify_fields" if guidance else "use_evidence",
+                unmatched=guidance.unmatched if guidance else [],
+                available_predicates=guidance.available_predicates if guidance else [],
+                question=guidance.question if guidance else None,
+                subject=lookup.subject,
+                predicates=predicates,
+                evidence=shown_fields,
+                conflicts=[p for p in predicates if p in conflicts],
+                missing=[p for p in predicates if p not in available],
+                omitted=[
+                    p for p in predicates if p in available - conflicts and p not in shown_fields
+                ],
+            )
+            if conflicts:
+                resolution.action = "resolve_conflict"
+                resolution.question = (
+                    "Which source or current value should I use for the disputed fields?"
+                )
+            elif resolution.omitted:
+                resolution.action = "retry"
+            elif not shown_fields:
+                resolution.action = "no_match"
+            pack.fact_resolution = resolution
+        if request.subject_tracking and (info := pack.fact_resolution):
+            if info.subject is None or info.action == "no_match" or info.subject.table != "concept":
+                info.subject_source = "cleared"
+            else:
+                info.subject_source = (
+                    "continued"
+                    if continued
+                    else "switched"
+                    if previous_subject and previous_subject != info.subject
+                    else "explicit"
+                )
+                if not request.preview:
+                    scoring = {"fact_subject": str(info.subject)}
         if pack.silent:
             # Name the silence, so a client can tell "nothing matches" from "nothing applies
             # here" from "you already have it" — the third is not a failure, the first two are.
@@ -1136,17 +1387,12 @@ class RecallService:
                 pack.abstain = "no_match"
             else:
                 pack.abstain = "not_applicable_here"
-        if path == "recall":
+        if path == "recall" and request.fact_lookup is None and not request.infer_facts:
             pack.receipt = await self._receipt(caller, request, pack, ctx)
         pack.affordances = self._affordances(pack)
         pack.rendered = render_pack(pack, request.profile, event_dates=self.cfg.render_event_dates)
         pack.tokens = estimate_tokens(pack.rendered) if pack.rendered else 0
-        trace_request = (
-            request.model_copy(update={"preview": True}) if request.include_shared else request
-        )
-        await self._record(
-            caller, pack, trace_request, path, [*dropped, *d1, *d2, *d3], ctx, scoring
-        )
+        await self._record(caller, pack, request, path, [*dropped, *d1, *d2, *d3], ctx, scoring)
         if not request.include_shared:
             return pack
 

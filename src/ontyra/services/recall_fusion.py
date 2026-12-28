@@ -379,6 +379,8 @@ class FusionRecallService(RecallService):
             raw[c.rev].final = (1 - w) * raw[c.rev].fused
 
     async def recall(self, caller: Caller, request: RecallRequest) -> RecallPack:
+        if request.fact_lookup is not None or request.infer_facts or request.subject_tracking:
+            return await self._lookup_facts(caller, request)
         if request.shared_only:
             return await self.recall_shared(caller, request)
         ctx = await self.resolve_context(request.context)

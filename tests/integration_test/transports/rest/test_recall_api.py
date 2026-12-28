@@ -263,3 +263,17 @@ async def test_a_caller_may_say_how_it_was_called(client: httpx.AsyncClient) -> 
     unknown = {**AGENT, "X-Ontyra-Via": "telepathy"}
     bad = await client.post("/v1/recall", json={"query": "pull", "context": ctx}, headers=unknown)
     assert bad.status_code == 422
+
+
+async def test_silent_clarification(client: httpx.AsyncClient) -> None:
+    response = await client.post(
+        "/v1/recall",
+        json={"query": "Where is the hatch on Zorion?", "infer_facts": "excerpt"},
+        headers=AGENT,
+    )
+    assert response.status_code == 200
+    pack = response.json()
+    assert pack["silent"]
+    info = pack["fact_resolution"]
+    assert info["action"] == "clarify_subject"
+    assert info["question"] and not info["available_predicates"]

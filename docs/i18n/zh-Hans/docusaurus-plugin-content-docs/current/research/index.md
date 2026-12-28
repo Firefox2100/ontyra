@@ -21,6 +21,8 @@ sidebar_position: 1
 | [信任来自出处](./trust-from-provenance.md) | 由谁写、引用了什么决定信任，绝不取决于措辞多笃定。 |
 | [每条记忆都带生命周期元数据](./lifecycle-metadata.md) | 有效期、过期和取代是一等字段。 |
 | [混合检索](./hybrid-retrieval.md) | 词法与稠密信号融合，不单用其一。 |
+| [何时按名称查找事实](./fact-retrieval.md) | 精确匹配、来源摘录和按字段处理冲突的依据。 |
+| [何时需要追问](./conversational-context.md) | 区分主体和属性，检查上下文是否足以支持一次查找。 |
 | [召回要小，也可以沉默](./lean-recall.md) | 有预算的片段胜过完整历史；低于阈值就什么都不说。 |
 | [重复只报告，不合并](./duplicates-reported-not-merged.md) | 守护进程绝不凭相似度合并记忆。 |
 | [如何衡量一项改动](./measuring-changes.md) | 找出记忆丢在哪个阶段；用区间而不是一个数字报告改动。 |

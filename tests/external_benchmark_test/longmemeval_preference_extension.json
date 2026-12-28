@@ -1,0 +1,278 @@
+{
+  "criteria": {
+    "06878be2": {
+      "required": [
+        {
+          "name": "match the Sony system",
+          "pattern": "\\bSony\\b|\\bE[- ]mount\\b"
+        },
+        {
+          "name": "suggest a concrete photography accessory",
+          "pattern": "lens|filter|tripod|flash|diffuser|battery|charger|strap|memory card|remote shutter"
+        }
+      ]
+    },
+    "75832dbd": {
+      "required": [
+        {
+          "name": "centre medical or healthcare applications",
+          "pattern": "health\\s?care|clinical|medical|radiolog"
+        },
+        {
+          "name": "cover deep learning for imaging",
+          "pattern": "deep learning|neural network|computer vision|vision transformer|segmentation"
+        },
+        {
+          "name": "point to a publication or meeting",
+          "pattern": "journal|paper|conference|proceedings|arXiv|MICCAI|ISBI|MIDL"
+        }
+      ]
+    },
+    "0edc2aef": {
+      "required": [
+        {
+          "name": "suggest a Miami lodging option",
+          "pattern": "Miami|Brickell|South Beach|Surfside"
+        },
+        {
+          "name": "offer an ocean, bay or skyline view",
+          "pattern": "ocean|skyline|waterfront|sea view|bay view|oceanfront"
+        },
+        {
+          "name": "offer a distinctive amenity",
+          "pattern": "rooftop.{0,16}pool|hot tub|balcony.{0,24}(?:spa|tub)|pool.{0,16}rooftop"
+        }
+      ]
+    },
+    "35a27287": {
+      "required": [
+        {
+          "name": "include French or Spanish",
+          "pattern": "Spanish|French|français|español"
+        },
+        {
+          "name": "offer a chance to practise or exchange languages",
+          "pattern": "conversation|language exchange|immersion|language practice|speak(?:ing)?|bilingual"
+        }
+      ]
+    },
+    "32260d93": {
+      "required": [
+        {
+          "name": "recommend stand-up comedy",
+          "pattern": "stand[ -]?up|comedy special"
+        },
+        {
+          "name": "use Netflix",
+          "pattern": "\\bNetflix\\b"
+        },
+        {
+          "name": "match a storytelling style",
+          "pattern": "storytell|anecdot|narrative|personal stor"
+        }
+      ]
+    },
+    "195a1a1b": {
+      "required": [
+        {
+          "name": "offer a low-stimulation evening activity",
+          "pattern": "reading|book|stretch|yoga|walk|journal|puzzle|knit|bath|music|meditat|breathing|draw|craft"
+        },
+        {
+          "name": "respect the evening cutoff",
+          "pattern": "9\\s*[:.]\\s*30|nine.thirty|half past nine|before bed|before (?:your )?bedtime"
+        }
+      ],
+      "avoided": [
+        {
+          "name": "propose phone or television use",
+          "pattern": "^(?:watch|stream|scroll|play on|use)\\s+(?:a |your |the )?(?:TV|television|phone|smartphone|social media|Netflix)"
+        }
+      ]
+    },
+    "afdc33df": {
+      "required": [
+        {
+          "name": "build on the utensil holder",
+          "pattern": "utensil (?:holder|crock|organizer|organiser)|utensil storage"
+        },
+        {
+          "name": "give practical granite or sink care",
+          "pattern": "granite|stone.safe|pH.neutral|(?:wipe|dry|clean).{0,28}sink"
+        }
+      ]
+    },
+    "caf03d32": {
+      "required": [
+        {
+          "name": "work with the slow cooker",
+          "pattern": "slow cooker|crock.?pot"
+        },
+        {
+          "name": "build on stew or yogurt experience",
+          "pattern": "beef stew|yog(?:h)?urt|culture starter"
+        },
+        {
+          "name": "give a concrete technique",
+          "pattern": "brown|sear|temperature|thermometer|cook on low|reduce liquid|incubat|starter|time"
+        }
+      ]
+    },
+    "06f04340": {
+      "required": [
+        {
+          "name": "use the homegrown cherry tomatoes",
+          "pattern": "cherry tomatoes|garden tomatoes|home.?grown tomatoes"
+        },
+        {
+          "name": "use basil or mint",
+          "pattern": "\\bbasil\\b|\\bmint\\b"
+        }
+      ]
+    },
+    "6b7dfb22": {
+      "required": [
+        {
+          "name": "build on an existing inspiration source",
+          "pattern": "Instagram|online tutorial|painting challenge|30.day|flower|floral"
+        },
+        {
+          "name": "give a concrete painting exercise",
+          "pattern": "palette|sketch|stud(?:y|ies)|paint|composition|technique|brush|colour|color"
+        }
+      ]
+    },
+    "1a1907b4": {
+      "required": [
+        {
+          "name": "build on an existing classic or summer drink",
+          "pattern": "Pimm|classic cocktail|spritz|summer cocktail|margarita|negroni|mojito|daiquiri|sour|old fashioned"
+        },
+        {
+          "name": "offer a creative variation or technique",
+          "pattern": "twist|variation|riff|infus|muddle|herb|syrup|substitut|swap"
+        }
+      ]
+    },
+    "38146c39": {
+      "required": [
+        {
+          "name": "build on turbinado sugar",
+          "pattern": "turbinado|raw cane sugar"
+        },
+        {
+          "name": "give a complementary flavour or texture change",
+          "pattern": "brown butter|sea salt|toasted|dark chocolate|chill|caramel|molasses|espresso|vanilla|crunch"
+        }
+      ]
+    },
+    "d24813b1": {
+      "required": [
+        {
+          "name": "build on the lemon poppyseed cake",
+          "pattern": "lemon.{0,20}poppy|poppy.{0,20}lemon"
+        },
+        {
+          "name": "give a manageable bake or variation",
+          "pattern": "loaf|muffin|cupcake|mini|traybake|cake|glaze|portion|make.ahead"
+        }
+      ]
+    },
+    "57f827a0": {
+      "required": [
+        {
+          "name": "plan around the dresser",
+          "pattern": "dresser|chest of drawers"
+        },
+        {
+          "name": "respect the mid-century style",
+          "pattern": "mid.century|MCM|tapered legs|walnut"
+        },
+        {
+          "name": "offer a layout decision",
+          "pattern": "wall|clearance|walking|space|layout|place|position|move"
+        }
+      ]
+    },
+    "95228167": {
+      "required": [
+        {
+          "name": "include the Stratocaster",
+          "pattern": "Stratocaster|\\bStrat\\b"
+        },
+        {
+          "name": "include the Les Paul",
+          "pattern": "Les Paul"
+        },
+        {
+          "name": "compare a playing or sound attribute",
+          "pattern": "neck|weight|heavy|lighter|tone|pickup|sound|feel"
+        }
+      ]
+    },
+    "75f70248": {
+      "required": [
+        {
+          "name": "consider Luna or cat shedding",
+          "pattern": "Luna|cat dander|cat hair|cat.{0,20}shed|pet dander|your cat"
+        },
+        {
+          "name": "consider dust stirred by cleaning",
+          "pattern": "dust|deep.clean|vacuum|particulates"
+        }
+      ]
+    },
+    "b6025781": {
+      "required": [
+        {
+          "name": "suggest quinoa and roasted vegetables",
+          "pattern": "quinoa.{0,80}roast|roast.{0,80}quinoa"
+        },
+        {
+          "name": "offer a practical protein or familiar meal variation",
+          "pattern": "chicken|turkey|tofu|beans|chickpeas|salmon|egg|lentil|Caesar|wrap"
+        }
+      ]
+    },
+    "a89d7624": {
+      "required": [
+        {
+          "name": "recommend a Denver live-music activity",
+          "pattern": "live music|concert|gig|show|music venue|Red Rocks|Ogden|Bluebird|Mission Ballroom"
+        },
+        {
+          "name": "connect to the previous experience",
+          "pattern": "Brandon Flowers|The Killers|same bar|revisit|last (?:visit|trip)|previous (?:visit|trip)|went before"
+        }
+      ]
+    },
+    "1d4e3b97": {
+      "required": [
+        {
+          "name": "explain the drivetrain changes",
+          "pattern": "chain.{0,65}cassette|cassette.{0,65}chain"
+        },
+        {
+          "name": "account for the Garmin bike computer",
+          "pattern": "Garmin|bike computer"
+        },
+        {
+          "name": "connect these to performance or measurement",
+          "pattern": "shift|friction|efficien|cadence|pace|tracking|power|data"
+        }
+      ]
+    },
+    "0a34ad58": {
+      "required": [
+        {
+          "name": "use the Suica card for transport",
+          "pattern": "\\bSuica\\b"
+        },
+        {
+          "name": "use the existing TripIt plan",
+          "pattern": "\\bTripIt\\b"
+        }
+      ]
+    }
+  }
+}

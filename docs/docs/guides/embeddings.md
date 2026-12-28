@@ -14,14 +14,33 @@ export ONTYRA_EMBEDDING__PROVIDER=langchain
 export ONTYRA_EMBEDDING__CLASS_PATH=langchain_openai.OpenAIEmbeddings
 export ONTYRA_EMBEDDING__KWARGS='{"model":"qwen3-embedding-8b","base_url":"http://127.0.0.1:8081/v1","api_key":"none","check_embedding_ctx_length":false}'
 export ONTYRA_EMBEDDING__DIMENSION=4096        # the model's output size
+export ONTYRA_EMBEDDING__MAX_CONTEXT_TOKENS=4096  # input limit per text
 ```
 
 Some models want an instruction in front of the query. `ONTYRA_EMBEDDING__QUERY_PREFIX` sets it
 (for Qwen3-Embedding: `Instruct: Given a task or message from a developer, retrieve the stored notes that apply\nQuery:`).
 
+### Limiting embedding inputs
+
+Set `ONTYRA_EMBEDDING__MAX_CONTEXT_TOKENS` to the context available per input on the
+running endpoint. The default is 4096. For byte-level tokenizers such as Qwen's, Ontyra
+conservatively counts each UTF-8 byte as one token, including the query or document prefix,
+and reserves 32 tokens for framing. This can split English text well before the actual
+token limit. Allow additional headroom if a provider adds longer instructions. A provider
+with a separate aggregate batch limit may also require a smaller provider batch size.
+
+The LangChain adapter embeds every window, repeats the appropriate prefix and combines the
+vectors using a normalised sum weighted by source bytes. Queries use the provider's query
+method throughout. Stored text, passage offsets, citations and revision identity stay intact.
+Short inputs retain the original vector. A single pooled vector can dilute a rare detail.
+The input limit is independent of vector dimension and reader evidence budgets.
+
+The first upgrade to this policy and later context changes create a new LangChain embedding
+space. Prepare it before switching if full vector coverage is required immediately.
+
 ### Changing the embedding model
 
-Vectors from different models cannot be compared, so each model (its name, dimension and document
+Vectors from different models cannot be compared, so each model (its name, window policy, dimension and document
 prefix) gets its own *embedding space*. Recall searches only the space of the configured model.
 Changing the model never needs a wipe. There are two ways to switch:
 

@@ -2,9 +2,14 @@ from datetime import UTC, datetime
 
 import pytest
 
-from external_benchmark_test.agent_score import abstained, answer_match, disclosed, token_f1
+from external_benchmark_test.agent_score import (
+    abstained,
+    answer_match,
+    disclosed,
+    token_f1,
+)
 from external_benchmark_test.diagnostic import partition
-from external_benchmark_test.longmemeval import oracle_evidence
+from external_benchmark_test.longmemeval import longmemeval_pass, oracle_evidence
 from external_benchmark_test.memarena import passage_view, permission_view
 from external_benchmark_test.permission_world import populate_permission_world
 from ontyra.calibration.models import Case, MemorySpec, World
@@ -186,3 +191,16 @@ def test_oracle_evidence_contains_only_labelled_memories() -> None:
         ],
     )
     assert oracle_evidence(world, {"gold"}) == "the answer"
+    gold, distractor = world.memories
+    date = "2025-01-01T00:00:00+00:00"
+    dated = world.model_copy(
+        update={"memories": [gold.model_copy(update={"fields": {"occurred_at": date}}), distractor]}
+    )
+    assert oracle_evidence(dated, {"gold"}, dated=True) == f"[Recorded {date}] the answer"
+
+
+def test_only_designated_longmemeval_cases_credit_abstention() -> None:
+    answer = "I do not have enough information."
+    assert longmemeval_pass("case_abs", "The requested information is missing.", answer)
+    assert not longmemeval_pass("case", "Tuesday", answer)
+    assert not longmemeval_pass("case_abs", "Tuesday", "Tuesday")

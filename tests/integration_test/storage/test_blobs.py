@@ -12,7 +12,7 @@ from testcontainers.core.wait_strategies import LogMessageWaitStrategy
 
 from ontyra.models import RecordId
 from ontyra.models.documents import DocumentVersion, blob_space, document_version_id
-from ontyra.ports import Create
+from ontyra.ports import Create, Delete
 from ontyra.ports.blobs import BlobStore
 from ontyra.ports.errors import BlobCorruptError, BlobMissingError, BlobTooLargeError
 from ontyra.storage import Database, SchemaManager, SurrealStore, backup, blob_backup
@@ -161,7 +161,7 @@ async def test_files_come_back_with_an_export(bucket_server: str, tmp_path: Path
         digest = await blobs.put(blob_space(owner), DATA)
         version = DocumentVersion(
             document=RecordId("document", "d1"), owner=owner, seq=1, digest=digest,
-            size=len(DATA), media_type="text/plain", filename="a.txt",
+            size=len(DATA), media_type="text/plain", filename="a, owner: owner:other } ].txt",
             created_at=datetime(2026, 1, 1, tzinfo=UTC), created_by=RecordId("actor", "a"),
         )  # fmt: skip
         ident = document_version_id(version.document, 1)
@@ -171,6 +171,21 @@ async def test_files_come_back_with_an_export(bucket_server: str, tmp_path: Path
         assert await blob_backup.copy_out(source, blobs, tmp_path) == 0  # already there
         namespace = str((await source.query("RETURN session::db()"))[0])
         dump = await backup.export_sql(url, namespace="test", database=namespace, **auth)
+        await blob_backup.verify_export(dump, tmp_path)
+        saved = next((tmp_path / blob_backup.FOLDER).rglob(digest.removeprefix("sha256:")))
+        saved.write_bytes(b"broken")
+        with pytest.raises(StorageError, match="corrupt"):
+            await blob_backup.verify_export(dump, tmp_path)
+        assert await blob_backup.copy_out(source, blobs, tmp_path) == 1
+        assert saved.read_bytes() == DATA
+        await SurrealStore(source).apply([Delete(ident)])
+        missing = tmp_path / "missed-between-scans"
+        assert await blob_backup.copy_out(source, blobs, missing) == 0
+        await LocalBlobStore(missing / blob_backup.FOLDER).put(
+            blob_space(RecordId("owner", "other")), DATA
+        )
+        with pytest.raises(StorageError, match="missing a document file"):
+            await blob_backup.verify_export(dump, missing)
         (tmp_path / "ontyra-1.surql").write_text(dump, encoding="utf-8")
         assert blob_backup.prune(tmp_path) == 0  # the export names it
 
@@ -187,3 +202,65 @@ async def test_files_come_back_with_an_export(bucket_server: str, tmp_path: Path
         await source.close()
         if target is not None:
             await target.close()
+
+
+async def test_upgrade_exports_folder_bucket_before_migrating(
+    bucket_server: str, tmp_path: Path
+) -> None:
+    from pydantic import SecretStr
+
+    from ontyra.app import create_application
+    from ontyra.config import Settings
+    from ontyra.storage.migrations import Migrator
+
+    def exports() -> list[Path]:
+        return list(tmp_path.glob("*.surql"))
+
+    db = await _server(bucket_server)
+    settings = Settings(_env_file=None)  # type: ignore[call-arg]
+    settings.db.url = f"ws://{bucket_server}/rpc"
+    settings.db.namespace = "test"
+    settings.backup.dir = str(tmp_path)
+    settings.blobs.backend = SecretStr(BACKEND)
+    try:
+        settings.db.database = str((await db.query("RETURN session::db()"))[0])
+        old = Migrator(db)
+        old.migrations = [m for m in old.migrations if m.revision <= "0013"]
+        await old.upgrade(version="1.2.0")
+        owner = RecordId("owner", "global")
+        blobs = await BucketBlobStore.open(db, BACKEND)
+        data = b"pre-upgrade"
+        digest = await blobs.put(blob_space(owner), data)
+        version = DocumentVersion(
+            document=RecordId("document", "old"),
+            owner=owner,
+            seq=1,
+            digest=digest,
+            size=len(data),
+            media_type="text/plain",
+            filename="example.txt",
+            created_at=datetime(2026, 1, 1, tzinfo=UTC),
+            created_by=RecordId("actor", "a"),
+        )
+        await SurrealStore(db).apply([Create.of(document_version_id(version.document, 1), version)])
+        await blobs.delete(blob_space(owner), digest)
+        with pytest.raises(StorageError, match="could not be backed up"):
+            await create_application(settings)
+        assert (await Migrator(db).status()).current == "0013"
+        assert not exports()
+        await blobs.put(blob_space(owner), data)
+    finally:
+        await db.close()
+
+    app = await create_application(settings)
+    try:
+        assert (await app.migrator().status()).state == "current"
+        (dump,) = exports()
+        assert dump.name.startswith("upgrade-0013-")
+        await blob_backup.verify_export(dump.read_text(), tmp_path)
+        assert (
+            await LocalBlobStore(tmp_path / blob_backup.FOLDER).get(blob_space(owner), digest)
+            == data
+        )
+    finally:
+        await app.close()

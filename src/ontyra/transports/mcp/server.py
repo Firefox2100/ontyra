@@ -211,10 +211,13 @@ def create_mcp(
     @mcp.tool(
         title="Recall memories",
         annotations=READ,
-        description="Memories relevant to a message in a context. Empty (`silent`) when nothing "
+        description="Check fact_resolution even on silent packs. Ask its question on ambiguity, "
+        "keep supported values, clarify unmatched phrases and withhold disputed fields. "
+        "Memories relevant to a message in a context. Empty (`silent`) when nothing "
         "clears the relevance bar. `rendered` is ready to read. Call before starting a task "
-        "unless relevant memory is already in your context. When the message depends on earlier "
-        'turns, make `query` standalone: name the subject instead of "it" or "that".',
+        "unless relevant memory is already in your context. Prefer a standalone query. "
+        "For fact follow-ups set context.session and subject_tracking=continue on each turn. "
+        "Use reset on a topic change and check fact_resolution.subject_source.",
     )
     async def recall(request: RecallRequest) -> RecallPack:
         return await run(lambda s, c: s.recall.recall(c, request))

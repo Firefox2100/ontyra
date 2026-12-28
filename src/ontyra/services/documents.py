@@ -1,14 +1,13 @@
 """Uploading, versioning, reading and deleting documents. An account sees only its own.
 
-Files are put into the blob store before their records are written and removed after their
-records are gone, so a failure in between can leave an unreferenced file but never a record
-whose file is missing. A per-owner lock keeps an upload and a delete of the same bytes apart
-(one daemon writes to a database).
+Blob mutations are journaled so interrupted uploads and deletions can be cleaned up.
+A per-owner lock serializes uploads, deletions and cleanup within the writing daemon.
 """
 
 from __future__ import annotations
 
 import asyncio
+import logging
 import mimetypes
 import re
 from collections import defaultdict
@@ -20,6 +19,7 @@ from pydantic import Field
 from ontyra.models import Model, RecordId, new_id
 from ontyra.models.core import AuditEvent
 from ontyra.models.documents import (
+    BlobCleanup,
     Document,
     DocumentVersion,
     Extract,
@@ -28,6 +28,7 @@ from ontyra.models.documents import (
     Passage,
     PassageView,
     blob_space,
+    digest_of,
     document_uri,
     document_version_id,
     ingest_job_id,
@@ -40,6 +41,7 @@ from ontyra.services import errors
 from ontyra.services.context import Caller
 from ontyra.services.quotas import Quotas
 
+log = logging.getLogger(__name__)
 DEFAULT_MAX_UPLOAD = 50 * 1024 * 1024
 _MEDIA_TYPE = re.compile(r"[\w.+-]{1,60}/[\w.+-]{1,60}", re.ASCII)
 
@@ -192,11 +194,12 @@ class DocumentService:
                 versions = await self._versions(document)
             if self.quotas is not None:
                 await self.quotas.document_bytes(caller.owner, len(data))
-            try:
-                digest = await blobs.put(blob_space(caller.owner), data)
-            except BlobTooLargeError as exc:
-                raise errors.InvalidRequestError(str(exc)) from exc
+            digest = digest_of(data)
             if existing is not None and versions and versions[-1].digest == digest:
+                try:
+                    await blobs.put(blob_space(caller.owner), data)
+                except BlobTooLargeError as exc:
+                    raise errors.InvalidRequestError(str(exc)) from exc
                 return await self._detail(existing, versions)
             ident = document or RecordId("document", new_id())
             seq = existing.latest + 1 if existing else 1
@@ -232,17 +235,24 @@ class DocumentService:
             await self._prepare(caller, extract)
             job = new_job(version, now, extract=extract, client_parsed=client_parsed)
             assert job.id is not None
+            cleanup = self._cleanup_marker(caller.owner, digest)
+            await self.store.apply([cleanup])
             try:
+                await blobs.put(blob_space(caller.owner), data)
                 await self.store.apply(
                     [
                         change,
                         Create.of(version.id, version),
                         Create.of(job.id, job),
                         self._audit(caller, "document.upload", ident),
+                        Delete(cleanup.id),
                     ]
                 )
-            except Exception:  # an abandoned upload leaves no file behind
-                await self._drop_unreferenced(caller.owner, digest)
+            except BlobTooLargeError as exc:
+                await self._clean_blob(caller.owner, digest, cleanup.id)
+                raise errors.InvalidRequestError(str(exc)) from exc
+            except Exception:
+                await self._clean_blob(caller.owner, digest, cleanup.id)
                 raise
             return await self._detail(record, [*versions, version])
 
@@ -250,9 +260,26 @@ class DocumentService:
         if extract != "none" and self.prepare_extraction is not None:
             await self.prepare_extraction(caller)
 
-    async def _drop_unreferenced(self, owner: RecordId, digest: str) -> None:
-        if not await self.store.count("document_version", {"owner": owner, "digest": digest}):
-            await self._storage().delete(blob_space(owner), digest)
+    @staticmethod
+    def _cleanup_marker(owner: RecordId, digest: str) -> Upsert:
+        ident = RecordId("blob_cleanup", f"{blob_space(owner)}_{digest.removeprefix('sha256:')}")
+        return Upsert.of(ident, BlobCleanup(owner=owner, digest=digest))
+
+    async def _clean_blob(self, owner: RecordId, digest: str, marker: RecordId) -> None:
+        try:
+            if not await self.store.count("document_version", {"owner": owner, "digest": digest}):
+                await self._storage().delete(blob_space(owner), digest)
+            await self.store.apply([Delete(marker)])
+        except Exception:
+            log.warning("document blob cleanup will retry for %s", marker, exc_info=True)
+
+    async def retry_blob_cleanup(self) -> None:
+        if self.blobs is None:
+            return
+        for row in await self.store.select("blob_cleanup", limit=None):
+            assert isinstance(row, BlobCleanup) and row.id is not None
+            async with self.lock(row.owner):
+                await self._clean_blob(row.owner, row.digest, row.id)
 
     async def list(self, caller: Caller, limit: int = 100) -> list[Document]:
         rows = await self.store.select(
@@ -354,9 +381,11 @@ class DocumentService:
             if self.flag_citations is not None:
                 cited = [document_uri(document, v.seq) for v in versions]
                 flags = await self.flag_citations(caller, cited, "the document was deleted")
+            markers = {v.digest: self._cleanup_marker(caller.owner, v.digest) for v in versions}
             await self.store.apply(
                 [
                     *flags,
+                    *markers.values(),
                     Delete(RecordId("extraction_state", document.id)),
                     ErasePassages(document),
                     *(Delete(j.id) for j in jobs if j.id is not None),
@@ -365,5 +394,5 @@ class DocumentService:
                     self._audit(caller, "document.delete", document),
                 ]
             )
-            for digest in {v.digest for v in versions}:
-                await self._drop_unreferenced(caller.owner, digest)
+            for digest, marker in markers.items():
+                await self._clean_blob(caller.owner, digest, marker.id)

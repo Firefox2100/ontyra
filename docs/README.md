@@ -1,59 +1,46 @@
-# Website
+# Ontyra documentation
 
-This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
+Start with the [English site sources](docs/) or the
+[Simplified Chinese translation](i18n/zh-Hans/docusaurus-plugin-content-docs/current/).
+The [optimisation plan](benchmark-optimization-plan.md) links the full benchmark
+results, experiments and decisions. The [document library plan](shared-document-library-plan.md)
+covers storage, ingestion and access checks.
 
-## Installation
+## Preview and build
 
-```bash
-npm install
-```
-
-**Note**: feel free to use the package manager of your choice.
-
-## Local Development
+Run from this directory with the pnpm version specified in `package.json`.
 
 ```bash
-npm run start
+pnpm install --frozen-lockfile
+pnpm start
+pnpm start --locale zh-Hans
+pnpm build
 ```
 
-This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
+Each start command runs a development server. The build checks both locales
+and writes static files to `build/`. The [Pages workflow](../.github/workflows/deploy-docs.yml)
+deploys documentation changes on the main branch.
 
-## Build
+## Keep references and translations in sync
+
+Edit the English page and its matching path under
+`i18n/zh-Hans/docusaurus-plugin-content-docs/current/`. Keep commands, setting
+names and links consistent. Give translated headings explicit IDs such as
+`## 标题 {/* #heading */}` when other pages link to the English anchor.
+Run `pnpm write-translations --locale zh-Hans` to refresh navigation strings.
+
+Generate configuration, MCP and integration references from the repository
+root in the project environment.
 
 ```bash
-npm run build
+uv run --no-sync python scripts/export_settings_docs.py
+uv run --no-sync python scripts/export_mcp_docs.py
+uv run --no-sync python scripts/export_contract.py
 ```
 
-This command generates static content into the `build` directory and can be served using any static contents hosting service.
+## Reproduce measurements
 
-## Translations
-
-English is the default; Simplified Chinese (`zh-Hans`) uses Docusaurus' own i18n. A translated page is
-the same file path under `i18n/zh-Hans/docusaurus-plugin-content-docs/current/` (front matter and
-prose translated; code, commands, setting names and links unchanged). A page with no translation
-there is not built for that locale, so add the file or links to it break the build. Explicit heading
-ids (`## Title {/* #id */}`) keep anchors that other pages link to stable across languages.
-
-```bash
-pnpm start --locale zh-Hans             # preview the translation
-pnpm write-translations --locale zh-Hans   # refresh navbar, footer and sidebar strings
-pnpm build                              # builds every locale
-```
-
-`reference/configuration.md` is generated in both languages: `uv run python scripts/export_settings_docs.py`.
-
-## Deployment
-
-Using SSH:
-
-```bash
-USE_SSH=true npm run deploy
-```
-
-Not using SSH:
-
-```bash
-GIT_USER=<Your GitHub username> npm run deploy
-```
-
-If you are using GitHub Pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+See the [CANARD guide](docs/guides/canard.md) for conversational recall and
+the [external benchmark README](../tests/external_benchmark_test/README.md)
+for the other experiments. Keep downloaded data, profiles with credentials
+and local checkpoints in the ignored `.benchmark-data/` directory.

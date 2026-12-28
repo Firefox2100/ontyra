@@ -9,19 +9,17 @@ when its own code did not change.
 
 ## [Unreleased]
 
-### Changed
-
-- Dependencies updated to their latest compatible releases (`orjson` is replaced by `meteorjson`
-  through `langsmith`). The image is built on Debian trixie, and CI uses Node.js 26 and uv 0.14.
-- `compose.yaml` configures a folder for uploaded files (`ONTYRA_BLOBS__BACKEND`).
-
-- The ingestion engine moved to `packages/ingest-core`, which `ontyra-ingest` now depends on.
-  Parser plugins keep their entry-point groups and may still import `ontyra_ingest.parsers` and
-  `ontyra_ingest.models`.
-- The SurrealDB server image is `v4.1.5`.
+## [1.3.0] - 2026-12-28
 
 ### Added
 
+- Recall can look up exact facts by subject and field or match a question against ontology names
+  and aliases. Opt in with `fact_lookup` or `infer_facts`. Results identify source excerpts,
+  missing fields, conflicting values and questions the agent should ask.
+- Optional `subject_tracking` carries a concept across related fact requests in one session.
+  Set `ONTYRA_RECALL__SUBJECT_WINDOW_SECONDS` to change the 30-minute window.
+- Resumable comparisons for evidence retrieval, access checks and conversational clarification,
+  including a download and validation script for CANARD.
 - **Document library** (`/v1/documents`): upload files as versioned documents, private to the
   account. Server databases keep them in a folder or S3 bucket, embedded ones beside the database.
   Migration 0011.
@@ -63,6 +61,16 @@ when its own code did not change.
 
 ### Changed
 
+- Long embedding inputs are split into bounded windows and pooled. Set
+  `ONTYRA_EMBEDDING__MAX_CONTEXT_TOKENS` to the model's input limit (default 4096).
+  The new LangChain embedding space fills in the background on startup. See the [embedding guide](docs/docs/guides/embeddings.md).
+- Dependencies updated to their latest compatible releases (`orjson` is replaced by `meteorjson`
+  through `langsmith`). The image is built on Debian trixie, and CI uses Node.js 26 and uv 0.14.
+- `compose.yaml` configures a folder for uploaded files (`ONTYRA_BLOBS__BACKEND`).
+- The ingestion engine moved to `packages/ingest-core`, which `ontyra-ingest` now depends on.
+  Parser plugins keep their entry-point groups and may still import `ontyra_ingest.parsers` and
+  `ontyra_ingest.models`.
+- The SurrealDB server image is `v4.1.5`.
 - Without authentication, the daemon and the reranker worker refuse a `Host` header that does not
   name this machine (`403`). A proxy or another name in front of an open daemon needs
   `ONTYRA_SERVER__ALLOWED_HOSTS`.
@@ -74,6 +82,9 @@ when its own code did not change.
 
 ### Fixed
 
+- Interrupted document uploads and deletions leave a persistent cleanup task (migration 0014).
+  Replacing passages and completing a parse now happen in one transaction.
+- Folder-backed exports check for missing document files before saving a database snapshot.
 - A web page could reach an open daemon through DNS rebinding, and the console accepted any host
   name starting with `127.`.
 - Memories shared by a retired or disabled account stayed readable. Retiring now withdraws the

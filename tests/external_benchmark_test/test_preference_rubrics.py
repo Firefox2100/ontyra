@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from evaluation_test.framework.llm import Reply
 from evaluation_test.framework.results import ResultCheckpoint
 from external_benchmark_test import longmemeval
+from external_benchmark_test.agent_evidence import SYSTEM
 from external_benchmark_test.agent_score import answer_match
 from external_benchmark_test.diagnostic import partition
 from external_benchmark_test.preference_score import (
@@ -25,7 +26,6 @@ from external_benchmark_test.preference_score import (
     preference_prompt,
     score_preference,
 )
-from external_benchmark_test.test_external_agents import SYSTEM
 
 LABEL = os.getenv("BENCH_PREFERENCE_RUBRIC_LABEL")
 ARMS = ("none", "oracle")

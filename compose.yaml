@@ -34,11 +34,11 @@ services:
       retries: 10
 
   ontyra:
-    image: firefox2100/ontyra:${ONTYRA_VERSION:-1.2.0}
+    image: firefox2100/ontyra:${ONTYRA_VERSION:-1.3.0}
     build:
       context: .
       args:
-        VERSION: ${ONTYRA_VERSION:-1.2.0}
+        VERSION: ${ONTYRA_VERSION:-1.3.0}
     restart: unless-stopped
     depends_on:
       surrealdb:
@@ -74,9 +74,11 @@ services:
       ONTYRA_EMBEDDING__CLASS_PATH: langchain_openai.OpenAIEmbeddings
       ONTYRA_EMBEDDING__KWARGS: '{"model":"${ONTYRA_EMBED_MODEL:-qwen3-embedding-8b}","base_url":"${ONTYRA_EMBED_URL:-http://127.0.0.1:8081/v1}","api_key":"none","check_embedding_ctx_length":false}'
       ONTYRA_EMBEDDING__DIMENSION: ${ONTYRA_EMBED_DIM:-4096}
+      ONTYRA_EMBEDDING__MAX_CONTEXT_TOKENS: ${ONTYRA_EMBEDDING__MAX_CONTEXT_TOKENS:-4096}
       ONTYRA_EMBEDDING__QUERY_PREFIX: "Instruct: Given a task or message from a developer, retrieve the stored notes that apply\nQuery:"
       # the benchmarked retrieval setup; abstain_cosine is calibrated for qwen3-embedding-8b
       ONTYRA_RECALL__ENGINE: fusion
+      ONTYRA_RECALL__SUBJECT_WINDOW_SECONDS: ${ONTYRA_RECALL__SUBJECT_WINDOW_SECONDS:-1800}
       # optional decision model (System One API; recall and the duplicate scan use it as advice)
       ONTYRA_DECISION__PROVIDER: ${ONTYRA_DECISION_PROVIDER:-none}
       ONTYRA_DECISION__URL: ${ONTYRA_DECISION_URL:-}
@@ -85,7 +87,7 @@ services:
 
   # reads uploaded documents into passages, outside the daemon
   ingest-worker:
-    image: firefox2100/ontyra:${ONTYRA_VERSION:-1.2.0}
+    image: firefox2100/ontyra:${ONTYRA_VERSION:-1.3.0}
     restart: unless-stopped
     depends_on:
       - ontyra

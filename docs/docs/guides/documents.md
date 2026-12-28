@@ -93,6 +93,23 @@ every version, its file and its passages. Memories drawn from it stay, **with th
 quoted**, and each gets a `review_source` task (the source is reported `missing`): retract the ones
 that should not outlive the document. Database backups made earlier still hold it.
 
+### Interrupted operations
+
+A reparse replaces the passages and updates the job in one transaction.
+An embedding computed for older passage text cannot overwrite a changed passage.
+
+The daemon groups inserts into batches of 500 within the same transaction.
+The database still receives the whole request. Check the transport's message
+size limit and allow time for both removal and insertion. In a local SurrealDB
+WebSocket test with 20,000 synthetic passages of about 1,500 characters each,
+initial publication took 18.7 seconds and replacement took 28.3 seconds.
+These timings exclude parsing and completion of background embedding. Measure on
+your own server and increase `ONTYRA_DB__TIMEOUT` (default 30 seconds) if needed.
+
+Migration 0014 records pending file cleanup. When storage is configured, the
+daemon retries cleanup at startup and every five minutes. It keeps a file
+while any version in the same account still references its digest.
+
 ## Who can read a document
 
 Only its account: download, passages, `consult` and `search` answer no one else, and a memory can
@@ -112,7 +129,10 @@ documents are not given to any worker.
 
 A database export holds the document records, **not the files**.
 
-- **Folder bucket:** scheduled backups and `ontyra db export` copy the files into `blobs/` beside
-  the exports; `ontyra db import` puts them back.
+- **Folder bucket:** scheduled backups, automatic pre-upgrade backups and `ontyra db export`
+  copy files into `blobs/` beside the exports. Ontyra checks each saved file against
+  its SHA-256 digest and replaces damaged copies from the bucket. If verification
+  fails, the export and any pending automatic upgrade stop. Keep the `blobs/` directory with the
+  export for `ontyra db import`.
 - **S3-compatible storage:** back up the object store itself.
 - **Embedded:** copy the files directory together with the database directory.

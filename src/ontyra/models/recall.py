@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 
 from ontyra.models.anchors import Scalar
-from ontyra.models.base import MemoryRef, Model, RecordId, RevRef
+from ontyra.models.base import MemoryRef, Model, RecordId, RevRef, SubjectRef
 from ontyra.models.documents import PassageHit
 from ontyra.models.kinds import KindName
 from ontyra.models.sources import SourceRef
@@ -52,6 +52,11 @@ class RecallSettings(Model):
     decision_margin: float = 0.15  # keep candidates within this of the best blended score
     trace_candidates: int = 30  # candidates whose lane scores a recall trace keeps (0: none)
     trace_retention_days: int = 180  # traces older than this are deleted unless feedback cites them
+    subject_window_seconds: int = Field(
+        default=1800,
+        ge=0,
+        description="Maximum idle time for opt-in fact subject tracking. Zero disables carryover.",
+    )
     # How long a workspace shares its ledger with another harness in it. Two agents opening the
     # same repository at once should not each be handed the whole briefing; a session a day later
     # should be. 0 turns the sharing off.
@@ -115,7 +120,36 @@ class RecallContext(Model):
     workspace: str | None = None
 
 
+class FactLookup(Model):
+    """Exact lookup of visible facts by subject ID and ordered predicate names."""
+
+    subject: SubjectRef
+    predicates: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=200)]],
+        Field(min_length=1, max_length=20),
+    ]
+    single_value: bool = Field(
+        default=False, description="Withhold predicates with multiple distinct applicable values."
+    )
+    excerpt: bool = Field(
+        default=False, description="Show matching lines with revision offsets when unambiguous."
+    )
+
+
 class RecallRequest(Model):
+    subject_tracking: Literal["continue", "reset"] | None = Field(
+        default=None,
+        description="On fact recall with context.session, continue or reset the subject.",
+    )
+    infer_facts: Literal["full", "excerpt"] | None = Field(
+        default=None,
+        description="Resolve a named concept and single-valued predicates from a question.",
+    )
+    fact_lookup: FactLookup | None = Field(
+        default=None,
+        description="Retrieve only these owned or global facts without model ranking. "
+        "Incompatible with shared retrieval and briefing.",
+    )
     context: RecallContext = RecallContext()
     query: Annotated[str | None, Field(max_length=20_000)] = None  # the user message / task text
     hints: Annotated[
@@ -198,7 +232,39 @@ class Receipt(Model):
     note: str
 
 
+class FactResolution(Model):
+    """Agent guidance for a fact request, including when the evidence pack is silent."""
+
+    action: Literal[
+        "use_evidence", "clarify_subject", "clarify_fields", "resolve_conflict", "retry", "no_match"
+    ]
+    subject_source: Literal["explicit", "continued", "switched", "cleared"] | None = None
+    subject: SubjectRef | None = None
+    predicates: list[str] = Field(
+        default_factory=list,
+        description="Recognised fields only. Check coverage against the original question.",
+    )
+    unmatched: list[str] = Field(
+        default_factory=list,
+        description="Unmatched parts of a compound question. Preserve other supported fields.",
+    )
+    available_predicates: list[str] = Field(
+        default_factory=list, description="Visible field names for a clarification or exact retry."
+    )
+    evidence: dict[str, list[RecordId]] = Field(
+        default_factory=dict,
+        description="Delivered revisions by predicate. Keep values with their sources and caveats.",
+    )
+    conflicts: list[str] = []
+    missing: list[str] = []
+    omitted: list[str] = Field(
+        default_factory=list, description="Applicable fields absent after ledger or budget checks."
+    )
+    question: str | None = None
+
+
 class RecallPack(Model):
+    fact_resolution: FactResolution | None = None
     path: Literal["recall", "briefing", "check"]
     must_follow: list[RecallItem] = []
     applicable: list[RecallItem] = []

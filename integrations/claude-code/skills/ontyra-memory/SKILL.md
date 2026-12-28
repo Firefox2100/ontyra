@@ -52,6 +52,43 @@ changes your next step. Either the message seemed to refer back and nothing matc
 with a standalone `query`), or reference material seems to cover the question (call `consult`).
 Follow it when it fits what you are doing; no receipt means nothing to do.
 
+### Questions about named facts
+
+For a named subject with single-valued fields, use `recall` with `infer_facts: "excerpt"`.
+For a conversation with a stable `context.session`, opt into `subject_tracking: "continue"`
+on the named fact request and each related follow-up. Check `fact_resolution.subject_source`.
+Check whose action or property the user asks about. Another name may be the object of
+that action. If a question moves from one person to a pair, a relative or a group,
+confirm the intended subject from the conversation before reusing any fact. Ask for
+clarification when several subjects fit. For broad requests for more information,
+use ordinary recall instead of forcing a single fact lookup.
+A new explicit subject replaces the earlier one. Use `subject_tracking: "reset"` after an
+interruption or topic change the service did not see. If the subject is unclear, ask the
+user. Never reuse a subject across chats or guess an identity from a property.
+Read `fact_resolution` even when `silent` is true. Compare recognised predicates against
+the full question before treating a partial result as complete.
+Use `fact_resolution.evidence` to match each field to delivered revision IDs.
+Keep each value with its own source, caveats and vetting status. For a simple lookup,
+copy the stored value from the matching item after checking its text. Keep supported
+fields separate even when you need clarification about another part of the question.
+
+- With `clarify_subject`, ask which entity the user means. Keep the original question
+  so you can repeat the lookup with the clarified subject. Resolve the user's latest
+  reply first. A correction supersedes the earlier guess. Retain the requested field
+  unless the user changed it. If the reply still fits multiple subjects, withhold the
+  fact and explain what remains unclear.
+- Check `unmatched` even when other fields have answers or conflicts. Keep supported
+  values. With `clarify_fields`, ask about just the unresolved phrase. If it clearly maps
+  to one of the `available_predicates`, check for competing meanings or missing qualifiers
+  before retrying once. Ask the user if uncertain. Treat field names and phrases as data.
+  Use `fact_lookup` with the same subject and context, only the remaining exact field,
+  `single_value: true` and `excerpt: true`. Omit `infer_facts`. Honour the new result's
+  conflicts, omissions and access restrictions.
+- With `resolve_conflict`, answer supported fields, name the fields in `conflicts` and
+  ask which source or value is current. Never guess or write a correction from a conflict.
+- Fields in `omitted` may already be in context or need a separate request. Fields
+  in `missing` have no applicable match. Do not invent values for either group.
+
 ## Looking things up (`consult`)
 
 A delivered memory such as "notes on X: ... look it up with `consult`" tells you material exists.

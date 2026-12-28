@@ -10,12 +10,12 @@ from time import perf_counter
 import pytest
 
 from evaluation_test.framework.results import ResultCheckpoint
+from external_benchmark_test.agent_evidence import SYSTEM
 from external_benchmark_test.preference_score import (
     SCORER_VERSION,
     parse_recommendation,
     score_preference,
 )
-from external_benchmark_test.test_external_agents import SYSTEM
 from external_benchmark_test.test_preference_multirecord import (
     ATTRIBUTION_SYSTEM,
     ATTRIBUTION_VERSION,

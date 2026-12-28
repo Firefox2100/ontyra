@@ -1,5 +1,6 @@
 """Uploading, versioning, downloading and erasing documents through the daemon."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,6 +10,9 @@ import httpx
 
 from ontyra.app import create_rest_app
 from ontyra.config import Settings
+from ontyra.services import errors
+from ontyra.services.documents import DocumentService
+from ontyra.storage.blobs import LocalBlobStore
 
 OCTET = {"Content-Type": "application/octet-stream"}
 HUMAN = {**OCTET, "X-Ontyra-Actor-Kind": "human"}
@@ -108,3 +112,50 @@ async def test_what_is_refused(tmp_path: Path) -> None:
         assert await send(b"y" * 900) == 429  # over the account's quota
         other = await c.post("/v1/proposals", content=b"x" * 200, headers=OCTET)
         assert other.status_code == 413  # only uploads get the larger limit
+
+
+async def test_failed_blob_delete_is_retried_on_restart(tmp_path, monkeypatch) -> None:
+    async def failed_delete(self, space, digest):
+        raise OSError("temporary blob store failure")
+
+    async with daemon(tmp_path) as client:
+        response = await client.post(
+            "/v1/documents", params={"filename": "a.txt"}, content=b"pending", headers=HUMAN
+        )
+        assert response.status_code == 201
+        ident = response.json()["document"]["id"].split(":")[1]
+        with monkeypatch.context() as patch:
+            patch.setattr(LocalBlobStore, "delete", failed_delete)
+            assert (await client.delete(f"/v1/documents/{ident}", headers=HUMAN)).status_code == 204
+        assert len(files(tmp_path)) == 1
+        assert (await client.get(f"/v1/documents/{ident}/content")).status_code == 404
+
+    deleted = asyncio.Event()
+    delete = LocalBlobStore.delete
+
+    async def observed_delete(self, space, digest):
+        await delete(self, space, digest)
+        deleted.set()
+
+    monkeypatch.setattr(LocalBlobStore, "delete", observed_delete)
+    async with daemon(tmp_path):
+        await asyncio.wait_for(deleted.wait(), timeout=5)
+        assert files(tmp_path) == []
+
+
+async def test_extraction_preparation_failure_leaves_no_upload(tmp_path, monkeypatch) -> None:
+    async def fail_preparation(self, caller, extract):
+        raise errors.InvalidRequestError("extraction is unavailable")
+
+    monkeypatch.setattr(DocumentService, "_prepare", fail_preparation)
+    async with daemon(tmp_path) as client:
+        response = await client.post(
+            "/v1/documents",
+            params={"filename": "a.txt", "extract": "client"},
+            content=b"abandoned",
+            headers=HUMAN,
+        )
+        assert response.status_code == 422
+        assert "extraction is unavailable" in response.text
+        assert files(tmp_path) == []
+        assert (await client.get("/v1/documents")).json() == []

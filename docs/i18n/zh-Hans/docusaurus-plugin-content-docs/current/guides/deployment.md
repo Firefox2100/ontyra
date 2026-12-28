@@ -41,6 +41,13 @@ docker compose run --rm ontyra db history    # 此版本知道的全部迁移
 
 数据库结构在 1.0 冻结（版本 `0001`）。在此之前创建的数据库由第一个迁移接管：补上旧版本尚未定义的字段，不删除任何内容。
 
+### 升级到 1.3 {/* #upgrading-to-13 */}
+
+请一同备份数据库和[文档文件](./documents.md)。迁移 0014 新增待清理文件表。LangChain 适配器使用新的[嵌入空间](./embeddings.md#changing-the-embedding-model)，可在切换前准备索引，也可在启动后由后台填充。
+
+在 `.env` 中用 `ONTYRA_EMBEDDING__MAX_CONTEXT_TOKENS` 设置端点的单条输入上限。默认值 4096，与向量维度 `ONTYRA_EMBED_DIM` 相互独立。
+[跨轮次跟踪主体](./knowledge.md#following-a-subject-across-turns)需要主动启用。跟踪窗口 `ONTYRA_RECALL__SUBJECT_WINDOW_SECONDS` 默认为 1800 秒，设为零可禁止沿用。
+
 ## compose 默认配置
 
 - SurrealDB 4 位于 `127.0.0.1:18787`，Ontyra 位于 `127.0.0.1:8787`，端口可通过 `.env` 中的 `ONTYRA_PORT` 和 `ONTYRA_DB_PORT` 修改。两者都使用宿主机网络并只监听回环地址。除非设置 `ONTYRA_AUTH__TOKEN` 或启用多用户模式，否则认证处于关闭状态。不要把端口暴露到不受信任的网络。

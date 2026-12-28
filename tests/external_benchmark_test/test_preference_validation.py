@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
 
 from evaluation_test.framework.results import ResultCheckpoint
 from evaluation_test.framework.score import extract_json
+from external_benchmark_test.agent_evidence import SYSTEM
 from external_benchmark_test.agent_score import answer_match
 from external_benchmark_test.preference_score import (
     PROMPT_VERSION,
@@ -22,7 +23,6 @@ from external_benchmark_test.preference_score import (
     preference_prompt,
     score_preference,
 )
-from external_benchmark_test.test_external_agents import SYSTEM
 
 LABEL = os.getenv("BENCH_PREFERENCE_VALIDATION_LABEL")
 HERE = Path(__file__).parent

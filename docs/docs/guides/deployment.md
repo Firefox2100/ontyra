@@ -63,6 +63,19 @@ docker compose run --rm ontyra db history    # every migration this version know
 The schema was frozen at 1.0 (revision `0001`). A database made before that is adopted by the
 first migration: fields an older daemon had not defined yet are added, and nothing is removed.
 
+### Upgrading to 1.3
+
+Back up the database and [document files](./documents.md#backup) together.
+Migration 0014 adds a table for pending file cleanup. The LangChain adapter
+uses a new [embedding space](./embeddings.md#changing-the-embedding-model).
+It fills in the background unless you prepare it before switching.
+
+Set `ONTYRA_EMBEDDING__MAX_CONTEXT_TOKENS` in `.env` to the endpoint's input
+limit. Its default of 4096 is independent of `ONTYRA_EMBED_DIM`.
+For [opt-in subject tracking](./knowledge.md#following-a-subject-across-turns),
+`ONTYRA_RECALL__SUBJECT_WINDOW_SECONDS` defaults to 1800. Set it to zero to
+disable carry-over.
+
 ## What the compose file sets up
 
 - SurrealDB 4 on `127.0.0.1:18787`, daemon on `127.0.0.1:8787` (`ONTYRA_PORT`,

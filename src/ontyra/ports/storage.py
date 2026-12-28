@@ -10,7 +10,7 @@ from typing import Any, Protocol
 from ontyra.models import Record, RecordId
 from ontyra.models.core import Episode, Memory
 from ontyra.models.documents import Passage
-from ontyra.models.search import SearchDoc
+from ontyra.models.search import RecallTrace, SearchDoc
 from ontyra.ports.writes import Write
 
 
@@ -142,6 +142,8 @@ class Store(Protocol):
         self,
         owners: Sequence[RecordId],
         *,
+        fact_subject: RecordId | None = None,
+        fact_predicates: Sequence[str] = (),
         kinds: Sequence[str] = (),
         anchors: Sequence[str] | None = None,
         unanchored: bool = False,
@@ -186,6 +188,12 @@ class Store(Protocol):
     async def revision_states_at(self, at: datetime, limit: int) -> list[RecordId]:
         """Ids of the revisions that were committed and in force at `at` (valid, not yet
         superseded or retracted), as `rev_state` ids (equal to the revision ids)."""
+        ...
+
+    async def recent_turns(
+        self, owner: RecordId, actor: RecordId, session: str
+    ) -> list[RecallTrace]:
+        """Last two actual recalls, so tied timestamps can be detected."""
         ...
 
     async def uncited_traces(self, before: datetime, limit: int) -> list[RecordId]:

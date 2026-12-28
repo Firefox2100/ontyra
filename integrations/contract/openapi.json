@@ -2512,6 +2512,180 @@
         "title": "ExclusionView",
         "type": "object"
       },
+      "FactLookup": {
+        "additionalProperties": false,
+        "description": "Exact lookup of visible facts by subject ID and ordered predicate names.",
+        "properties": {
+          "excerpt": {
+            "default": false,
+            "description": "Show matching lines with revision offsets when unambiguous.",
+            "title": "Excerpt",
+            "type": "boolean"
+          },
+          "predicates": {
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Predicates",
+            "type": "array"
+          },
+          "single_value": {
+            "default": false,
+            "description": "Withhold predicates with multiple distinct applicable values.",
+            "title": "Single Value",
+            "type": "boolean"
+          },
+          "subject": {
+            "description": "A record id as `table:id`.",
+            "examples": [
+              "memory:0194f3a1b2c3d4e5f6a7"
+            ],
+            "title": "RecordId",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "predicates"
+        ],
+        "title": "FactLookup",
+        "type": "object"
+      },
+      "FactResolution": {
+        "additionalProperties": false,
+        "description": "Agent guidance for a fact request, including when the evidence pack is silent.",
+        "properties": {
+          "action": {
+            "enum": [
+              "use_evidence",
+              "clarify_subject",
+              "clarify_fields",
+              "resolve_conflict",
+              "retry",
+              "no_match"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "available_predicates": {
+            "description": "Visible field names for a clarification or exact retry.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Predicates",
+            "type": "array"
+          },
+          "conflicts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "evidence": {
+            "additionalProperties": {
+              "items": {
+                "description": "A record id as `table:id`.",
+                "examples": [
+                  "memory:0194f3a1b2c3d4e5f6a7"
+                ],
+                "title": "RecordId",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "Delivered revisions by predicate. Keep values with their sources and caveats.",
+            "title": "Evidence",
+            "type": "object"
+          },
+          "missing": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "omitted": {
+            "description": "Applicable fields absent after ledger or budget checks.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Omitted",
+            "type": "array"
+          },
+          "predicates": {
+            "description": "Recognised fields only. Check coverage against the original question.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Predicates",
+            "type": "array"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "description": "A record id as `table:id`.",
+                "examples": [
+                  "memory:0194f3a1b2c3d4e5f6a7"
+                ],
+                "title": "RecordId",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "subject_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "explicit",
+                  "continued",
+                  "switched",
+                  "cleared"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Source"
+          },
+          "unmatched": {
+            "description": "Unmatched parts of a compound question. Preserve other supported fields.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmatched",
+            "type": "array"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "FactResolution",
+        "type": "object"
+      },
       "FeedbackRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5464,6 +5638,16 @@
             "title": "Delivered",
             "type": "array"
           },
+          "fact_resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactResolution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "how_to": {
             "default": [],
             "items": {
@@ -5610,6 +5794,17 @@
             "title": "Decide",
             "type": "boolean"
           },
+          "fact_lookup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactLookup"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Retrieve only these owned or global facts without model ranking. Incompatible with shared retrieval and briefing."
+          },
           "gate": {
             "default": true,
             "title": "Gate",
@@ -5630,6 +5825,22 @@
             "description": "Merge owned and global recall with a locally ranked shared evidence list.",
             "title": "Include Shared",
             "type": "boolean"
+          },
+          "infer_facts": {
+            "anyOf": [
+              {
+                "enum": [
+                  "full",
+                  "excerpt"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Resolve a named concept and single-valued predicates from a question.",
+            "title": "Infer Facts"
           },
           "kinds": {
             "default": [],
@@ -5698,6 +5909,22 @@
             "description": "Retrieve explicitly shared revision text as evidence using local ranking.",
             "title": "Shared Only",
             "type": "boolean"
+          },
+          "subject_tracking": {
+            "anyOf": [
+              {
+                "enum": [
+                  "continue",
+                  "reset"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On fact recall with context.session, continue or reset the subject.",
+            "title": "Subject Tracking"
           }
         },
         "title": "RecallRequest",
@@ -17161,7 +17388,7 @@
     },
     "/v1/recall": {
       "post": {
-        "description": "What is relevant to this message in this context. Returns an empty pack (`silent: true`) when nothing clears the relevance threshold; `rendered` is ready to inject.",
+        "description": "Check fact_resolution even on silent packs. Ask its question on ambiguity, keep supported values, clarify unmatched phrases and withhold disputed fields. For fact follow-ups set context.session and subject_tracking=continue on each turn. Use reset on a topic change and check fact_resolution.subject_source. Returns an empty pack (`silent: true`) when nothing clears the relevance threshold; `rendered` is ready to inject.",
         "operationId": "recall_v1_recall_post",
         "parameters": [
           {

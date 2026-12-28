@@ -37,6 +37,7 @@ class Profile(BaseModel):
     api_key: str = "none"
     query_prefix: str = ""
     document_prefix: str = ""
+    max_context_tokens: int = Field(default=4096, ge=36)
     class_path: str = "langchain_openai.OpenAIEmbeddings"
     kwargs: dict[str, Any] = Field(default_factory=dict)
     # reranker: any `ONTYRA_RERANK__*` setting (provider http | worker | langchain, ...)
@@ -70,6 +71,7 @@ class Profile(BaseModel):
             name=self.model,
             query_prefix=self.query_prefix,
             document_prefix=self.document_prefix,
+            max_context_tokens=self.max_context_tokens,
         )
 
     def rerank(self) -> RerankSettings:
@@ -143,6 +145,7 @@ class BenchSettings(BaseSettings):
     )
     results_dir: str | None = None
     profiles: str | None = None  # path of a JSON list of profiles
+    batch_seed: bool = False  # populate the same live index in batches before recall
 
     # the single-profile shortcut
     embed_url: str | None = None
@@ -151,6 +154,7 @@ class BenchSettings(BaseSettings):
     embed_api_key: str = "none"
     embed_query_prefix: str = ""
     embed_document_prefix: str = ""
+    embed_max_context_tokens: int = Field(default=4096, ge=36)
     embed_class_path: str = "langchain_openai.OpenAIEmbeddings"
     embed_kwargs: dict[str, Any] = Field(default_factory=dict)
     rerank_class_path: str | None = None
@@ -169,6 +173,7 @@ class BenchSettings(BaseSettings):
                 api_key=self.embed_api_key,
                 query_prefix=self.embed_query_prefix,
                 document_prefix=self.embed_document_prefix,
+                max_context_tokens=self.embed_max_context_tokens,
                 class_path=self.embed_class_path,
                 kwargs=self.embed_kwargs,
                 rerank_class_path=self.rerank_class_path,

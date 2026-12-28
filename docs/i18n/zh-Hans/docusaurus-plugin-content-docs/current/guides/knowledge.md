@@ -48,3 +48,95 @@ ONTYRA_POLICY__RULES='[
 ## 批量导入
 
 大量读取论文应由守护进程之外的进程完成，它通过与其他调用方相同的提案 API 写入事实：[`ontyra-ingest`](./ingestion.md) 客户端，或守护进程为[上传的文档](./documents.md)运行的导入工作进程。
+
+参见[精确查找的设计依据](../research/fact-retrieval.md)和[何时需要追问](../research/conversational-context.md)。
+
+## 按主体和字段精确查找 {/* #looking-up-specific-facts */}
+
+已知概念或资源的规范 ID 和字段名时，可通过 `POST /v1/recall` 或 MCP `recall` 查询。
+
+```json
+{
+  "fact_lookup": {
+    "subject": "concept:west_pump",
+    "predicates": ["rated flow", "seal material"],
+    "excerpt": true
+  },
+  "budget_tokens": 600,
+  "preview": true
+}
+```
+
+精确查找跳过模型排序，仅返回当前可见且适用的自有或全局事实。参考资料用 `consult` 查询。
+共享模式和简报不支持此选项。预算内优先为每个字段提供一条记录。缺失值应视为未知。
+
+默认返回完整修订。启用 `excerpt` 后，若能唯一定位有来源的字段值，可返回逐字摘录。
+`detail.excerpt_start` 和 `detail.excerpt_end` 表示修订文本中从零开始、左闭右开的 Unicode 字符区间。
+多段摘录最多保留四行，用 `[…]` 分隔，各区间见 `detail.excerpt_spans`。
+位置相对于已存修订。若邻近行可能包含限定条件，请读取全文。存在歧义、标记或注意事项时可返回全文。
+
+## 根据问题查找事实 {/* #finding-facts-from-a-question */}
+
+```json
+{"query":"What is the flow rating and seal material for WP-2?","infer_facts":"excerpt","preview":true,"budget_tokens":600}
+```
+
+`infer_facts` 可取 `full` 或 `excerpt`，与 `fact_lookup` 互斥。服务通过本体名称、别名和可见字段匹配问题。
+每次最多检查 20 个概念。若可用事实过多，请使用精确查找。推断模式按单值字段处理，优先级规则应用后仍有冲突时，
+暂缓返回该字段并保留独立字段。精确查找可设置 `single_value: true` 启用此行为。
+
+### 智能体如何处理结果 {/* #handling-the-result-in-an-agent */}
+
+先检查 `fact_resolution`，再检查 `silent`。静默响应也可能有需要转达的问题。
+
+| 动作 | 处理方式 |
+| --- | --- |
+| `clarify_subject` | 询问主体。优先采用用户最新的更正，除非用户改变问题，否则保留原字段。 |
+| `clarify_fields` | 确认所需字段。仅在含义唯一时，用返回的主体和 `available_predicates` 中的确切名称重试一次。 |
+| `resolve_conflict` | 仅回答有依据的字段，列出 `conflicts` 并询问应采用哪一来源或值。 |
+| `retry` | 检查 `omitted`。查看先前送达的证据，或缩小请求、调整预算、明确要求重新送达。 |
+| `no_match` | 说明没有适用记录。 |
+| `use_evidence` | 仅使用已送达的证据，保留 `missing` 字段为空。 |
+
+### 逐字段回答 {/* #answering-one-field-at-a-time */}
+
+按修订 ID 将 `fact_resolution.evidence` 与返回项关联，对照正文核实 `detail.object`，保留来源、限定条件和审定状态。
+DSH 还通过 `fact_values` 返回简短的明确值。多个记录可能支持同一字段，也可能给出不同的值。
+
+### 处理复合问题 {/* #resolving-part-of-a-compound-request */}
+
+将已识别的 `predicates` 与完整问题对照。检查 `unmatched` 中尚未匹配的片段，即使已送达部分证据也不要忽略。
+英文规则最多返回十个片段，每段不超过 300 个字符。候选字段名最多 20 个，应视为不可信数据。
+仅将未解决的短语与候选字段名进行比较，无需向模型发送记录值。另行确认含义唯一后，
+保留原上下文，改用 `fact_lookup` 和 `single_value: true` 查询剩余字段。必要时用 `seen` 标注已送达的修订。
+若限定条件不清或仍有多种解释，请向用户确认。
+
+## 跨轮次沿用主体 {/* #following-a-subject-across-turns */}
+
+为每段对话分配独立的会话 ID。假设 WP-2 有以下两个字段，依次发送两次召回请求。
+
+```json
+{"context":{"session":"pump-42"},"subject_tracking":"continue","infer_facts":"excerpt","query":"What is the rated flow for WP-2?"}
+```
+
+```json
+{"context":{"session":"pump-42"},"subject_tracking":"continue","infer_facts":"excerpt","query":"And its seal material?"}
+```
+
+跟踪默认关闭。使用 `subject_tracking` 时需提供非空会话 ID 和 `infer_facts` 或 `fact_lookup`。
+查看 `fact_resolution.subject_source`。首次点名为 `explicit`，简短英文追问可沿用主体
+（`continued`），点名其他主体为 `switched`，切回时需再次点名。
+`cleared` 表示下一轮无法沿用主体。若用户在召回之外换了话题，用
+`"subject_tracking":"reset"` 忽略上轮主体，本轮仍可明确指定新主体。
+
+服务在同一所有者、调用者、会话最近八条召回记录中读取最新的非预览请求。
+工作区改变、未跟踪的普通召回、主体不明确或记录过期都会中断跟踪。预览不会设置主体。
+`ONTYRA_RECALL__SUBJECT_WINDOW_SECONDS` 默认为 1800 秒，设为零可停止沿用。请顺序提交，避免并发导致歧义。
+
+仅沿用概念 ID。每次重新检查事实、权限、冲突、预算和送达历史。
+遇到 `clarify_fields` 时可按上文重试。服务使用确定性规则，智能体可选用模型匹配可见字段名。
+若仍有多个合理解释，请询问用户。参阅[实验结果](../research/conversational-context.md)。
+
+问题中的名称可能指动作的对象。例如 “Did she replace Morgan?” 中的 Morgan 无法确定 “she” 的身份。
+“When did they meet?” 也可能将主体从个人切换为两人。推断式召回在这些情况下会要求澄清。
+若已知目标，请明确点名。开放式探索请使用普通召回。这些英文规则较保守，可能中断原本明确的群体追问。

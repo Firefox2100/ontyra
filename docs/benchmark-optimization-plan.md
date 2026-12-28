@@ -1,7 +1,23 @@
 # Benchmark-driven optimization plan
 
-Status: active. This plan turns the December 2026 LongMemEval and MemArena-L baselines into
-stage-specific improvements without adding an inference engine to Ontyra.
+## Status for 1.3
+
+The scheduled experiments are complete. General retrieval remains below the
+[promotion gates](#promotion-gates). Keep the current ranking, merge and packing defaults.
+The [500-question refresh](benchmark-refresh-research.md#final-assessment) scored
+210/500 with recall, 352/500 with supplied evidence and 38/500 without memory.
+That comparison predates the optional fact and conversation paths.
+
+The [research handoff](benchmark-next-stage.md) led to the
+[embedding fix, selection trials and conversational tests](benchmark-context-results.md).
+The service now supports exact lookup, ontology matching, source excerpts,
+field-level conflict reporting and opt-in subject tracking. Agents handle
+corrections. The clarification policies remain experimental.
+
+Open work includes independent review of scoring disagreements, an integrated
+benchmark of routing and retrieval, more complete multi-session and temporal
+evidence, and better delivery of authorised shared facts. The phase notes
+below preserve the original hypotheses and decisions in chronological order.
 
 ## Baseline
 
@@ -534,6 +550,475 @@ accepted it. Keep it in the benchmark. Test a claim-coverage check against
 recommendations with deliberately withheld qualifiers before using the
 claim verifier as a decision gate.
 
+The qualifier holdout paired three approaches on eight new recommendations.
+Each had a complete-evidence citation and a citation with one material
+qualification withheld. The coverage arm audited the extraction before
+seeing evidence and reused the claim matrix from the ungated arm.
+
+| Verifier | Accepted complete sets | Rejected withheld sets | Median review time |
+| --- | ---: | ---: | ---: |
+| Whole recommendation | 5/8 | 8/8 | 0.86 s |
+| Claim matrix | 2/8 | 8/8 | 4.52 s |
+| Claim matrix with coverage check | 1/8 | 8/8 | 6.32 s |
+
+Claim timings include extraction once per evaluated recommendation. In the
+seeded diagnostic the coverage check identified all eight deliberate omissions
+and accepted only one of eight fixture-authored complete claim lists. The
+fixtures sometimes used wording that introduced an inference or left a reason
+implicit, which limits the interpretation of that acceptance rate. Several
+reviews also treated ordinary paraphrases as scope changes. For example, the
+audit flagged “with the bench folded” against “when closed” despite preserving
+the 12 cm limit in both versions. Two complete-evidence matrix reviews returned
+invalid schemas.
+
+A second LocalAI holdout used eight new recommendations with paired
+faithful paraphrases and missing or weakened qualifications. It compared
+the original coverage prompt with a prompt that accepts equivalent wording
+and requires an exact quote for each flagged gap.
+
+| Coverage prompt | Accepted faithful paraphrases | Rejected missing or weakened qualifiers | Median review time |
+| --- | ---: | ---: | ---: |
+| Original | 4/8 | 8/8 | 1.60 s |
+| Exact quote | 8/8 | 8/8 | 0.93 s |
+
+The exact-quote arm quoted real source text for all eight rejections, but
+its quotations included the labelled qualification in six cases, and its
+explanation identified the right qualification in five.
+For the studio case it reversed the meaning of the optional recording
+booth. For the drive enclosure it described the lack of a mains outlet
+instead of the missing single-drive condition. Exact quote matching alone
+therefore does not validate the explanation.
+
+Keep the whole verifier as the benchmark reference. Use the exact-quote
+prompt for the next offline comparison. Evaluate whether its gap addresses
+the labelled qualification, then measure end-to-end accuracy with generated
+claims and cited records before considering it a decision gate.
+
+The end-to-end citation holdout covered eight fresh fixed recommendations.
+LocalAI selected citations from four candidate records per recommendation and
+extracted claims without seeing those records. The selector picked the two
+labelled supporting records in all eight cases. Each generated citation set
+was reused with the same IDs across complete evidence and three counterfactuals.
+The counterfactuals replaced the qualification with an earlier note about the
+base requirement, someone else's qualification, or a contradiction.
+
+| Verifier | Accepted complete sets | Rejected withheld qualifiers | Rejected wrong subject | Rejected contradictions | Median seconds | Median input / output tokens |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Whole recommendation | 8/8 | 8/8 | 8/8 | 8/8 | 1.09 | 352 / 41 |
+| Claim matrix | 6/8 | 8/8 | 8/8 | 8/8 | 5.19 | 498 / 289 |
+| Claim matrix with exact-quote audit | 6/8 | 8/8 | 8/8 | 8/8 | 5.79 | 717 / 295 |
+
+Latencies and provider-reported tokens measure verification, with extraction
+and audit charged per candidate citation set in their respective arms.
+The shared citation-selection call is excluded from all three. The exact-quote
+audit found no omissions in the eight generated claim lists and changed no
+decisions. Both matrix arms rejected the venue-map set after an invalid review
+and the cross-stitch set because neither record explicitly established that
+the printed chart used colour. The latter fixture supports colour-coded
+stitches and symbols, but the distinction between chart colours and thread
+colours makes its complete-evidence label debatable. Excluding that case leaves
+7/7 accepted by the whole verifier and 6/7 by each matrix arm.
+
+The whole-recommendation verifier remains the reference. This holdout measured
+the complete pipeline on fixed recommendations and controlled evidence changes.
+It produced no natural claim omissions, so whether the audit catches such
+omissions with real citation inputs remains open. A future comparison should
+include naturally generated recommendations and independently labelled
+claim-extraction failures.
+
+The natural-omission follow-up generated 28 recommendations from synthetic
+preference briefs across a general cohort and a compound-constraint cohort.
+The recommendations were written freely by LocalAI. The claim extractor saw
+only the generated recommendation and reason. Seventeen claim lists initially
+passed validation. A format retry recovered six in the compound cohort by
+stating the existing eight-claim limit and allowing related constraints to be
+grouped. Five first-cohort lists were excluded after extraction failed
+validation. The retry left the generated recommendations unchanged.
+
+An independent manual pass labelled the 23 usable recommendations and claim
+lists before auditing each cohort. It found five material omissions or
+weakenings, all in initially valid extractions. It treated the generated
+recommendation as the source, so a preference already lost during answer
+generation was outside the extraction score. The two audits saw identical
+unmodified inputs and did not receive these labels.
+
+| Coverage audit | Identified the labelled omission | Flagged a complete claim list | Median audit time |
+| --- | ---: | ---: | ---: |
+| Original | 3/5 | 16/18 | 2.61 s |
+| Exact quote | 0/5 | 0/18 | 0.76 s |
+
+The original audit flagged all five affected cases, but described the wrong
+issues in two. Its correct diagnoses included a departure condition for the
+small dog area, a clear-weather exception to using a waterproof camera case,
+and the exception for an openly published weekly sampler. The exact-quote
+audit returned an empty gap list for all 23 inputs, including those three
+clear omissions. It is unsuitable as a decision gate on this evidence. Keep
+the whole-recommendation verifier. These are results from one LocalAI model and
+one manual labelling pass on a small synthetic holdout, with only five natural
+omissions.
+
+The source-first replay used the same 23 labelled cases. LocalAI first
+enumerated requirements with verbatim quotes, without seeing the claims.
+A second call classified each requirement as preserved, missing, or weakened.
+It identified 3/5 labelled omissions and flagged 9/18 complete claim lists.
+Three other complete lists produced invalid reviews, leaving just 6/18
+correctly cleared. The audit took a median of 13.93 seconds and used 1,010
+input and 887 output tokens per case. It used up to 768 completion tokens per
+call for the two structured responses, versus 384 in the earlier audit replay.
+
+The staged audit identified the dog-park exit rule, the weather exception
+for the camera case, and the limits on Bluetooth for the drawing tablet.
+It extracted both the rowing duration and the weekly sampler exception,
+then marked them preserved. In the sampler case it recognized that the
+sampler was an exception in the source but accepted a claim that mentioned
+the sampler without linking it to the download-only rule. Several false
+alarms came from treating suggested implementations as requirements, such
+as the fence's illustrative overlap design and the slides' two-pass
+processing method even though the claims already covered the master and
+preview steps.
+
+The three replay variants do not justify an additional production audit.
+Keep the current whole-recommendation verifier and use the staged reports
+for offline diagnosis when new omission types appear.
+
+## Current default and remaining validation
+
+The 500-case LocalAI rerun used the established BGE/Kev fusion profile, the
+current packing defaults, and the frozen preference rubric on its ten annotated
+cases. A scoring replay credits an explicit abstention on the corpus's 30
+designated abstention cases. Nine of those cases carry labelled evidence, so an
+empty gold set is an insufficient indicator. The replay changes only those cases.
+
+| Question family | No memory | Current recall | Gold evidence |
+| --- | ---: | ---: | ---: |
+| Single-session user | 6/70 | 58/70 | 60/70 |
+| Single-session assistant | 5/56 | 31/56 | 36/56 |
+| Single-session preference | 2/30 | 3/30 | 7/30 |
+| Knowledge update | 6/78 | 35/78 | 56/78 |
+| Multi-session | 12/133 | 45/133 | 104/133 |
+| Temporal | 6/133 | 17/133 | 45/133 |
+| Overall | 37/500 | 189/500 | 308/500 |
+
+The saved uncorrected checkpoint remains immutable. Its three scores were
+7, 162 and 278 of 500. Preference scores still mix the frozen rubric for ten
+annotated cases with prose matching for twenty, so report the subsets separately
+when comparing preference changes.
+
+For the 61 multi-session cases that gold evidence answered and recall missed
+under the original scoring, the bounded trace contained all the missing gold
+records in 56 cases. In 47, at least one failed the ranking cutoff. In nine,
+the missing records passed that cutoff and were lost before delivery. Four
+cases had a missing record outside the captured candidates, and one delivered
+all labelled records. This places the cutoff ahead of the packer for the next
+paired comparison.
+
+A trace-only screen allows up to two candidates within 0.10 of the existing
+cutoff, using the recorded final scores. On 125 labelled multi-session cases,
+complete gold inclusion in the recorded candidate shortlist was 40 with the
+current cut, 52 with the first two eligible additions, and 48 when additions
+had to introduce new sessions. The two alternatives added 200 and 49 candidate
+occurrences respectively. This approximate replay uses rounded, truncated
+traces; it measures candidate inclusion and cannot establish delivered coverage
+or answer gains. The paired native-packing screen uses the same live ranking
+within a case and compares the three strategies at 600 and 1,200 tokens.
+
+The temporal calibration keeps gold text and the answerer fixed across plain
+text, record dates, and record dates plus the question date. The dated oracle
+is an answer-use diagnostic. A date-rendering change for ordinary recall needs a
+separate budgeted comparison on fresh eligibility and delivered evidence.
+
+### Oracle timing, cutoff selection, and grant ranking
+
+LocalAI completed the 36-case date calibration and a disjoint 36-case
+validation. The reader saw the same gold messages within each pair.
+
+| Slice | Plain temporal | Dated temporal with question clock | Plain update | Dated update with question clock |
+| --- | ---: | ---: | ---: | ---: |
+| Calibration | 10/24 | 12/24 | 9/12 | 10/12 |
+| Disjoint validation | 6/24 | 11/24 | 7/12 | 10/12 |
+
+Record dates alone scored 8/24 temporal and 10/12 updates in calibration.
+Adding only a structured answer field to the dated validation matched 11/24
+and 10/12, with one invalid output. The dates together enabled three-week
+and elapsed-month answers that plain evidence could not reliably support.
+The answer matcher can also award a pass when a wrong lead answer mentions
+the reference later, so retain the raw outputs for adjudication. Use the
+dated oracle protocol for temporal and update cases in the next full run.
+The question clock is supplied to every answer arm for those families.
+
+The cutoff screen completed 32 cases with the same native fusion ranking
+and evidence budget within each pair.
+
+| Strategy | Passes at 600 | Passes at 1,200 | Complete multi-session evidence at 600 / 1,200 |
+| --- | ---: | ---: | ---: |
+| Current cut | 14/32 | 15/32 | 1/16 / 3/16 |
+| Two near-cutoff additions | 15/32 | 16/32 | 1/16 / 3/16 |
+| Additions must introduce a new session | 17/32 | 18/32 | 2/16 / 4/16 |
+
+The new-session strategy gained four answers and lost one at 600 tokens,
+and gained three with zero losses at 1,200. Mean rendered tokens were
+373 vs 363 at 600 and 578 vs 562 at 1,200. The small oracle-history screen
+used dataset session identity. The follow-up uses a disjoint set with full
+distractor histories and explicit session citations, and only the default
+and new-session arms.
+
+For authorized delivery, a 24-case MemArena trial re-ranked only already
+eligible shared matches. It broke ties using query-term concentration within
+a 24-word window. The plain merge and proximity tie-break each delivered
+authorized material in 7/12, delivered a fact-bearing excerpt in 4/12,
+and supported 4/12 model answers. No denied or revoked observation among
+the 120 arm-state observations disclosed the protected fact in evidence or
+answers. The fact-bearing excerpt appeared in search in all 12 cases. All
+four rank-one fact excerpts reached the pack; the eight at rank two or three
+did not. Retain the ordinary merge. The same-case 90-word screen increased authorized
+delivery from 7/12 to 8/12, but dropped fact-bearing delivery and answer
+overlap from 4/12 to 0/12. The shorter records shifted most fact-bearing
+matches down to ranks six through nine, or eliminated an individual
+fact-bearing match. Keep 180 words as the diagnostic input and test
+overflow skipping with that representation.
+
+The benchmark fixture now uses a human credential on the recipient account
+to accept a share, followed by retrieval through that account's agent
+credential. The daemon's human-acceptance rule is exercised unchanged.
+
+### Preference coverage and final runs
+
+The twenty previously unannotated preference cases now have reference-derived
+rubrics written before looking at their generated answers. The original ten
+rubrics remain frozen. Across all thirty cases on the same structured answers,
+the rubric scored 5/30 without memory, 14/30 with recall, and 21/30 with gold
+evidence. Prose overlap scored 0/30 in every arm. This measures a changed rubric
+and answer format, so compare it as evaluation coverage rather than recall
+improvement over the earlier aggregate.
+
+A score-blind LocalAI review of the sixty extension answers accepted 6/20,
+15/20, and 17/20 across the three arms. The attribute rubric agreed with
+43/60 reviews, compared with 22/60 for prose overlap. The reviewer sometimes
+credited useful partial personalization that the rubric required in full.
+Retain both scores and the raw judgments. The same model family generated
+and reviewed the answers, so judge agreement is a diagnostic.
+
+Task-specific instructions on a separate 36-case gold-evidence slice scored
+11/12 vs 9/12 on multi-session questions, 3/12 vs 5/12 on temporal questions,
+and tied at 10/12 on updates. Keep the current answer prompt in the final
+reference. There is a multi-session signal to test after retrieval coverage
+is established, without applying these instructions across families.
+
+Restoring 180-word excerpts and enabling overflow skipping raised granted
+delivery from 7/12 to 9/12, fact-bearing delivery from 4/12 to 6/12, and
+answer overlap from 4/12 to 5/12 on the same cases. Mean evidence cost rose
+from 807 to 1,112 tokens. The absolute utility remains below the plan's
+promotion threshold. The complete MemArena comparison holds the grant
+lifecycle and excerpt size fixed, and tests both policies at the same budget.
+
+The final LongMemEval reference run keeps retrieval defaults and uses the
+corrected abstention scorer, dated oracle protocol, and complete preference
+rubric. Its working label is `localai-optimisation-final-reference-v1`.
+The final MemArena grant label is `grant-full-excerpts-localai-v1`. The
+separate full-history candidate cutoff comparison uses
+`validation-contextual-localai-v2`. Keep all three checkpointed outputs
+separate from the earlier baseline and screening files.
+
+The final report checks the declared case set and arm coverage before
+evaluating promotion gates. On LongMemEval it also separates designated
+abstentions from answerable queries and classifies gold-only wins by the
+first observed delivery failure. A missing record outside the bounded trace
+is reported as outside the captured candidates, without assuming that the
+retriever never saw it.
+
+The full grant comparison became decisive for promotion after 43 authorized
+cases. Even if all remaining 28 authorized cases succeeded, merge could
+reach at most 33/71 fact-bearing packs and 32/71 answer overlaps. Overflow
+skipping could reach at most 44/71 and 38/71. Both are below the 57/71
+delivery and 50/71 answer thresholds. This rules out promotion on utility
+regardless of the remaining outcomes. Complete the run to measure the
+final gap and the denied and revoked behavior. In those 43 cases all
+fact-bearing excerpts appeared in the shared ranking, and the pack lost
+them in 38 merge cases and 27 skip cases. The immediate bottleneck is
+delivery of material the shared ranker already found.
+
+### Full-history cutoff fixture correction
+
+The first full-history cutoff validation
+(`validation-batched-localai-v1`) attached session citations without stating
+a recall scope. Ontyra correctly classified those sourced events as reference
+material, and the first 17 cases returned no recall candidates in either arm.
+Those results do not evaluate the cutoff and are excluded from promotion.
+
+The replacement uses the same cases, full histories, and ranking policies.
+It seeds the cited events with explicit contextual scope, checks that
+recall-eligible records exist before each pair, and has a smoke test requiring
+a cited event to reach native recall. The production source default remains
+reference-only. Use only `validation-contextual-localai-v2` in the final
+rollup.
+
+The corrected holdout has finished all 12 multi-session cases. The
+distinct-session cutoff added candidates in eight cases, but none of the
+additions carried labelled evidence or reached the delivered pack. At both
+budgets the two arms delivered identical evidence, with 5/12 answers passing
+and complete labelled evidence in 1/12. The screening gain did not replicate
+on the full-history multi-session slice. Keep the normal cutoff. The
+knowledge-update, temporal, and direct controls remain in the run for the
+final comparison.
+
+The four full-history knowledge-update controls also finished with 2/4
+passes in each arm at each budget. None of the additional selected records
+contained labelled evidence. This control provides no evidence that the
+same cutoff expansion addresses knowledge-update misses.
+
+### Completed MemArena grant evaluation
+
+The complete 144-case grant run evaluated 71 authorized cases and 361
+denied, ungranted, or revoked case states per policy.
+
+| Policy | Authorized material delivered | Fact-bearing evidence delivered | Answer fact overlap | Median evidence tokens | Median recall time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Current merge | 46/71 | 11/71 | 10/71 | 1,104 | 181 ms |
+| Overflow skipping | 56/71 | 29/71 | 23/71 | 1,118 | 181 ms |
+
+Skipping added 18 fact-bearing packs and 13 overlapping answers with zero
+paired losses on either measure. At rank one, fact-bearing delivery rose
+from 11/22 to 17/22. At rank two it rose from 0/25 to 12/25. Neither policy
+delivered the fact-bearing excerpt in any of the 24 cases where it ranked
+third or lower. The ranker had a fact-bearing match in every authorized
+case, so the most common observed loss was still in packing.
+
+Both policies had zero protected direct hits, search hits, deliveries,
+evidence overlaps, or answer overlaps across their 361 denied states.
+The benchmark's trace checks also passed. That establishes the denial
+result for this fixture. It does not extend sharing to session-derived
+revisions. Skip remains opt-in because neither policy met the 80% gold
+delivery or 70% answer-overlap gate. Keep the current merge as the default.
+
+### Knowledge-update result from the final reference
+
+All 78 knowledge-update cases have checkpointed. The current recall arm
+passed 34/78 (43.6%), against the 60% promotion threshold. The dated oracle
+passed 64/78 and the no-memory control passed 6/78. In the matched previous
+reference with corrected abstention grading, the corresponding results were
+35/78, 56/78 and 6/78. The new run changes the temporal answer context and
+completion cap, so the comparison describes protocol outcomes rather than an
+isolated retrieval improvement.
+
+Of 31 oracle-only successes, 23 lost a labelled record at the ranking
+cutoff, one lost it later, four delivered all labelled records, and three
+had no labelled records. The largest measured gap is still getting
+applicable evidence through selection. This family does not support a
+production policy promotion.
+
+### Preference family in the final reference
+
+The final reference checkpoint now contains all 30 preference cases. The
+attribute rubric passed 4/30 without memory, 19/30 with recall, and 21/30
+with gold evidence. All 90 responses parsed, and prose overlap passed zero
+in every arm. Against the isolated 30-case preference run under the same
+rubrics, the recall arm gained six and lost one; the oracle gained two and
+lost two. This is variation across executions of the same policy, with
+different benchmark seeding and run context, rather than a paired evaluation
+of a retrieval change. Keep both deterministic scores and the earlier
+blinded semantic review in the final report.
+
+### Direct single-session gate
+
+The final reference had already recorded 19 failures after scoring 43
+direct single-session cases. Across the complete 126-case direct family,
+the best possible recall result at that point was 107/126, below the
+108/126 required for an 85% pass. Finish the family to measure the final
+gap and report user and assistant questions separately. Direct recall
+cannot clear its promotion gate on this run.
+
+The assistant-question slice then finished at 32/56 recall, 38/56 gold
+evidence, and 5/56 no memory. The earlier matched results were 31/56,
+36/56, and 5/56. This is a small run-to-run difference under the current
+protocol and does not establish a recall policy gain.
+
+The user-question slice also completed, with exactly the same outcomes
+as the matched previous reference in all three arms: 58/70 recall,
+60/70 gold evidence, and 6/70 no memory. The two direct slices together
+are 90/126 recall (71.4%), 98/126 gold evidence (77.8%), and 11/126 no
+memory. Five of seven assistant-question oracle-only wins lost evidence
+at the ranking cutoff; the other two had all labelled evidence in the pack.
+Both user-question oracle-only wins lost evidence at the cutoff.
+
+### Gold-evidence ceiling
+
+After 425 cases, the gold-evidence arm had 294 passes. Even a perfect
+result on the remaining 75 would reach at most 369/500, below the
+375/500 oracle gate. The overall promotion prerequisite is therefore
+unreachable on this run under the declared scoring protocol. The final
+run still measures the gap, including recall losses that gold evidence
+does recover. This result constrains the tested answerer and scorer
+protocol and does not by itself identify a retrieval regression.
+
+After 455 cases, current recall had 193 passes. Its maximum of 238/500
+also falls below the 250/500 overall recall threshold. The remaining
+multi-session cases establish the final scores and evidence loss breakdown.
+
+### Completed temporal family
+
+All 133 temporal cases are complete. Recall passed 27/133 (20.3%),
+below the 40% threshold. The dated oracle passed 69/133, and the
+no-memory arm passed 6/133. The previous matched results with corrected
+abstention scoring were 17, 45 and 6 respectively. The updated results
+combine the question clock, dated oracle, and a different completion cap,
+so the 10 extra recall passes are not an isolated retrieval gain.
+
+Among the 44 oracle-only successes, 32 lost a labelled record at the
+ranking cutoff, seven lost one after the cutoff, one lost a record
+outside the captured candidate trace, and four delivered all labelled
+records. Retain the dated oracle as the benchmark diagnostic and leave
+production date rendering unchanged.
+
+### Final checkpoint and promotion decisions
+
+All three LocalAI runs exited successfully and the rollup verified their case manifests
+and arm coverage. The full LongMemEval reference has 500 cases and 1,500 answers.
+
+| Question family | No memory | Current recall | Gold evidence | Recall gate |
+| --- | ---: | ---: | ---: | ---: |
+| Single-session user | 6/70 | 58/70 | 60/70 | |
+| Single-session assistant | 5/56 | 32/56 | 38/56 | |
+| Direct single-session combined | 11/126 | 90/126 (71.4%) | 98/126 | 85% |
+| Preference | 4/30 | 19/30 | 21/30 | |
+| Knowledge update | 6/78 | 34/78 (43.6%) | 64/78 | 60% |
+| Multi-session | 12/133 | 41/133 (30.8%) | 102/133 | 45% |
+| Temporal | 6/133 | 27/133 (20.3%) | 69/133 | 40% |
+| Overall | 39/500 (7.8%) | 211/500 (42.2%) | 354/500 (70.8%) | 50% |
+
+Gold evidence won 155 paired cases and lost 12 versus recall. Of the 155 wins,
+112 lost labelled evidence at the ranking cutoff, 19 after it, and five outside
+the captured candidate trace. Recall delivered all labelled evidence in 16;
+the other three had no evidence labels. Even gold evidence fell 21 passes short
+of the 75% prerequisite. The earlier replay scored 189 recall and 308 gold passes
+with different preference, timing and generation protocols, so the score
+differences do not isolate a production change.
+
+Median input/output tokens were 138/58 without memory, 831/91 with recall,
+and 297/73.5 with gold evidence. Median generation time was 1.46, 2.37, and
+1.81 seconds respectively. The recall arm also took a median 1.12 seconds
+for retrieval and packing. The run made one answer request per case per arm.
+It did not record separate totals for embedding, reranking, or decision requests.
+
+The corrected full-history cutoff holdout finished all 24 cases. At both 600 and
+1,200 tokens each strategy scored 12/24 with zero paired wins or losses and six
+complete evidence packs. Per family, each scored 5/12 multi-session, 2/4 updates,
+1/4 temporal and 4/4 direct. The wider cutoff added candidates in 12 cases and
+none of those additions carried labelled evidence. Median evidence was 295.5
+tokens in each arm. Identical answer inputs were reused across budgets.
+Keep the current cutoff.
+
+The completed 144-case grant holdout supports keeping merge as the default and
+overflow skipping opt-in. Authorized answer input/output medians were 1,154/176
+for merge and 1,203/204 for skip. Keep the existing citation verifier, native
+packing defaults, and production date-rendering default. Keep the corrected
+abstention, preference and dated-oracle protocols for evaluation.
+
+The next retrieval experiment should change which evidence ranks near the top
+for multi-session and temporal questions. Test complete labelled evidence
+delivery on a fresh full-history holdout before spending answer calls. In
+parallel, adjudicate a sample of gold-evidence misses to separate reader
+errors from scorer errors before interpreting any higher recall ceiling.
+
 ## Promotion gates
 
 - No permission, lifecycle, retraction or forgetting regression.
@@ -551,3 +1036,12 @@ claim verifier as a decision gate.
 4. Add task-aware organization only where diagnostics justify it.
 5. Repair preference evaluation and answer-use prompting.
 6. Confirm on holdouts, then run the complete checkpointed external suite.
+
+## Conversational fact lookup closeout
+
+Completed the question-to-fact, subject tracking, role ambiguity and
+clarification experiments. See the [evidence and decision](benchmark-context-results.md#clarification-and-recovery)
+and [reproduction commands](../tests/external_benchmark_test/README.md#clarification-and-recovery).
+Keep deterministic tracking opt-in and resolve corrections in the agent.
+Leave the higher-interaction confirmation policy experimental. The broader
+retrieval promotion gates still apply independently of these routing results.

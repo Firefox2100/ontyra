@@ -2521,6 +2521,26 @@
     "REMOVE EVENT IF EXISTS document_version_no_delete ON TABLE document_version"
    ]
   },
+  "blob_cleanup": {
+   "define": "DEFINE TABLE OVERWRITE blob_cleanup SCHEMAFULL",
+   "fields": {
+    "owner": {
+     "ddl": "DEFINE FIELD OVERWRITE owner ON blob_cleanup TYPE record<owner>",
+     "type": "record<owner>",
+     "default": null,
+     "readonly": false
+    },
+    "digest": {
+     "ddl": "DEFINE FIELD OVERWRITE digest ON blob_cleanup TYPE string",
+     "type": "string",
+     "default": null,
+     "readonly": false
+    }
+   },
+   "indexes": {},
+   "events": {},
+   "cleanup": []
+  },
   "passage": {
    "define": "DEFINE TABLE OVERWRITE passage SCHEMAFULL",
    "fields": {

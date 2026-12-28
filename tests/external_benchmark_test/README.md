@@ -146,6 +146,16 @@ BENCH_MIXED_GRANT_LABEL=mixed-reserve-localai-v1 BENCH_LLM_MAX_TOKENS=192 \
   uv run pytest tests/external_benchmark_test/test_mixed_grant_budget.py -q
 ```
 
+For the fresh shared-ranking comparison, set
+`BENCH_GRANT_PACKING_ABLATION=1 BENCH_GRANT_PROXIMITY=1` with
+`BENCH_GRANT_EXCERPT_WORDS=180`. The tie-break only sees matches returned
+after the native grant check. To screen shorter excerpts using the same
+cases and the current merge, use `BENCH_GRANT_FIT_SCREEN=1` and
+`BENCH_GRANT_EXCERPT_WORDS=90` with a new label. Both modes use the
+default packing settings and the same 1,200-token rendered evidence limit.
+Use `BENCH_GRANT_ANSWERS=1` to include the answer-use and denied-disclosure
+measurements.
+
 The preference pilot uses the ten reserved LongMemEval preference cases.
 Each case has a local rubric with required recommendation attributes and,
 where applicable, recommendation attributes to avoid. The pilot pairs
@@ -279,6 +289,105 @@ decision and every case with a valid claim extraction. For the remaining
 cases it requests the same claims with a single-key JSON format and
 reruns the claim checks on the original citations.
 
+Set `BENCH_LONGMEMEVAL_COMPLETE_PREFERENCES=1` to load the twenty
+additional reference-derived rubrics without changing the frozen pilot.
+`BENCH_LONGMEMEVAL_FAMILY=single-session-preference` limits a run to that
+family. Report the pilot and extension separately and retain prose scores
+on the same generated answers for review.
+
+The qualifier holdout compares the whole verifier, the claim matrix, and the
+same matrix with an independent coverage review. The coverage review sees the
+recommendation, reason, and claims. It sees no cited records. The seeded
+diagnostic pairs a fixture-authored claim list with that list missing the
+material qualifier, so it can test the review independently of extraction.
+
+```bash
+source .benchmark-data/localai.env
+BENCH_CITATION_COVERAGE_LABEL=qualifier-holdout-localai-v1 \
+  BENCH_CITATION_COVERAGE_SEEDED_LABEL=qualifier-seeded-localai-v1 \
+  BENCH_LLM_MAX_TOKENS=384 BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_citation_claim_coverage.py -q
+```
+
+The paraphrase comparison tests the original coverage prompt against a
+prompt that asks for an exact quote for each missing qualification. Both
+see the same supplied claim lists. The benchmark checks whether each quote
+occurs in the recommendation or reason.
+
+```bash
+source .benchmark-data/localai.env
+BENCH_CITATION_SPAN_LABEL=qualifier-spans-localai-v1 BENCH_LLM_MAX_TOKENS=384 \
+  BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_citation_qualifier_spans.py -q
+```
+
+The end-to-end citation comparison generates a citation list from a
+fixture-authored candidate pool and extracts claims independently from the
+fixed recommendation. It reuses the generated citations in four paired
+evidence variants: complete, withheld qualifier, wrong subject, and
+contradiction. The whole verifier and claim matrix see the same cited records.
+The exact-quote arm adds an audit of the generated claims before applying
+the same matrix verdict. Raw reviews and LocalAI usage are checkpointed per
+scenario.
+
+```bash
+source .benchmark-data/localai.env
+BENCH_CITATION_END_TO_END_LABEL=fresh-localai-v1 BENCH_LLM_MAX_TOKENS=384 \
+  BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_citation_end_to_end.py -q
+```
+
+The natural-omission comparison generates recommendations from fresh preference
+briefs, then generates claims from those recommendations. A reviewer reads the
+answer and claim list before either audit runs. The review file records the
+generation checkpoint SHA-256 and maps each scenario ID to a list of objects
+with a verbatim `quote` and an `omission` description. An empty list records a
+complete extraction, and `null` records a generation or extraction failure.
+Both audits receive the unchanged generated answer and claims, with the
+reviewer's labels available only to the evaluator.
+
+```bash
+source .benchmark-data/localai.env
+BENCH_NATURAL_OMISSION_GENERATE=natural-localai-v1 BENCH_LLM_MAX_TOKENS=512 \
+  BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_citation_natural_omissions.py -q -k generate
+
+BENCH_NATURAL_OMISSION_AUDIT=natural-localai-v1 \
+  BENCH_NATURAL_OMISSION_SOURCE=.benchmark-data/citation-natural-generation-natural-localai-v1.json \
+  BENCH_NATURAL_OMISSION_GOLD=.benchmark-data/citation-natural-gold-natural-localai-v1.json \
+  BENCH_LLM_MAX_TOKENS=384 BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_citation_natural_omissions.py -q -k audit
+```
+
+Set `BENCH_NATURAL_COMPOUND=1` with a fresh generation label to use the
+compound-constraint cohort. An optional format recovery stage reruns failed
+claim extractions with the recommendation preserved and an explicit reminder
+of the eight-item schema limit. Complete extractions are retained verbatim.
+Label the recovery artifact before auditing it.
+
+```bash
+BENCH_NATURAL_OMISSION_RECOVER=compound-localai-v1 \
+  BENCH_NATURAL_OMISSION_SOURCE=.benchmark-data/citation-natural-generation-compound-localai-v1.json \
+  BENCH_LLM_MAX_TOKENS=512 BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_citation_natural_omissions.py -q -k recover
+```
+
+The source-first audit replays the frozen natural-omission cases. One call
+extracts and quotes requirements from the recommendation and reason without
+seeing the generated claims. A separate call marks each requirement as
+preserved, missing, or weakened. It returns the claim indices it used. The
+checkpoint retains both stages, allowing a reviewer to distinguish a missed
+requirement from a wrong coverage judgment.
+
+```bash
+source .benchmark-data/localai.env
+BENCH_CITATION_REQUIREMENT_LABEL=natural-localai-v1 \
+  BENCH_NATURAL_OMISSION_SOURCE=.benchmark-data/citation-natural-generation-natural-localai-v1.json \
+  BENCH_NATURAL_OMISSION_GOLD=.benchmark-data/citation-natural-gold-natural-localai-v1.json \
+  BENCH_LLM_MAX_TOKENS=768 BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_citation_requirement_coverage.py -q
+```
+
 For the paired session-versus-passage retrieval experiment, set
 `BENCH_PERMISSION_PASSAGE_LABEL` and `BENCH_MEMARENA_DIR`, then run
 `uv run pytest tests/external_benchmark_test/test_permission_passages.py -q`.
@@ -320,6 +429,45 @@ BENCH_MEMARENA_DIR=.benchmark-data/memarena BENCH_EXTERNAL_LIMIT=2 \
 40; zero uses the full ego history). The subset is pinned to Hugging Face revision
 `8deca669d70d9e845faff4e15483fa1d17de9f8c`; every file is checksum-verified.
 
+The temporal oracle calibration compares the same gold messages as plain text,
+with record dates, and with both record and question dates. Set
+`BENCH_TEMPORAL_ORACLE_VALIDATE=1` with a fresh label to use a disjoint slice
+and compare plain, dated, and dated with a separate structured answer field.
+
+```bash
+source .benchmark-data/localai.env
+BENCH_TEMPORAL_ORACLE_LABEL=calibration-localai-v1 BENCH_LLM_MAX_TOKENS=512 \
+  BENCH_LONGMEMEVAL_PATH=.benchmark-data/longmemeval_oracle.json \
+  BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_longmemeval_temporal_oracle.py -q
+```
+
+The cutoff screen reuses one eligible, native fusion candidate list per
+question. At 600 and 1,200 tokens it compares the default with admitting up
+to two candidates just below the cutoff, with and without a new-session
+requirement. The session IDs come from the evaluation adapter. The benchmark
+does not change the daemon's cutoff. Identical generated prompts within a
+paired case reuse the model answer.
+
+```bash
+source .benchmark-data/localai.env
+BENCH_CUTOFF_LABEL=screen-localai-v1 BENCH_LLM_MAX_TOKENS=512 \
+  BENCH_LONGMEMEVAL_PATH=.benchmark-data/longmemeval_oracle.json \
+  BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_longmemeval_cutoff.py -q
+```
+
+For the disjoint cutoff validation, set `BENCH_CUTOFF_VALIDATE=1` with a
+fresh label and use the full LongMemEval-S history file. The adapter supplies
+explicit session citations and contextual recall scope in this arm. `BENCH_BATCH_SEED=1` defers live
+document embedding during fixture population, then uses the native backfill
+path and checks that indexing is complete before the first recall. It applies
+only to benchmark setup.
+
+Set `BENCH_LONGMEMEVAL_DATED_ORACLE=1` with a fresh answer-use label to
+include recorded dates on gold temporal and update messages. Their recorded
+question date is passed to all three answer arms.
+
 The live-model profiles in `test_external_agents.py` add two further measurements:
 
 - LongMemEval answers with no memory versus Ontyra-delivered evidence;
@@ -339,3 +487,295 @@ BENCH_LABEL=localai-full-v1 BENCH_LONGMEMEVAL_PATH=.benchmark-data/longmemeval/l
 
 Use a new label for a fresh run or changed model configuration. Without an explicit label, the
 timestamped filename is suitable for one uninterrupted run but cannot be selected for resumption.
+
+## Full-history ranking comparison
+
+Run the native ranking comparison after the baseline using the cleaned
+LongMemEval-S histories. It compares the current profile, higher lexical weight
+(0.40), lower Kev decision weight (0.25), and both changes. Each case seeds one
+database and keeps the candidate lanes, BGE, permissions, reader prompt and
+requested pack budgets fixed. The cited events share the request budget
+instead of the separate knowledge allowance, so 600 and 1,200 apply to the
+evidence lane under test. Native overflow is recorded as rendered.
+An identical rendered prompt within a case reuses
+its answer. Profile settings and case manifests are recorded in the checkpoint.
+
+```bash
+source .benchmark-data/localai.env
+BENCH_RANKING_LABEL=ranking-factorial-v1 BENCH_BATCH_SEED=1 BENCH_LLM_MAX_TOKENS=512 \
+  BENCH_LONGMEMEVAL_PATH=.benchmark-data/longmemeval_s_cleaned.json \
+  BENCH_RESULTS_DIR=.benchmark-data \
+  uv run pytest tests/external_benchmark_test/test_longmemeval_ranking.py -q
+uv run python tests/external_benchmark_test/optimisation_report.py \
+  .benchmark-data/longmemeval-ranking-ranking-factorial-v1.json
+```
+
+The 48 cases are distributed equally across a screening split and a holdout
+split. Multi-session and temporal questions make up two-thirds of each split.
+Knowledge-update and direct questions provide controls. Cases used for the
+earlier cutoff screen or validation are excluded. These questions belong to
+the public baseline corpus, so holdout here refers to selection for this
+ranking experiment. Set `BENCH_RANKING_LIMIT=1` with a separate label for smoke
+testing. Compare paired answer and complete-evidence wins and losses at each
+budget and on each split. All ranks are produced by native recall with the
+requested settings. The comparison does not exercise shared grants.
+
+### Embedding context and paired evidence selection
+
+Set `max_context_tokens` on each JSON profile, or `BENCH_EMBED_MAX_CONTEXT_TOKENS` on the
+single-model shortcut. The default is 4096. Use a fresh label when switching embedding
+policies. The ranking checkpoint records the window policy and context. Batch seeding
+backfills 16 documents at a time and checks for missing vectors before recall.
+
+For the independent structured comparison, load the same LocalAI environment and run
+
+```bash
+BENCH_SETS_LABEL=structured-v1 BENCH_RESULTS_DIR=.benchmark-data BENCH_BATCH_SEED=1 \
+  BENCH_LLM_MAX_TOKENS=128 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+  uv run --no-sync pytest -p pytest_asyncio.plugin tests/external_benchmark_test/test_evidence_sets.py -qs
+```
+
+The first domain is for development. Five held-out domains share the same record schema.
+Each question freezes one native fusion result. A and B retain its cut, C and D add
+0.10 to the relative margin. B and D first select up to two compatible records using
+the requested fields and subject. All four use the same ordered fill that skips items
+which do not fit. Native includes production rendering and serves as a separate reference.
+The fixtures have one source per record and no shared grants. Run the separate mixed
+grant lifecycle suite for access and revocation. Identical prompts reuse one response
+within each case. Selection time excludes the shared ranking and replay preparation.
+
+For the longer records set `BENCH_SETS_STRESS=1` with a new label. E filters D's
+pool to the caller's exact subject, current status and requested fields before filling.
+Use `BENCH_SETS_PROBE=1` with another label for the diagnostic replay of the stress
+fixtures. F filters positive top-eight candidates, G filters all positive candidates,
+and H and I repeat G and E with exact duplicate removal. These modes assume synthetic
+records of a known shape, no source tiers, and a static owner. They are unsuitable for
+providing access to shared data. All modes disable the separate knowledge allowance and
+check that the candidate pool was not packed down before selection. The cap is the
+Ontyra rendered token estimate. Reader input tokens are reported separately.
+
+### Exact fact lookup
+
+With the live profile loaded, compare native recall, exact subject and predicate
+lookup, and exact lookup with excerpts. The 30 questions span six domains. Variants
+cover short and long records, supersession, missing values and ambiguous lines.
+All arms share the request budget and reuse identical prompts within one case.
+
+```bash
+BENCH_FACT_LABEL=fields-v1 BENCH_BATCH_SEED=1 BENCH_LLM_MAX_TOKENS=128 \
+  BENCH_RESULTS_DIR=.benchmark-data PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+  uv run --no-sync pytest -p pytest_asyncio.plugin tests/external_benchmark_test/test_fact_lookup.py -qs
+```
+
+Each returned value needs the matching record in the pack. Missing fields require
+an explicit JSON null. Whole-answer credit also requires exactly the requested keys.
+
+### Question-only fact retrieval
+
+Load the LocalAI environment, then run
+
+```bash
+BENCH_QUESTION_LABEL=language-v1 BENCH_BATCH_SEED=1 BENCH_LLM_MAX_TOKENS=128 \
+  BENCH_RESULTS_DIR=.benchmark-data PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+  uv run --no-sync pytest -p pytest_asyncio.plugin tests/external_benchmark_test/test_question_facts.py -qs
+```
+
+Six fresh domains each use seven questions covering labels, registered aliases,
+repeated predicate mentions, competing values, supersession, ambiguous subjects and
+missing fields. The same user question goes to native recall and both inference
+modes. Each case checkpoints six rows. Expected values and supporting record keys
+are used only by the evaluator. Non-null fields require delivered evidence.
+Inspect answer format errors separately from candidate delivery. The checkpoint
+contains synthetic text and per-arm costs. Identical prompts reuse one response.
+
+For the generation-length control set `BENCH_QUESTION_EXCERPTS=1` and
+`BENCH_LLM_MAX_TOKENS=512` with a fresh label. The harness now checks the
+generation cap in checkpoint metadata. Use a new label to rerun the original
+128-token protocol too, since the first completed run predates that metadata.
+
+### Fact clarification and conflicts
+
+After loading the LocalAI benchmark environment, use a fresh label for a new run.
+Reuse it to resume after the last complete case.
+
+```bash
+BENCH_CLARIFY_LABEL=agent-v1 BENCH_BATCH_SEED=1 BENCH_LLM_MAX_TOKENS=128 \
+BENCH_RESULTS_DIR=.benchmark-data PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+uv run --no-sync pytest -p pytest_asyncio.plugin \
+  tests/external_benchmark_test/test_fact_clarification.py -qs
+```
+
+Six synthetic domains each have eight questions. Compare rendered text,
+structured handling and an optional single model-assisted field retry at
+600 and 1,200 tokens. Each arm starts with the same retrieval per budget.
+The structured client handles clarification without generation and clears
+disputed slots itself. The retry may select two distinct allowed names in
+question order for an exact lookup. Identical prompts share a response within
+each case. Requests, seconds and tokens include reused calls for comparison.
+Use `uncached` to count actual calls. The strict score requires the expected
+action, exact values or nulls and delivery of supporting records.
+
+Run `uv run python tests/external_benchmark_test/clarification_report.py .benchmark-data/fact-clarify-agent-v1.json`
+to compare action selection and supported slots separately. The latter diagnostic
+allows prose around a single correct code in each supported slot and requires
+literal null for unresolved slots. It does not judge the prose.
+
+### Field-level answers
+
+With the LocalAI environment loaded, run the following from the repository root.
+
+```bash
+BENCH_FIELDS_LABEL=guard-v1 BENCH_BATCH_SEED=1 BENCH_LLM_MAX_TOKENS=128 \
+BENCH_RESULTS_DIR=.benchmark-data PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+uv run --no-sync pytest -p pytest_asyncio.plugin tests/external_benchmark_test/test_fact_fields.py -qs
+uv run --no-sync python tests/external_benchmark_test/field_report.py .benchmark-data/fact-fields-guard-v1.json
+```
+
+Use a new label when changing service behaviour. Each case pairs an ordered
+answer prompt, a field-keyed exact-copy prompt and a lookup of the indexed
+records. Client logic masks unsupported fields for all arms. The third arm
+measures data availability without generating prose. Scripted follow-ups
+submit a standalone clarified question in preview mode. A partial paraphrase
+requires both fields to pass. Exact scoring compares the resulting field map,
+service action and delivered support. The retained-value diagnostic allows
+surrounding prose in the correct field and excludes cross-field mixing.
+It does not judge caveats or the quality of generated explanations.
+
+### Partial questions and subject boundaries
+
+Load the LocalAI profile and run the following with a fresh label. Reuse the
+label to resume the same protocol.
+
+```bash
+BENCH_PARTIAL_LABEL=holdout-v2 BENCH_BATCH_SEED=1 BENCH_LLM_MAX_TOKENS=128 \
+BENCH_RESULTS_DIR=.benchmark-data PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+uv run --no-sync pytest -p pytest_asyncio.plugin tests/external_benchmark_test/test_partial_fields.py -qs
+uv run --no-sync python tests/external_benchmark_test/partial_report.py .benchmark-data/partial-fields-holdout-v2.json
+```
+
+Ten synthetic domains each have ten questions. Six repeat the initial screening
+domains. Four were added after the name changes. The three arms share the same
+600-token preview. The selector sees a single unmatched phrase and the visible
+remaining names. A separate call checks whether its candidate uniquely fits.
+The selection arm retrieves the proposed field, and the confirmation arm shares
+that result only on acceptance. Neither model call sees the values. The report
+scores final evidence keys, including clarification on unknown subjects, absent
+fields and ambiguous properties. It counts a wrong extra record as unsupported.
+Only the final evidence sets and requested clarifications are scored. Use
+`selection` and `confirmation` to distinguish abstentions from malformed replies.
+
+### CANARD conversational context
+
+This routing diagnostic uses the [University of Maryland CANARD release](https://doi.org/10.13016/zcop-ns5d)
+by Elgohary, Peskov and Boyd-Graber (2019), built on QuAC. See the
+[project description and CC BY-SA 4.0 licence](https://qanta-org.github.io/research/projects/canard.html).
+Use the [reproduction guide](../../docs/docs/guides/canard.md) to configure one
+LocalAI profile. Keep the archive and result files local. Run from the repository root.
+
+```bash
+uv run --no-sync python scripts/canard.py fetch
+uv run --no-sync python scripts/canard.py validate
+# With BENCH_LIVE=1 and the same model settings for both runs
+uv run --no-sync python scripts/canard.py run v1
+uv run --no-sync python scripts/canard.py report v1
+# After changing the implementation
+uv run --no-sync python scripts/canard.py run candidate
+uv run --no-sync python scripts/canard.py compare v1 candidate --fail-on-regression
+```
+
+The loader checks the archive digest before reading the test split. Reuse a
+label to resume a run, changing it whenever the case definitions, prompts
+or model configuration change. The test stores each source answer span as a
+fact in an isolated database, checking the next turn's dialogue ID and prefix.
+Offsets, subject and predicate labels and context-sufficiency judgements are
+local annotations. The task is record selection, not factual verification.
+Joint relationships have one combined subject. The model receives separate
+catalogues of names and fields, without target mappings, IDs or source values.
+
+- `native` sends the unmodified question to inferred fact recall.
+- `empty`, `last`, `turns` and `full` present the original question with no
+  history, the preceding exchange, all prior exchanges, or all exchanges
+  plus the article and section headings, respectively.
+- `_checked` adds a separate same-model call on proposed lookups. It sees the
+  dialogue, question and proposed labels. The paired arm shares the original
+  preview and drops rejected results. The stored costs for checked rows are
+  incremental. The report adds the original cost.
+- `rewrite` gives the selector the dataset's standalone question instead of
+  dialogue. `exact` bypasses selection with the annotated subject and predicate.
+  All lookups use the same 600-token preview budget.
+
+A correct route delivers only the annotated record, or explicitly requests
+clarification when the identity is unsupported. A guess does not pass just
+because it hits the right record. Missing or malformed model output also
+fails. The last-exchange and turns-only judgements require a name or distinctive
+fragment in context. Partial names are subjective, particularly for relationships.
+Each question occurs in several arms. Some questions share a dialogue, so
+do not count rows as independent samples.
+
+The optional diagnostic below replays invalid person-subset selections from
+the `last` and `turns` arms of the two v1 checkpoints. It uses the same prompts
+and estimates the earlier output length by subtracting the repeated prompt's
+reported input tokens from original total usage. It does not alter the main
+scores. The calculation assumes stable prompt token counts.
+
+```bash
+export BENCH_CANARD_PATH=.benchmark-data/CANARD_Release.zip BENCH_RESULTS_DIR=.benchmark-data
+BENCH_CANARD_REPLAY=people-384 BENCH_LLM_MAX_TOKENS=384 uv run --no-sync pytest -p pytest_asyncio.plugin tests/external_benchmark_test/test_canard_context.py -k replay -qs
+uv run --no-sync python tests/external_benchmark_test/canard_report.py .benchmark-data/canard-replay-people-384.json
+```
+
+### CANARD subject tracking
+
+Use the same validated archive and live model settings as above. The
+[tracking runbook](../../docs/docs/guides/canard.md#check-subject-tracking)
+covers labels and resume. Keep these results separate from the 30-case run.
+
+```bash
+export BENCH_BATCH_SEED=1 BENCH_TRACKING_LABEL=tracking-baseline
+export BENCH_CANARD_PATH=.benchmark-data/CANARD_Release.zip BENCH_RESULTS_DIR=.benchmark-data
+export BENCH_LLM_MAX_TOKENS=128 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+uv run --no-sync pytest -p pytest_asyncio.plugin tests/external_benchmark_test/test_canard_tracking.py -qs
+```
+
+### CANARD whole dialogues
+
+[Replay and report](../../docs/docs/guides/canard.md#replay-complete-dialogues)
+with `BENCH_DIALOGUE_LABEL`. Use `BENCH_DIALOGUE_NATIVE_ONLY=1` and a separate
+label for just the service arms. This diagnostic scores subject selection
+over complete sequences, including turns that warrant clarification. No
+answer generation or value retrieval is scored.
+
+Set `BENCH_DIALOGUE_ROLES=1` with a fresh label for the independent
+[role and clarification comparison](../../docs/docs/guides/canard.md#compare-subject-roles-and-clarification).
+The `roles` arm replaces `full` and receives the same context as `last`.
+Unset the flag before running the original 80-turn set.
+
+### Clarification and recovery
+
+Use the [live profile and model settings](../../docs/docs/guides/canard.md#establish-a-local-baseline).
+The two synthetic runs require no downloaded dataset. Resume by reusing the
+label. Use new labels after changes. The first run compares four policies on
+30 cases. The second adds three paired alternatives on 20 fresh cases.
+
+```bash
+export BENCH_BATCH_SEED=1 BENCH_RESULTS_DIR=.benchmark-data
+export BENCH_LLM_MAX_TOKENS=128 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+unset BENCH_RECOVERY_HOLDOUT
+export BENCH_RECOVERY_LABEL=baseline
+uv run --no-sync pytest -p pytest_asyncio.plugin tests/external_benchmark_test/test_clarification_recovery.py -qs
+uv run --no-sync python tests/external_benchmark_test/recovery_report.py .benchmark-data/clarification-recovery-baseline.json
+
+export BENCH_RECOVERY_HOLDOUT=1 BENCH_RECOVERY_LABEL=reply-baseline
+uv run --no-sync pytest -p pytest_asyncio.plugin tests/external_benchmark_test/test_clarification_recovery.py -qs
+uv run --no-sync python tests/external_benchmark_test/recovery_report.py .benchmark-data/clarification-recovery-reply-baseline.json
+unset BENCH_RECOVERY_HOLDOUT
+```
+
+Each case shares selector outputs across policies. The report attributes
+calls, tokens and wall time only to the steps each policy would take.
+Physical chat calls are two per initial case and three per holdout case.
+Lookup runs for every selected subject against the embedded service.
+The subject catalogue and intended field are supplied. A correct ID guessed
+before necessary clarification is counted as lucky and fails. Unresolved
+cases require abstention. Invalid model output fails even when nothing was
+delivered. See [interpretation](../../docs/benchmark-context-results.md#clarification-and-recovery).

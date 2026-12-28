@@ -129,3 +129,83 @@ def test_an_equivalent_name_reaches_what_the_other_reaches() -> None:
     )
     reach = o.expand(cid("zotero_library"))
     assert cid("jabref") in reach  # a kind of the equivalent concept
+
+
+def test_name_boundaries_for_inferred_facts() -> None:
+    from ontyra.services.fact_lookup import possible_name_extension
+
+    ontology = build([], aliases={"red_lake": ["R-L"], "red_lake_reserve": []})
+    for query, name, ambiguous in [
+        ("How deep is Red Lake Reserve?", "Red Lake Reserve", False),
+        ("Check R-L depth", "R-L", False),
+        ("What is the depth of Red Lake, please?", "Red Lake", False),
+        ("Red Lake Depth?", "Red Lake", False),
+        ("How deep is Red Lake Reserve North?", "Red Lake Reserve", True),
+        ("How deep is Upper Red Lake?", "Red Lake", True),
+        ("What is the depth of R-L 2?", "R-L", True),
+    ]:
+        (mention,) = ontology.mentions(query)
+        assert query[mention.start : mention.end] == name
+        assert possible_name_extension(query, mention, {"depth"}) is ambiguous
+
+
+def test_partial_fields_preserve_names_and_phrase_boundaries() -> None:
+    from ontyra.services.fact_lookup import requested_fields
+
+    ontology = build([], aliases={"salt_and_pepper": [], "height": ["altitude"]})
+    fields = {"salt", "height", "cost and fees", "colour"}
+    for query, expected, phrases in [
+        ("Salt and Pepper altitude and what shade is it?", ["height"], ["what shade is it"]),
+        ("How tall is Salt and Pepper, plus colour?", ["colour"], ["How tall is Salt and Pepper"]),
+        ("Salt and Pepper cost and fees & colour", ["cost and fees", "colour"], []),
+        ("Salt and Pepper colour; how tall; who paid?", ["colour"], ["how tall", "who paid"]),
+        ("Salt and Pepper only", [], []),
+    ]:
+        subjects = [m for m in ontology.mentions(query) if m.concept == cid("salt_and_pepper")]
+        assert requested_fields(query, fields, ontology, subjects) == (expected, phrases)
+
+
+def test_name_modifiers_and_title_case() -> None:
+    from ontyra.services.fact_lookup import possible_name_extension
+
+    ontology = build([], aliases={"gold_house": []})
+    for query, ambiguous in [
+        ("Who Is The Owner Of Gold House?", False),
+        ("What is the owner of gold house plaza?", True),
+        ("What is the owner of gold house today?", False),
+        ("What is the owner of gold house and who runs it?", False),
+        ("What is the owner of gold house, please?", False),
+        ("For Gold House Start Time?", False),
+    ]:
+        (mention,) = ontology.mentions(query)
+        assert possible_name_extension(query, mention, {"owner", "start_time"}) is ambiguous
+
+
+def test_subject_alternatives_are_not_decided_by_fact_coverage() -> None:
+    from ontyra.models.recall import FactResolution
+    from ontyra.services.fact_lookup import resolve_fact_question
+
+    ontology = build(
+        [], aliases={"salt_and_pepper": ["S-P"], "height": ["altitude"], "red_lake": []}
+    )
+    for query, ambiguous in [
+        ("What is the altitude of Salt and Pepper?", False),
+        ("What is the height of S-P, and what shade is it?", False),
+        ("What is the height of S-P or Red Lake?", True),
+        ("What is the altitude of S-P, or Unknown Tower?", True),
+        ("What is the height of unknown tower or S-P?", True),
+        ("What is the height of S-P and Unknown Tower?", True),
+    ]:
+        result = resolve_fact_question(
+            query,
+            ontology,
+            ontology.mentions(query),
+            {cid("salt_and_pepper"): {"height"}},
+            continued=False,
+            excerpt=False,
+        )
+        if ambiguous:
+            assert isinstance(result, FactResolution) and result.action == "clarify_subject"
+            assert result.subject is None and not result.available_predicates
+        else:
+            assert isinstance(result, tuple) and result[0].predicates == ["height"]

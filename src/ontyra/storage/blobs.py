@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlparse
 
+from ontyra.models.documents import digest_of
 from ontyra.ports.blobs import BlobStore
 from ontyra.ports.errors import BlobCorruptError, BlobMissingError, BlobTooLargeError
 from ontyra.storage import errors
@@ -37,10 +38,6 @@ def _without_credentials(text: str) -> str:
     head, scheme, rest = text.partition("://")
     authority, slash, path = rest.partition("/")
     return f"{head}{scheme}{authority.rpartition('@')[2]}{slash}{path}"
-
-
-def digest_of(data: bytes) -> str:
-    return f"sha256:{hashlib.sha256(data).hexdigest()}"
 
 
 def _parts(space: str, digest: str) -> tuple[str, str]:
@@ -94,6 +91,19 @@ class LocalBlobStore:
         except FileNotFoundError:
             raise BlobMissingError(digest) from None
         return _verified(data, digest)
+
+    async def verified(self, space: str, digest: str) -> bool:
+        """Stream a backup file without materialising it in memory."""
+        path = self._path(space, digest)
+
+        def check() -> bool:
+            try:
+                with path.open("rb") as handle:
+                    return "sha256:" + hashlib.file_digest(handle, "sha256").hexdigest() == digest
+            except FileNotFoundError:
+                return False
+
+        return await asyncio.to_thread(check)
 
     async def exists(self, space: str, digest: str) -> bool:
         return await asyncio.to_thread(self._path(space, digest).is_file)

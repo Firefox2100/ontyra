@@ -70,7 +70,7 @@ def test_factory_builds_each_provider() -> None:
             name="fake-16",
         )
     )
-    assert lc is not None and lc.name == "fake-16"
+    assert lc is not None and lc.name == "fake-16:utf8-mean-v1:4096"
 
 
 def test_factory_reports_a_missing_integration() -> None:
@@ -216,3 +216,42 @@ async def test_the_worker_adapter_reports_a_refusal() -> None:
     rr = WorkerReranker("http://w/v1", "m", transport=httpx.MockTransport(busy))
     with pytest.raises(ValueError, match="busy"):
         await rr.activate("v0002")
+
+
+async def test_embedding_context_preserves_order_unicode_prefixes_and_query_route() -> None:
+    docs: list[str] = []
+    queries: list[str] = []
+
+    class Limited:
+        async def aembed_documents(self, texts: list[str]) -> list[list[float]]:
+            docs.extend(texts)
+            return [[1.0, 0.0] if "a" in text else [0.0, 1.0] for text in texts]
+
+        async def aembed_query(self, text: str) -> list[float]:
+            queries.append(text)
+            return [1.0, 1.0]
+
+    emb = LangChainEmbedder(
+        Limited(),
+        name="tiny",
+        dimension=2,
+        query_prefix="Q:",
+        document_prefix="D:",
+        max_context_tokens=42,
+    )
+    source = "aaaaaaaa🙂"
+    assert await emb.embed_documents(["b", source, "a"]) == [
+        [0.0, 1.0],
+        pytest.approx([2 / math.sqrt(5), 1 / math.sqrt(5)]),
+        [1.0, 0.0],
+    ]
+    assert docs == ["D:b", "D:aaaaaaaa", "D:🙂", "D:a"]
+    long = "雪 and 🌍.\n" * 32
+    await emb.embed_query(long)
+    assert "".join(q.removeprefix("Q:") for q in queries) == long
+    assert all(q.startswith("Q:") and len(q.encode()) <= 10 for q in queries)
+    assert await emb.embed_documents([]) == []
+    with pytest.raises(ValueError, match="prefix"):
+        LangChainEmbedder(
+            Limited(), name="bad", dimension=2, query_prefix="雪", max_context_tokens=36
+        )

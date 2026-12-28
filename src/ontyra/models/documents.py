@@ -88,6 +88,16 @@ class DocumentVersion(Record):
     created_by: ActorRef
 
 
+def digest_of(data: bytes) -> str:
+    return f"sha256:{hashlib.sha256(data).hexdigest()}"
+
+
+@registry.table("blob_cleanup")
+class BlobCleanup(Record):
+    owner: OwnerRef
+    digest: str
+
+
 @registry.table("passage")
 class Passage(Record):
     owner: Annotated[OwnerRef, Indexed()]
